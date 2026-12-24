@@ -1,0 +1,380 @@
+"""规则格子：不调模型的五个视角，用来把「机制」和「模型能力」分开测。
+
+为什么要先有它
+--------------
+如果一上手就接真模型，跑砸了分不清是链路有问题还是模型没读懂。规则格子把
+「格子怎么挑项、怎么报缺口」写死，于是任何分数变化只能来自合并规则本身。
+
+它也是离线核验的基础：规则格子是纯函数，给定同一份材料必然给出同一份读法，
+逐位重放才有意义。接真模型后，模型输出必须落盘才能重放——那是另一条路径。
+
+边界
+----
+规则格子只认字面结构（谁和谁同名、谁只出现一次、谁连了几条），**不做任何电气
+推断**。它说「VBAT 只在一个器件上出现」是字面事实；说「这块板缺去耦」才是推断，
+那一步留给真模型。
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from dataclasses import dataclass
+from typing import Iterable
+
+from agh.hive import Frame, GestaltReading
+
+# 材料行的固定形状（由 material.render 决定），这里只按它解析。
+# `（无…）` 是渲染时给空段的占位行，不是数据，必须排除，否则会被当成器件名。
+_PLACEHOLDER_PREFIX = "（无"
+_DEVICE_LINE = re.compile(r"^- (\S+)(?:\s+\[(.*)\])?$")
+_EDGE_LINE = re.compile(r"^- (\S+)\.(\S*) -> (\S+)$")
+_NET_ONLY_LINE = re.compile(r"^- 网络 (\S+)$")
+_FINDING_LINE = re.compile(r"^- \[([A-Z_]+)\] (\S+)(?:\s+(\S+))?(?:\s+—\s+(.*))?$")
+
+# 去耦/旁路类器件的位号前缀与器件名关键词。这是行业惯例，不是本项目发明。
+_DECOUPLING_PREFIX = ("C",)
+_TERMINATION_PREFIX = ("R",)
+_POWER_HINTS = ("VCC", "VDD", "VBAT", "VBUS", "VIN", "3V3", "5V", "1V8", "GND", "VSS")
+
+
+@dataclass
+class ParsedMaterial:
+    """把材料文本重新拆成结构。规则格子需要计数与邻接，纯文本不够用。"""
+
+    devices: list[str]
+    device_meta: dict[str, str]
+    edges: list[tuple[str, str, str]] = None  # type: ignore[assignment]
+    standalone_nets: list[str] = None  # type: ignore[assignment]
+    findings: list[tuple[str, str, str]] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.edges is None:
+            self.edges = []
+        if self.standalone_nets is None:
+            self.standalone_nets = []
+        if self.findings is None:
+            self.findings = []
+
+    @property
+    def nets(self) -> list[str]:
+        nets = {net for _, _, net in self.edges}
+        nets |= set(self.standalone_nets)
+        return sorted(nets)
+
+    def devices_on(self, net: str) -> list[str]:
+        return sorted({designator for designator, _, n in self.edges if n == net})
+
+
+def parse(material: str) -> ParsedMaterial:
+    """按固定行格式重解析。解析不了的行直接忽略——材料是我们自己渲染的。"""
+    devices: list[str] = []
+    meta: dict[str, str] = {}
+    edges: list[tuple[str, str, str]] = []
+    standalone: list[str] = []
+    findings: list[tuple[str, str, str]] = []
+
+    for raw in material.splitlines():
+        line = raw.rstrip()
+        if not line.startswith("- "):
+            continue
+        if line.startswith("- " + _PLACEHOLDER_PREFIX):
+            continue
+
+        m = _EDGE_LINE.match(line)
+        if m:
+            edges.append((m.group(1), m.group(2), m.group(3)))
+            continue
+
+        m = _NET_ONLY_LINE.match(line)
+        if m:
+            standalone.append(m.group(1))
+            continue
+
+        m = _FINDING_LINE.match(line)
+        if m:
+            findings.append((m.group(1), m.group(2), m.group(4) or ""))
+            continue
+
+        m = _DEVICE_LINE.match(line)
+        if m:
+            name = m.group(1)
+            # 计数段 `- components: 14` 与告警段也是 `- xxx` 形状，靠冒号排除。
+            if name.endswith(":"):
+                continue
+            devices.append(name)
+            meta[name] = m.group(2) or ""
+
+    return ParsedMaterial(
+        devices=devices,
+        device_meta=meta,
+        edges=edges,
+        standalone_nets=standalone,
+        findings=findings,
+    )
+
+
+def _prefix(designator: str) -> str:
+    m = re.match(r"^([A-Za-z]+)", designator)
+    return m.group(1).upper() if m else ""
+
+
+def _clean(items: Iterable[str]) -> tuple[str, ...]:
+    """去掉空串与重复，保序。
+
+    空串必须清掉：合并层按字符串相等比对，一个空项会被当成真实项参与「过半报」
+    的计数，凭空污染结论。不带字母前缀的位号（如纯数字编号）在这里就会产出空串。
+    """
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in items:
+        text = (item or "").strip()
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        out.append(text)
+    return tuple(out)
+
+
+def _is_power_net(net: str) -> bool:
+    upper = net.upper()
+    return any(hint in upper for hint in _POWER_HINTS)
+
+
+def _degenerate(material: str, frame: Frame, reason: str) -> GestaltReading:
+    """材料读不出结构时，如实报「没看见」，而不是给一个看起来正常的空结果。"""
+    return GestaltReading(
+        cell="rule",
+        frame=frame.name,
+        principle=frame.principle,
+        figure=(),
+        ground=(),
+        gaps=(reason,),
+        closure=0.0,
+        features=(),
+        summary=reason,
+    )
+
+
+def read_proximity(material: str, frame: Frame) -> GestaltReading:
+    """邻近：谁和谁挤在一起。
+
+    字面判据：一个网络上挂的器件越多，那一片越密。挑挂载数最高的几个网络，
+    把它们与器件列为前景；只挂一个器件的网络列背景（孤立）。
+    """
+    parsed = parse(material)
+    if not parsed.edges:
+        return _degenerate(material, frame, "材料里没有连接关系")
+
+    fanout = Counter(net for _, _, net in parsed.edges)
+    dense = [net for net, _ in fanout.most_common(6)]
+
+    figure: list[str] = []
+    for net in dense:
+        figure.append(net)
+        figure.extend(parsed.devices_on(net)[:4])
+
+    isolated = sorted(net for net, count in fanout.items() if count == 1)
+    gaps: list[str] = []
+    if isolated:
+        gaps.append(f"只挂 single 器件的网络 {len(isolated)} 个：{isolated[0]}")
+
+    return GestaltReading(
+        cell="rule",
+        frame=frame.name,
+        principle=frame.principle,
+        figure=_clean(figure)[:8],
+        ground=_clean(isolated)[:6],
+        gaps=_clean(gaps),
+        closure=round(1.0 - min(1.0, len(isolated) / max(1, len(fanout))), 4),
+        features=_clean(f"{net}-{fanout[net]}" for net in dense[:4]),
+        summary=f"{len(fanout)} 个网络，{len(isolated)} 个只挂单器件",
+    )
+
+
+def read_similarity(material: str, frame: Frame) -> GestaltReading:
+    """相似：同类器件是否被一致对待。
+
+    字面判据：按位号前缀分组，看某组里有多少器件「只出现在单个网络」——
+    这类器件没有伙伴，可能是漏配。把它报成缺口，不断言它一定错。
+    """
+    parsed = parse(material)
+    if not parsed.devices:
+        return _degenerate(material, frame, "材料里没有器件")
+
+    prefixes = Counter(_prefix(d) for d in parsed.devices)
+    # 每类器件用了几个网络
+    nets_per_device: dict[str, set[str]] = {}
+    for designator, _, net in parsed.edges:
+        nets_per_device.setdefault(designator, set()).add(net)
+
+    lonely: list[str] = []
+    for designator in parsed.devices:
+        used = nets_per_device.get(designator, set())
+        if len(used) <= 1:
+            lonely.append(designator)
+
+    figure = tuple(sorted((p for p in prefixes if p), key=lambda p: -prefixes[p])[:5])
+    gaps: list[str] = []
+    if lonely:
+        gaps.append(f"{len(lonely)} 个器件只接一个网络：{lonely[0]}")
+
+    return GestaltReading(
+        cell="rule",
+        frame=frame.name,
+        principle=frame.principle,
+        figure=_clean(figure),
+        ground=_clean(lonely)[:6],
+        gaps=_clean(gaps),
+        closure=round(1.0 - len(lonely) / max(1, len(parsed.devices)), 4),
+        features=_clean(f"{p}-{prefixes[p]}" for p in figure[:4]),
+        summary=f"{len(parsed.devices)} 个器件，{len(prefixes)} 类前缀，{len(lonely)} 个只接一个网络",
+    )
+
+
+def read_continuity(material: str, frame: Frame) -> GestaltReading:
+    """连续：从源到负载是否完整。
+
+    字面判据：一个网络若两端都只挂一个器件，就是「点对点」，没有扇出也没有源；
+    若某网络挂了器件但一个电源类网络都没出现，那这条链路缺源。都是字面事实。
+    """
+    parsed = parse(material)
+    if not parsed.edges:
+        return _degenerate(material, frame, "材料里没有连接关系")
+
+    fanout = Counter(net for _, _, net in parsed.edges)
+    power_nets = [net for net in fanout if _is_power_net(net)]
+
+    point_to_point = sorted(net for net, count in fanout.items() if count == 2)
+    figure = tuple(power_nets[:5]) or tuple(net for net, _ in fanout.most_common(5))
+
+    gaps: list[str] = []
+    if not power_nets:
+        gaps.append("没有任何电源/地类网络")
+    if point_to_point:
+        gaps.append(f"{len(point_to_point)} 个点对点网络：{point_to_point[0]}")
+
+    return GestaltReading(
+        cell="rule",
+        frame=frame.name,
+        principle=frame.principle,
+        figure=_clean(figure),
+        ground=_clean(point_to_point)[:6],
+        gaps=_clean(gaps),
+        closure=round(len(power_nets) / max(1, len(fanout)), 4),
+        features=_clean(f"power-{net}" for net in power_nets[:4]),
+        summary=f"{len(fanout)} 个网络，{len(power_nets)} 个电源类，{len(point_to_point)} 个点对点",
+    )
+
+
+def read_closure(material: str, frame: Frame) -> GestaltReading:
+    """闭合：电源树与地回流是否闭合。
+
+    字面判据：只出现在一个器件上的网络是「悬空」——它没有回到任何地方。
+    这是最硬的一条字面判据，五个视角里它最不容易误报。
+    """
+    parsed = parse(material)
+    nets = parsed.nets
+    if not nets:
+        return _degenerate(material, frame, "材料里没有网络")
+
+    on_devices = Counter(net for _, _, net in parsed.edges)
+    dangling = sorted(net for net in nets if on_devices.get(net, 0) <= 1 and not _is_power_net(net))
+    power_nets = [net for net in nets if _is_power_net(net)]
+
+    gaps: list[str] = []
+    if dangling:
+        gaps.append(f"{len(dangling)} 个网络只挂一端：{dangling[0]}")
+
+    return GestaltReading(
+        cell="rule",
+        frame=frame.name,
+        principle=frame.principle,
+        figure=_clean(power_nets)[:6],
+        ground=_clean(dangling)[:6],
+        gaps=_clean(gaps),
+        closure=round(1.0 - len(dangling) / max(1, len(nets)), 4),
+        features=_clean(f"dangling-{net}" for net in dangling[:4]),
+        summary=f"{len(nets)} 个网络，{len(power_nets)} 个电源类，{len(dangling)} 个悬空",
+    )
+
+
+def read_figure_ground(material: str, frame: Frame) -> GestaltReading:
+    """图形背景：主体是什么，外围有没有拖后腿。
+
+    字面判据：接网络最多的器件是主体；只接一个网络且带判词的器件是外围在拖后腿
+    ——判词说明引擎已经对它报了问题。这条把 L2 层真正用起来了。
+    """
+    parsed = parse(material)
+    if not parsed.devices:
+        return _degenerate(material, frame, "材料里没有器件")
+
+    nets_per_device: dict[str, set[str]] = {}
+    for designator, _, net in parsed.edges:
+        nets_per_device.setdefault(designator, set()).add(net)
+
+    ranked = sorted(parsed.devices, key=lambda d: (-len(nets_per_device.get(d, set())), d))
+    figure = tuple(ranked[:5])
+
+    # 判词里点到的器件，就是引擎已经在喊的外围
+    blamed: list[str] = []
+    for _severity, target, _msg in parsed.findings:
+        base = target.split(".")[0].split("-")[0]
+        if base in parsed.devices:
+            blamed.append(base)
+
+    gaps: list[str] = []
+    if blamed:
+        gaps.append(f"{len(set(blamed))} 个器件被判词点到：{sorted(set(blamed))[0]}")
+
+    return GestaltReading(
+        cell="rule",
+        frame=frame.name,
+        principle=frame.principle,
+        figure=_clean(figure)[:6],
+        ground=_clean(sorted(set(blamed)))[:6],
+        gaps=_clean(gaps),
+        closure=round(1.0 - len(set(blamed)) / max(1, len(parsed.devices)), 4),
+        features=_clean(f"{d}-{len(nets_per_device.get(d, set()))}" for d in figure[:4]),
+        summary=f"{len(parsed.devices)} 个器件，{len(set(blamed))} 个被判词点到",
+    )
+
+
+READERS = {
+    "proximity": read_proximity,
+    "similarity": read_similarity,
+    "continuity": read_continuity,
+    "closure": read_closure,
+    "figure-ground": read_figure_ground,
+}
+
+
+@dataclass(frozen=True)
+class BoardRuleWorker:
+    """一个规则格子。按 `frame.mode` 分派到对应读法。
+
+    注意：**一个 worker 就是「一个人」**。AGH 的蜂巢是「同一个人换五种看法」，
+    不是「五个人各看一次」。所以正确的用法是
+
+        run_hive_chain(material, [BoardRuleWorker()], frames=BOARD_FRAMES)
+
+    传 5 个 worker 会得到 25 个读数——那是 5 个人 × 5 种看法的交叉积，
+    与「变的是视角、不是人」这条前提冲突，多视角的归因立刻失效。
+    """
+
+    name: str = "rule"
+
+    def read(self, material: str, frame: Frame) -> GestaltReading:
+        reader = READERS.get(frame.mode)
+        if reader is None:
+            known = ", ".join(sorted(READERS))
+            raise KeyError(f"未知视角模式 {frame.mode!r}，可用：{known}")
+        return reader(material, frame)
+
+
+def rule_arm(name: str = "rule") -> list[BoardRuleWorker]:
+    """蜂巢臂：**一个**规则 worker，交给链条去换五个视角。
+
+    这正是 AGH `hive_arm` 的形态（`workers=[worker]` + 五个 frames）。
+    """
+    return [BoardRuleWorker(name=name)]

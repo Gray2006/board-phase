@@ -1,0 +1,232 @@
+"""板相命令行。
+
+子命令
+------
+    bs read      读一个 .eprj3，打印三层材料
+    bs diagnose  跑五视角诊断，输出结论与证据包
+    bs verify    离线核验一个证据包
+    bs tamper    演示篡改检测（改一个字节，看能不能抓到）
+    bs frames    列出五个视角
+
+退出码
+------
+    0  成功
+    2  核验发现篡改
+    3  环境或工程不可用（ENV_NOT_READY / BAD_PROJECT）
+    4  参数错误
+
+退出码是给 CI 用的，任何情况下不允许「失败了还退 0」。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .diagnose import diagnose
+from .eprj3 import ProjectError, open_project
+from .frames import BOARD_FRAMES
+from .material import Finding
+from .verify import TAMPERED, UNSUPPORTED, verify_evidence
+
+EXIT_OK = 0
+EXIT_TAMPERED = 2
+EXIT_ENV = 3
+EXIT_USAGE = 4
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="bs",
+        description="板相 · BoardPhase — 多视角板级诊断，回答这块板整体缺什么",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    read = sub.add_parser("read", help="读工程并打印三层材料")
+    read.add_argument("--project", required=True, help=".eprj3 工程目录")
+    read.add_argument("--json", action="store_true", help="以 JSON 输出")
+
+    diag = sub.add_parser("diagnose", help="跑五视角诊断")
+    diag.add_argument("--project", required=True, help=".eprj3 工程目录")
+    diag.add_argument("--rounds", type=int, default=3, help="最多几轮（默认 3）")
+    diag.add_argument("--findings", help="引擎判词 JSON 文件（数组）")
+    diag.add_argument("--out", help="证据包输出路径（默认 evidence/<工程名>.bs.json）")
+    diag.add_argument("--json", action="store_true", help="以 JSON 输出诊断结果")
+
+    ver = sub.add_parser("verify", help="离线核验证据包")
+    ver.add_argument("package", help="证据包路径")
+    ver.add_argument("--json", action="store_true", help="以 JSON 输出")
+
+    tam = sub.add_parser("tamper", help="演示篡改检测：改一处再验一次")
+    tam.add_argument("package", help="证据包路径")
+    tam.add_argument(
+        "--field",
+        default="contested",
+        choices=["material", "readings", "contested", "gaps"],
+        help="改哪个字段",
+    )
+
+    sub.add_parser("frames", help="列出五个视角")
+
+    return parser
+
+
+def cmd_read(args: argparse.Namespace) -> int:
+    try:
+        project = open_project(args.project)
+    except ProjectError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_ENV
+
+    from .material import build_material
+
+    mat = build_material(project)
+    if args.json:
+        print(json.dumps({"project": project.as_dict(), "material": mat.as_text()},
+                         ensure_ascii=False, indent=2))
+    else:
+        print(mat.as_text())
+    return EXIT_OK
+
+
+def cmd_diagnose(args: argparse.Namespace) -> int:
+    try:
+        project = open_project(args.project)
+    except ProjectError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_ENV
+
+    findings: list[Finding] = []
+    if args.findings:
+        path = Path(args.findings)
+        if not path.is_file():
+            print(f"错误：判词文件不存在 {path}", file=sys.stderr)
+            return EXIT_ENV
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            print(f"错误：判词文件不是合法 JSON：{exc}", file=sys.stderr)
+            return EXIT_ENV
+        if not isinstance(raw, list):
+            print("错误：判词文件顶层应为数组", file=sys.stderr)
+            return EXIT_ENV
+        from .material import _normalize_findings
+
+        findings = _normalize_findings(raw)
+
+    diagnosis, evidence = diagnose(
+        project, findings=findings, max_rounds=max(1, args.rounds)
+    )
+
+    if args.out:
+        out_path = Path(args.out)
+    else:
+        out_path = Path("evidence") / f"{project.name}.bs.json"
+    written = evidence.write(out_path)
+
+    if args.json:
+        print(json.dumps(diagnosis.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(diagnosis.render())
+        print()
+        print(f"证据包：{written}")
+        print(f"核验：bs verify {written}")
+    return EXIT_OK
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    package = Path(args.package)
+    if not package.is_file():
+        print(f"错误：证据包不存在 {package}", file=sys.stderr)
+        return EXIT_ENV
+
+    result = verify_evidence(package)
+    if args.json:
+        print(json.dumps(result.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(result.render())
+
+    if result.status == TAMPERED:
+        return EXIT_TAMPERED
+    if result.status == UNSUPPORTED:
+        return EXIT_ENV
+    return EXIT_OK
+
+
+def cmd_tamper(args: argparse.Namespace) -> int:
+    """故意改一处再验，用来证明核验不是摆设。
+
+    改动不落回原文件：读进来、在内存里改、写临时文件、验临时文件。
+    """
+    import tempfile
+
+    package = Path(args.package)
+    if not package.is_file():
+        print(f"错误：证据包不存在 {package}", file=sys.stderr)
+        return EXIT_ENV
+
+    payload = json.loads(package.read_text(encoding="utf-8"))
+
+    def flip():
+        if args.field == "material":
+            payload["material"] = payload.get("material", "") + " " if not str(
+                payload.get("material", "")
+            ).endswith(" ") else payload.get("material", "")[:-1]
+        elif args.field == "readings":
+            readings = payload.get("readings") or []
+            if readings:
+                readings[0]["figure"] = list(readings[0].get("figure", [])) + ["TAMPERED_ITEM"]
+        elif args.field == "contested":
+            payload["diagnosis"]["contested"] = list(payload["diagnosis"].get("contested", [])) + [
+                "TAMPERED_ITEM"
+            ]
+        elif args.field == "gaps":
+            payload["diagnosis"]["open_gaps"] = list(payload["diagnosis"].get("open_gaps", [])) + [
+                "TAMPERED_GAP"
+            ]
+        return payload
+
+    tampered = flip()
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "tampered.bs.json"
+        target.write_text(json.dumps(tampered, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"已篡改字段：{args.field}")
+        print()
+        result = verify_evidence(target)
+        print(result.render())
+
+    return EXIT_TAMPERED if result.status == TAMPERED else EXIT_OK
+
+
+def cmd_frames(_: argparse.Namespace) -> int:
+    for frame in BOARD_FRAMES:
+        print(f"{frame.name}（{frame.principle}）")
+        print(f"  看什么：{frame.figure_hint}")
+        print(f"  退后：  {frame.ground_hint}")
+        print(f"  要回答：{frame.question}")
+        print()
+    return EXIT_OK
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    handlers = {
+        "read": cmd_read,
+        "diagnose": cmd_diagnose,
+        "verify": cmd_verify,
+        "tamper": cmd_tamper,
+        "frames": cmd_frames,
+    }
+    handler = handlers.get(args.command)
+    if handler is None:
+        parser.print_help()
+        return EXIT_USAGE
+    return handler(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,250 @@
+"""诊断：把工程 + 引擎判词变成一次可核验的多视角读法。
+
+产物分两部分
+------------
+`Diagnosis`   给人看的结果：共缺口、冲突对、一致图形、线索
+`Evidence`    给机器验的包：材料哈希、每格读法、合并结果、结论
+
+为什么两样都留
+--------------
+只给结果，别人没法复核；只给证据，人读不懂。所以两个都给，且证据里必须含
+材料原文——离线重放要能重现出同一份结果，靠的就是「材料 + 视角集 + 配置」
+这三样确定的东西。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable, Sequence
+
+from agh.hive import Frame, GestaltMerge, GestaltReading, HiveChainReport, HiveConfig, run_hive_chain
+
+from . import __version__
+from .eprj3 import Project
+from .frames import BOARD_FRAMES
+from .material import Finding, Material, build_material
+from .workers import BoardRuleWorker
+
+
+def material_sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@dataclass
+class Diagnosis:
+    """一次诊断的人读结果。字段全部来自链条本身，不加解释性推断。"""
+
+    project: str
+    counts: dict[str, int]
+    agreed_figure: tuple[str, ...] = ()
+    contested: tuple[str, ...] = ()
+    open_gaps: tuple[str, ...] = ()
+    supported: tuple[str, ...] = ()
+    ambiguous: bool = False
+    consensus: float = 0.0
+    entropy: float = 0.0
+    notes: tuple[str, ...] = ()
+    rounds_used: int = 0
+    converged: bool = False
+    closed_reason: str = ""
+    reads: int = 0
+    failures: tuple[str, ...] = ()
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "project": self.project,
+            "counts": self.counts,
+            "agreed_figure": list(self.agreed_figure),
+            "contested": list(self.contested),
+            "open_gaps": list(self.open_gaps),
+            "supported": list(self.supported),
+            "ambiguous": self.ambiguous,
+            "consensus": round(self.consensus, 6),
+            "entropy": round(self.entropy, 6),
+            "notes": list(self.notes),
+            "rounds_used": self.rounds_used,
+            "converged": self.converged,
+            "closed_reason": self.closed_reason,
+            "reads": self.reads,
+            "failures": list(self.failures),
+        }
+
+    def render(self) -> str:
+        """人读视图。故意简短：工程师要的是几组结论，不是又一份长报告。"""
+        lines: list[str] = []
+        lines.append(f"板相诊断 · {self.project}")
+        c = self.counts
+        lines.append(
+            f"材料：{c.get('components', 0)} 器件 / {c.get('nets', 0)} 网络 / "
+            f"{c.get('findings', 0)} 判词 / {c.get('documents', 0)} 文档"
+        )
+        lines.append(f"读数：{self.reads} 次，{self.rounds_used} 轮，终止原因 {self.closed_reason}")
+        lines.append("")
+
+        if self.open_gaps:
+            lines.append(f"共缺口（过半视角都报）：{len(self.open_gaps)}")
+            for gap in self.open_gaps:
+                lines.append(f"  · {gap}")
+        else:
+            lines.append("共缺口：无")
+
+        if self.contested:
+            lines.append("")
+            lines.append(f"冲突对（视角之间立场相反）：{len(self.contested)}")
+            for item in self.contested:
+                lines.append(f"  · {item}")
+            lines.append("  这些项有的格当前景、有的格当背景，值得人工看一眼")
+        else:
+            lines.append("")
+            lines.append("冲突对：无")
+
+        if self.agreed_figure:
+            lines.append("")
+            lines.append(f"一致图形（过半视角都上前景）：{', '.join(self.agreed_figure)}")
+
+        if self.supported:
+            lines.append("")
+            lines.append(f"诊断线索（少数看见、无人反对）：{', '.join(self.supported)}")
+
+        if self.ambiguous:
+            lines.append("")
+            lines.append(f"判为多义：consensus {self.consensus:.3f} / entropy {self.entropy:.3f}")
+
+        if self.failures:
+            lines.append("")
+            lines.append(f"失败的格：{len(self.failures)}")
+            for failure in self.failures:
+                lines.append(f"  ! {failure}")
+
+        return "\n".join(lines)
+
+
+@dataclass
+class Evidence:
+    """可离线核验的证据包。
+
+    `material` 存全文而不只是哈希：重放要能重现，就得有原始输入。材料是解析产物，
+    不含密钥、不含路径以外的隐私，体积对单块板来说可接受。
+    """
+
+    project: str
+    material: str
+    material_sha256: str
+    frames: list[dict[str, str]]
+    config: dict[str, Any]
+    readings: list[dict[str, Any]]
+    merges: list[dict[str, Any]]
+    diagnosis: Diagnosis
+    tool_version: str = __version__
+    notes: list[str] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "schema": "boardphase.evidence/1",
+            "tool_version": self.tool_version,
+            "project": self.project,
+            "material_sha256": self.material_sha256,
+            "frames": self.frames,
+            "config": self.config,
+            "readings": self.readings,
+            "merges": self.merges,
+            "diagnosis": self.diagnosis.as_dict(),
+            "notes": self.notes,
+            "material": self.material,
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.as_dict(), ensure_ascii=False, indent=2, sort_keys=True)
+
+    def write(self, path: str | Path) -> Path:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(self.to_json(), encoding="utf-8")
+        return target
+
+
+def _reading_dict(reading: GestaltReading) -> dict[str, Any]:
+    return reading.as_dict()
+
+
+def _merge_dict(merge: GestaltMerge) -> dict[str, Any]:
+    return {
+        "n_cells": merge.n_cells,
+        "agreed_figure": list(merge.agreed_figure),
+        "contested": list(merge.contested),
+        "open_gaps": list(merge.open_gaps),
+        "supported": list(merge.supported),
+        "ambiguous": merge.ambiguous,
+        "consensus": round(merge.consensus, 6),
+        "entropy": round(merge.entropy, 6),
+        "notes": list(merge.notes),
+    }
+
+
+def diagnose(
+    project: Project,
+    *,
+    findings: Iterable[Finding] | None = None,
+    frames: Sequence[Frame] = BOARD_FRAMES,
+    max_rounds: int = 3,
+) -> tuple[Diagnosis, Evidence]:
+    """跑一次完整诊断，返回人读结果与证据包。
+
+    材料构造失败（比如工程里没有位号）不在这里抛错——那时 `Material.warnings`
+    会有内容，诊断照跑，只是结论更弱。调用方应把 warnings 一并展示。
+    """
+    mat: Material = build_material(project, findings=findings)
+    text = mat.as_text()
+
+    report: HiveChainReport = run_hive_chain(
+        text,
+        [BoardRuleWorker(name="rule")],
+        frames=list(frames),
+        cfg=HiveConfig(max_rounds=max_rounds),
+    )
+
+    final = report.final
+    diagnosis = Diagnosis(
+        project=project.name,
+        counts=mat.counts,
+        agreed_figure=tuple(final.agreed_figure),
+        contested=tuple(final.contested),
+        open_gaps=tuple(final.open_gaps),
+        supported=tuple(final.supported),
+        ambiguous=final.ambiguous,
+        consensus=float(final.consensus),
+        entropy=float(final.entropy),
+        notes=tuple(final.notes),
+        rounds_used=len(report.rounds),
+        converged=report.converged,
+        closed_reason=report.closed_reason,
+        reads=report.reads,
+        failures=tuple(report.failures),
+    )
+
+    evidence = Evidence(
+        project=project.name,
+        material=text,
+        material_sha256=material_sha256(text),
+        frames=[
+            {
+                "name": f.name,
+                "principle": f.principle,
+                "mode": f.mode,
+                "figure_hint": f.figure_hint,
+                "ground_hint": f.ground_hint,
+                "question": f.question,
+            }
+            for f in frames
+        ],
+        config={"max_rounds": max_rounds, "worker": "rule"},
+        readings=[_reading_dict(r) for rnd in report.rounds for r in rnd.readings],
+        merges=[_merge_dict(rnd.merge) for rnd in report.rounds],
+        diagnosis=diagnosis,
+        notes=list(mat.warnings),
+    )
+
+    return diagnosis, evidence

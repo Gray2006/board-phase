@@ -1,0 +1,19 @@
+# 嘉立创EDA 格式文档按字节对待，不做任何行尾转换。
+#
+# 理由：eprj3 的记录以 `|` + 换行结束，官方协议写出恒为 LF，但真实工程里也存在
+# CRLF（官方样例全部是 CRLF）。这些文件是解析器的输入，一旦被 git 在 checkout
+# 时改写行尾，字节级测试与材料哈希就不再等于原始数据。标成 binary 让 git 原样保存。
+*.esch2 binary
+*.epcb2 binary
+*.epan2 binary
+*.eprj3 binary
+*.ecfg binary
+*.evar binary
+
+# 源码与文档统一 LF，避免 Windows 上混入 CRLF 造成无意义的整行 diff。
+*.py text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+.gitignore text eol=lf
+LICENSE text eol=lf
