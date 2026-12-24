@@ -99,6 +99,19 @@ class Finding:
     def item(self) -> str:
         return self.rule
 
+    @property
+    def blamed_designator(self) -> str:
+        """判词点到的位号。供图形背景视角把判词与器件关联起来。
+
+        `obj1` 可能是 `U3`、`U3.1`、`U3-VBAT`、`PAD:xxx` 等各种形状。
+        这里只取「以字母开头、字母后跟数字」的那一段；取不到就返回空，
+        不猜——猜错会把问题归到无辜的器件上。
+        """
+        import re as _re
+
+        match = _re.match(r"^([A-Za-z]+[0-9]+)", (self.target or "").strip())
+        return match.group(1).upper() if match else ""
+
 
 @dataclass
 class Material:
@@ -146,25 +159,63 @@ def is_power_net(net: str) -> bool:
     return any(hint in upper for hint in _POWER_HINTS)
 
 
+def designator_map(project: Project) -> dict[str, str]:
+    """`{器件 eprj3 id: 位号}`。
+
+    引擎判词里的 `obj1` 是 eprj3 的复合图元 id，不是位号。要让五个视角把判词
+    关联到器件，必须先把 id 折成位号——这张表就是那个折算依据。
+    只收有效位号（跳过 `U?` 这类未实例化模板）。
+    """
+    out: dict[str, str] = {}
+    for doc in project.pcbs + project.schematics:
+        live = doc.live()
+        by_parent: dict[str, str] = {}
+        for attr in live:
+            if attr.elem_type != "ATTR":
+                continue
+            if str(attr.payload.get("key", "")) not in ("Designator", "RefDes"):
+                continue
+            parent = str(attr.payload.get("parentId", "") or "")
+            value = str(attr.payload.get("value", "") or "")
+            if parent and value and "?" not in value:
+                by_parent.setdefault(parent, safe_item_name(value))
+        for rec in live:
+            if rec.elem_type != "COMPONENT":
+                continue
+            designator = by_parent.get(rec.elem_id, "")
+            if designator:
+                out.setdefault(rec.elem_id, designator)
+    return out
+
+
 def build_material(
     project: Project,
     *,
     findings: Iterable[Finding | dict] | None = None,
+    netlist: object | None = None,
 ) -> Material:
     """从工程构造材料。
 
     `findings` 由调用方从引擎取（`eda.pcb_Drc.check` 等）；本函数不连编辑器。
     没有 findings 时材料仍可用，只是缺 L2 层——五视角照读，少一路证据。
+
+    `netlist` 是引擎网表（`boardphase.netlist.Netlist`）。给了它，连接关系与器件
+    就改用网表——那是权威来源，原理图与 PCB 未布局器件都覆盖。不给则退回从
+    `PAD_NET` 反推：那只有 PCB 已布局器件，原理图侧看不到连接。
     """
     mat = Material(name=project.name)
 
     components: dict[str, Component] = {}
     nets: list[NetRef] = []
 
-    # 先做 PCB（有 PAD_NET，连接关系最完整），再用原理图补器件。
-    for doc in project.pcbs + project.schematics:
-        _collect_components(doc, components, mat.warnings)
-        _collect_pad_nets(doc, components, nets, mat.warnings)
+    if netlist is not None:
+        _from_netlist(project, netlist, components, nets, mat.warnings)
+    else:
+        # 先做 PCB（有 PAD_NET，连接关系最完整），再用原理图补器件。
+        for doc in project.pcbs + project.schematics:
+            _collect_components(doc, components, mat.warnings)
+            _collect_pad_nets(doc, components, nets, mat.warnings)
+        mat.warnings.append("连接关系来自 PAD_NET 反推，未使用引擎网表")
 
     mat.components = sorted(components.values(), key=lambda c: _designator_key(c.designator))
     mat.nets = _dedupe_nets(nets)
@@ -178,6 +229,49 @@ def build_material(
         "documents": len(project.documents),
     }
     return mat
+
+
+def _from_netlist(
+    project: Project,
+    netlist: object,
+    components: dict[str, Component],
+    nets: list[NetRef],
+    warnings: list[str],
+) -> None:
+    """用引擎网表填器件与连接。
+
+    网表是权威来源：它由原理图连接关系生成，覆盖 PCB 里还没布局的器件。
+    工程解析仍然跑一遍——用来补齐网表里没有的字段，并保留 `designator_map`
+    这类需要图元 id 的信息。
+    """
+    # 先从工程拿封装名等补充信息（网表里封装名可能只有型号）
+    for doc in project.pcbs + project.schematics:
+        _collect_components(doc, components, warnings)
+
+    net_components = getattr(netlist, "components", [])
+    net_pins = getattr(netlist, "pins", [])
+
+    for comp in net_components:
+        designator = getattr(comp, "designator", "")
+        if not designator:
+            continue
+        existing = components.get(designator)
+        device = getattr(comp, "device", "")
+        footprint = getattr(comp, "footprint", "")
+        components[designator] = Component(
+            designator=designator,
+            device=device or (existing.device if existing else ""),
+            footprint=footprint or (existing.footprint if existing else ""),
+            source="netlist",
+        )
+
+    for pin in net_pins:
+        designator = getattr(pin, "designator", "")
+        net = getattr(pin, "net", "")
+        pad = getattr(pin, "pin", "")
+        if not designator or not net:
+            continue
+        nets.append(NetRef(designator=designator, pad=pad, net=net))
 
 
 def _designator_key(designator: str) -> tuple[str, int, str]:

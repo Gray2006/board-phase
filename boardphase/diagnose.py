@@ -23,9 +23,11 @@ from typing import Any, Iterable, Sequence
 from agh.hive import Frame, GestaltMerge, GestaltReading, HiveChainReport, HiveConfig, run_hive_chain
 
 from . import __version__
+from .drc import DrcReport
 from .eprj3 import Project
 from .frames import BOARD_FRAMES
 from .material import Finding, Material, build_material
+from .netlist import Netlist
 from .workers import BoardRuleWorker
 
 
@@ -52,6 +54,11 @@ class Diagnosis:
     closed_reason: str = ""
     reads: int = 0
     failures: tuple[str, ...] = ()
+    drc: dict[str, Any] | None = None
+    """引擎 DRC 的搬运摘要。`complete=False` 时判词只能当线索。"""
+    drc_complete: bool = True
+    netlist: dict[str, Any] | None = None
+    """引擎网表的搬运摘要。给了网表，连接关系才覆盖原理图与未布局器件。"""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -70,6 +77,9 @@ class Diagnosis:
             "closed_reason": self.closed_reason,
             "reads": self.reads,
             "failures": list(self.failures),
+            "drc": self.drc,
+            "drc_complete": self.drc_complete,
+            "netlist": self.netlist,
         }
 
     def render(self) -> str:
@@ -118,6 +128,22 @@ class Diagnosis:
             lines.append(f"失败的格：{len(self.failures)}")
             for failure in self.failures:
                 lines.append(f"  ! {failure}")
+
+        if self.drc:
+            lines.append("")
+            lines.append(
+                f"引擎判词：{self.drc.get('state', '?')}，"
+                f"违规 {self.drc.get('totalCount', 0)} 条"
+            )
+            if not self.drc_complete:
+                lines.append("  结果不完整，判词只作线索，不能当结论")
+
+        if self.netlist:
+            lines.append("")
+            lines.append(
+                f"连接来源：引擎网表（{self.netlist.get('source', '?')}），"
+                f"{self.netlist.get('components', 0)} 器件 / {self.netlist.get('nets', 0)} 网络"
+            )
 
         return "\n".join(lines)
 
@@ -188,6 +214,8 @@ def diagnose(
     project: Project,
     *,
     findings: Iterable[Finding] | None = None,
+    drc: DrcReport | None = None,
+    netlist: Netlist | None = None,
     frames: Sequence[Frame] = BOARD_FRAMES,
     max_rounds: int = 3,
 ) -> tuple[Diagnosis, Evidence]:
@@ -195,8 +223,21 @@ def diagnose(
 
     材料构造失败（比如工程里没有位号）不在这里抛错——那时 `Material.warnings`
     会有内容，诊断照跑，只是结论更弱。调用方应把 warnings 一并展示。
+
+    `drc` 是引擎搬运结果。给了就自动把它的判词并进材料 L2 层，不用调用方再手工
+    转一遍 Finding——那一步很容易漏掉「结果不完整」这个前提。
+
+    `netlist` 是引擎网表。给了就用它做连接关系，比 `PAD_NET` 反推可靠。
     """
-    mat: Material = build_material(project, findings=findings)
+    combined: list[Finding] = list(findings or [])
+    drc_summary: dict[str, Any] | None = None
+    drc_complete = True
+    if drc is not None:
+        combined.extend(drc.findings)
+        drc_summary = drc.as_dict()
+        drc_complete = drc.complete
+
+    mat: Material = build_material(project, findings=combined, netlist=netlist)
     text = mat.as_text()
 
     report: HiveChainReport = run_hive_chain(
@@ -223,6 +264,9 @@ def diagnose(
         closed_reason=report.closed_reason,
         reads=report.reads,
         failures=tuple(report.failures),
+        drc=drc_summary,
+        drc_complete=drc_complete,
+        netlist=netlist.as_dict() if netlist is not None else None,
     )
 
     evidence = Evidence(
@@ -240,7 +284,11 @@ def diagnose(
             }
             for f in frames
         ],
-        config={"max_rounds": max_rounds, "worker": "rule"},
+        config={
+            "max_rounds": max_rounds,
+            "worker": "rule",
+            "netlist_source": netlist.source if netlist is not None else "PAD_NET",
+        },
         readings=[_reading_dict(r) for rnd in report.rounds for r in rnd.readings],
         merges=[_merge_dict(rnd.merge) for rnd in report.rounds],
         diagnosis=diagnosis,

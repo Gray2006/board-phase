@@ -4,6 +4,7 @@
 ------
     bs read      读一个 .eprj3，打印三层材料
     bs diagnose  跑五视角诊断，输出结论与证据包
+    bs drc       搬运并检查一份引擎 DRC 结果
     bs verify    离线核验一个证据包
     bs tamper    演示篡改检测（改一个字节，看能不能抓到）
     bs frames    列出五个视角
@@ -14,8 +15,11 @@
     2  核验发现篡改
     3  环境或工程不可用（ENV_NOT_READY / BAD_PROJECT）
     4  参数错误
+    5  DRC 结果不完整（有规则检查失败，不能当通过）
 
 退出码是给 CI 用的，任何情况下不允许「失败了还退 0」。
+「这次没查完」与「板子有问题」必须是两个不同的退出码——混成一个，CI 会把
+不完整的检查当成通过，也会把没查完当成板子坏了。
 """
 
 from __future__ import annotations
@@ -26,15 +30,18 @@ import sys
 from pathlib import Path
 
 from .diagnose import diagnose
+from .drc import DrcError, load_result
 from .eprj3 import ProjectError, open_project
 from .frames import BOARD_FRAMES
 from .material import Finding
+from .netlist import NetlistError, load_netlist
 from .verify import TAMPERED, UNSUPPORTED, verify_evidence
 
 EXIT_OK = 0
 EXIT_TAMPERED = 2
 EXIT_ENV = 3
 EXIT_USAGE = 4
+EXIT_INCOMPLETE = 5
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,9 +58,25 @@ def build_parser() -> argparse.ArgumentParser:
     diag = sub.add_parser("diagnose", help="跑五视角诊断")
     diag.add_argument("--project", required=True, help=".eprj3 工程目录")
     diag.add_argument("--rounds", type=int, default=3, help="最多几轮（默认 3）")
-    diag.add_argument("--findings", help="引擎判词 JSON 文件（数组）")
+    diag.add_argument("--findings", help="引擎判词 JSON 文件（数组，手工整理）")
+    diag.add_argument(
+        "--drc",
+        help="引擎 DRC 结果 JSON（IPCB_DrcResult 或其 CLI 信封），自动并入 L2 层",
+    )
+    diag.add_argument(
+        "--netlist",
+        help="引擎网表 JSON（scripts/collect_netlist.js 的输出），用作权威连接关系",
+    )
     diag.add_argument("--out", help="证据包输出路径（默认 evidence/<工程名>.bs.json）")
     diag.add_argument("--json", action="store_true", help="以 JSON 输出诊断结果")
+
+    drc = sub.add_parser("drc", help="搬运并检查一份引擎 DRC 结果")
+    drc.add_argument("result", help="DRC 结果 JSON 文件")
+    drc.add_argument(
+        "--project",
+        help=".eprj3 工程，用来把判词里的图元 id 折成位号（不给就保留图元 id）",
+    )
+    drc.add_argument("--json", action="store_true", help="以 JSON 输出")
 
     ver = sub.add_parser("verify", help="离线核验证据包")
     ver.add_argument("package", help="证据包路径")
@@ -116,8 +139,31 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
 
         findings = _normalize_findings(raw)
 
+    drc_report = None
+    if args.drc:
+        try:
+            from .material import designator_map
+
+            # 判词里的 obj1 是 eprj3 图元 id，要先建 id->位号 表才能折成材料项名。
+            drc_report = load_result(args.drc, designator_map(project))
+        except DrcError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            return EXIT_ENV
+
+    netlist = None
+    if args.netlist:
+        try:
+            netlist = load_netlist(args.netlist)
+        except NetlistError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            return EXIT_ENV
+
     diagnosis, evidence = diagnose(
-        project, findings=findings, max_rounds=max(1, args.rounds)
+        project,
+        findings=findings,
+        drc=drc_report,
+        netlist=netlist,
+        max_rounds=max(1, args.rounds),
     )
 
     if args.out:
@@ -133,7 +179,42 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         print()
         print(f"证据包：{written}")
         print(f"核验：bs verify {written}")
-    return EXIT_OK
+
+    # 引擎 DRC 不完整时不能退 0：那会把「没查完」当成「诊断成功」。
+    return EXIT_INCOMPLETE if not diagnosis.drc_complete else EXIT_OK
+
+
+def cmd_drc(args: argparse.Namespace) -> int:
+    designators = None
+    if args.project:
+        try:
+            from .material import designator_map
+
+            designators = designator_map(open_project(args.project))
+        except ProjectError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            return EXIT_ENV
+
+    try:
+        report = load_result(args.result, designators)
+    except DrcError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_ENV
+
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(report.render())
+        if report.findings:
+            print()
+            for finding in report.findings[:20]:
+                target = f" {finding.target}" if finding.target else ""
+                message = f" — {finding.message}" if finding.message else ""
+                print(f"  [{finding.severity}] {finding.rule}{target}{message}")
+            if len(report.findings) > 20:
+                print(f"  …还有 {len(report.findings) - 20} 条")
+
+    return EXIT_OK if report.complete else EXIT_INCOMPLETE
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
@@ -217,6 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     handlers = {
         "read": cmd_read,
         "diagnose": cmd_diagnose,
+        "drc": cmd_drc,
         "verify": cmd_verify,
         "tamper": cmd_tamper,
         "frames": cmd_frames,

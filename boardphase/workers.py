@@ -30,7 +30,12 @@ _PLACEHOLDER_PREFIX = "（无"
 _DEVICE_LINE = re.compile(r"^- (\S+)(?:\s+\[(.*)\])?$")
 _EDGE_LINE = re.compile(r"^- (\S+)\.(\S*) -> (\S+)$")
 _NET_ONLY_LINE = re.compile(r"^- 网络 (\S+)$")
-_FINDING_LINE = re.compile(r"^- \[([A-Z_]+)\] (\S+)(?:\s+(\S+))?(?:\s+—\s+(.*))?$")
+# 判词行的形状是：`- [SEVERITY] RULE TARGET — message`
+# 其中 TARGET 与 `— message` 都可能缺。用非贪婪 + 可选组，让「有 target 无 message」
+# 和「两者都有」都能落对位置——之前分组序号错位，把 RULE 当成了 target。
+_FINDING_LINE = re.compile(
+    r"^- \[([A-Z_]+)\]\s+(\S+)(?:\s+([^—\s]\S*))?(?:\s+—\s+(.*))?$"
+)
 
 # 去耦/旁路类器件的位号前缀与器件名关键词。这是行业惯例，不是本项目发明。
 _DECOUPLING_PREFIX = ("C",)
@@ -46,7 +51,12 @@ class ParsedMaterial:
     device_meta: dict[str, str]
     edges: list[tuple[str, str, str]] = None  # type: ignore[assignment]
     standalone_nets: list[str] = None  # type: ignore[assignment]
-    findings: list[tuple[str, str, str]] = None  # type: ignore[assignment]
+    findings: list[tuple[str, str, str, str]] = None  # type: ignore[assignment]
+    """`(severity, rule, target, message)`。
+
+    target 必须单独留着：图形背景视角靠它把判词关联到具体器件。早先把 target
+    揉进 message，结果判词点到了 C1，视角却不知道是 C1——关联静默失效。
+    """
 
     def __post_init__(self) -> None:
         if self.edges is None:
@@ -93,7 +103,7 @@ def parse(material: str) -> ParsedMaterial:
 
         m = _FINDING_LINE.match(line)
         if m:
-            findings.append((m.group(1), m.group(2), m.group(4) or ""))
+            findings.append((m.group(1), m.group(2), m.group(3) or "", m.group(4) or ""))
             continue
 
         m = _DEVICE_LINE.match(line)
@@ -316,12 +326,15 @@ def read_figure_ground(material: str, frame: Frame) -> GestaltReading:
     ranked = sorted(parsed.devices, key=lambda d: (-len(nets_per_device.get(d, set())), d))
     figure = tuple(ranked[:5])
 
-    # 判词里点到的器件，就是引擎已经在喊的外围
+    # 判词里点到的器件，就是引擎已经在喊的外围。
+    # 解析判词行的目标字段用的是与 material.Finding.blamed_designator 相同的规则：
+    # 以字母开头、字母后跟数字的那一段。两处必须一致，否则视角看到的关联会与材料对不上。
+    known = set(parsed.devices)
     blamed: list[str] = []
-    for _severity, target, _msg in parsed.findings:
-        base = target.split(".")[0].split("-")[0]
-        if base in parsed.devices:
-            blamed.append(base)
+    for _severity, _rule, target, _msg in parsed.findings:
+        match = re.match(r"^([A-Za-z]+[0-9]+)", target)
+        if match and match.group(1).upper() in known:
+            blamed.append(match.group(1).upper())
 
     gaps: list[str] = []
     if blamed:

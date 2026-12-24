@@ -62,6 +62,13 @@ bs read --project path/to/MyBoard
 # 五视角诊断，输出结论与证据包
 bs diagnose --project path/to/MyBoard
 
+# 带上引擎 DRC 与引擎网表（推荐：这两个是权威数据源）
+bs diagnose --project path/to/MyBoard \
+    --drc drc.json --netlist netlist.json
+
+# 单独检查一份 DRC 结果（结果不完整时退出码为 5）
+bs drc drc.json --project path/to/MyBoard
+
 # 离线核验：不联网、不开EDA，重放一遍并逐位比对
 bs verify evidence/MyBoard.bs.json
 
@@ -70,6 +77,50 @@ bs tamper evidence/MyBoard.bs.json --field readings
 ```
 
 `.eprj3` 工程有三种给法：清单文件 `<name>.eprj3`、工程目录、或内含唯一工程的父目录。
+
+## 从引擎取权威数据
+
+板相直读磁盘能做出诊断，但有两类数据只有引擎自己知道：**DRC 判词**与**网表**。
+两个采集脚本在 `scripts/` 下，通过官方 `invoke` 在编辑器命令空间里跑：
+
+```bash
+# 打开工程（注意：--path 要指到 .eprj3 清单文件，不是目录）
+lceda-pro open --path MyBoard/MyBoard.eprj3 --headless true
+
+# 取 DRC（需要 PCB 画布激活，脚本会自己切）
+lceda-pro invoke --session <id> --code-file scripts/collect_drc.js > drc.json
+
+# 取网表（需要原理图画布激活，脚本会自己切）
+lceda-pro invoke --session <id> --code-file scripts/collect_netlist.js > netlist.json
+```
+
+两个脚本都自己完成「激活对应画布」这一步——实测在错误的画布上调接口会**静默返回空**，
+不报错。这是最容易误判成「这个工程没有网表」的地方。
+
+### DRC 结果不完整的语义
+
+引擎在「有规则检查失败」时会把 `state` 置为 `incomplete`、`failedItems` 大于 0。
+此时**不能当成检查通过**，也不能当成板子有问题——是「这次没查完」。
+
+板相把它当成独立状态：
+
+- `bs drc` 与 `bs diagnose` 遇到不完整结果时**退出码为 5**
+- 诊断输出里明确写「判词只作线索，不能当结论」
+- 证据包里 `drc_complete` 为 `false`
+
+退出码 5 与「板子有问题」（退出码 0，结论里写违规）分开，是刻意的：
+混成一个，CI 会把没查完当成通过，也会把没查完当成板子坏了。
+
+### 网表优先于 PAD_NET 反推
+
+不给 `--netlist` 时，连接关系从工程文件的 `PAD_NET` 记录反推。那有两个短板：
+
+1. 原理图侧的网络只能看到「存在」，看不到它连了哪些器件
+2. `PAD_NET` 只覆盖 PCB 已布局的器件，原理图里有、PCB 里还没摆的会整个丢掉
+
+给了 `--netlist` 就用引擎网表——它由原理图连接关系生成，不受布局进度影响。
+两种格式都取（`JLCEDA` JSON 拿器件属性，`Protel2` 文本拿网络分组），互相交叉校验：
+两份对同一网络的连接点数不一致时会记进 `caveats`，不悄悄采信一份。
 
 ### 案例：官方样例工程
 
@@ -122,6 +173,22 @@ bs diagnose --project tests/fixtures/eprj3-example
 
 它**不验**结论对不对 —— 那是工程师的判断。它验的是「这份记录确实是按这套规则算出来的，
 没被改过」。
+
+## 嘉立创EDA 官方接口的用法依据
+
+本项目的引擎侧数据全部走官方对外开放的接口，不解析内存、不逆向：
+
+| 用途 | 接口 | 依据 |
+|---|---|---|
+| DRC 检查 | `pcb_Drc.checkDetailed({includeGroups})` | `lceda-pro doc api --class-name PCB_Drc` |
+| 读最近 DRC | `pcb_Drc.getDrcResult()` | 同上 |
+| 网表 | `sch_Netlist.getNetlist('JLCEDA' \| 'Protel2')` | `doc api --class-name SCH_Netlist` |
+| 激活画布 | `dmt_EditorControl.openDocument/activateDocument` | `doc api --class-name DMT_EditorControl` |
+| 文件校验 | `lceda-pro format validate --file x.esch2` | `lceda-pro format --help` |
+
+开发中靠 `format validate` 抓出的三处错误值得记下来：文档头 `type` 是 `DOCHEAD`
+而不是 `DOCTYPE`、需要 `docType` 字段、行尾必须 LF。手写的工程在这些地方全错，
+而官方样例一次通过——**这就是为什么测试用官方样例而不是自造工程**。
 
 ## 工作方式
 
