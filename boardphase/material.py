@@ -113,9 +113,106 @@ class Finding:
         return match.group(1).upper() if match else ""
 
 
+@dataclass(frozen=True)
+class StackupLayer:
+    """叠层里的一层。"""
+
+    name: str
+    kind: str = ""
+    """copper / dielectric / other。丝印、阻焊、锡膏是 other。"""
+    material: str = ""
+    thickness_mm: float = 0.0
+    permittivity: float = 0.0
+    loss_tangent: float = 0.0
+
+    @property
+    def is_copper(self) -> bool:
+        return self.kind == "copper"
+
+    @property
+    def is_dielectric(self) -> bool:
+        return self.kind == "dielectric"
+
+
+@dataclass(frozen=True)
+class Stackup:
+    """PCB 物理叠层。
+
+    这是**引擎才拿得到**的一层事实：板厚、铜厚、介质材料、介电常数。
+    磁盘上的工程文件里没有这些换算好的值，只能问引擎。
+
+    🔴 单位必须记清楚。实测双面板返回 `unit:"mil"`，铜厚 1.379、介质 59.449、
+    合计 62.994 —— 那是 1.6mm 标准板。我第一版按微米除以 1000，得到「板厚
+    0.063mm」，差 25 倍。这种错最危险：数字看着像真的，没人会怀疑。
+
+    所以这里只存**换算后的 mm**，原始值与原始单位另存，方便核对。
+    """
+
+    total_thickness_mm: float = 0.0
+    """编辑器自己算的板厚合计（已换成 mm）。"""
+    computed_thickness_mm: float = 0.0
+    """按铜层 + 介质层逐层加出来的合计。与上一项交叉验证。"""
+    unit: str = ""
+    """引擎给的原始单位。空或认不出说明换算没做，厚度字段不可信。"""
+    unit_known: bool = True
+    layers: tuple[StackupLayer, ...] = ()
+
+    @property
+    def copper_layers(self) -> list[StackupLayer]:
+        return [layer for layer in self.layers if layer.is_copper]
+
+    @property
+    def dielectric_layers(self) -> list[StackupLayer]:
+        return [layer for layer in self.layers if layer.is_dielectric]
+
+    @property
+    def copper_count(self) -> int:
+        return len(self.copper_layers)
+
+    @property
+    def board_class(self) -> str:
+        """板类型。两层 / 四层 / 更多层——这个数字改变很多判据的含义。"""
+        count = self.copper_count
+        if count <= 0:
+            return "unknown"
+        if count <= 2:
+            return "two-layer"
+        if count <= 4:
+            return "four-layer"
+        return "multi-layer"
+
+    @property
+    def has_impedance_data(self) -> bool:
+        """有没有介电常数。有才算得出阻抗相关的东西。"""
+        return any((layer.permittivity or 0) > 0 for layer in self.dielectric_layers)
+
+    @property
+    def materials(self) -> list[str]:
+        return sorted({layer.material for layer in self.dielectric_layers if layer.material})
+
+    @property
+    def thickness_mismatch(self) -> bool:
+        """编辑器给的板厚与逐层相加差得多不多。
+
+        差超过 10% 说明叠层数据本身有矛盾（比如某层厚度缺失）。
+        与其自己挑一个当真，不如标出来让人看。
+        """
+        if not self.total_thickness_mm or not self.computed_thickness_mm:
+            return False
+        diff = abs(self.total_thickness_mm - self.computed_thickness_mm)
+        return diff / self.total_thickness_mm > 0.10
+
+
 @dataclass
 class Material:
-    """一块板的三层材料。`as_text()` 是交给视角的唯一入口。"""
+    """一块板的材料。`as_text()` 是交给视角的唯一入口。
+
+    四层：L1 结构（谁连谁）/ L2 约束（引擎报了什么）/ L3 物料（用了什么）/
+    L4 物理（这块板在物理上是什么）。
+
+    L4 是后来加的。前两层读的是「连接关系」，读不出「这块板做不做得出来」：
+    两层的普通板与四层阻抗控制板，同一句「这条线太长」含义完全不同。
+    """
 
     name: str
     components: list[Component] = field(default_factory=list)
@@ -123,6 +220,7 @@ class Material:
     findings: list[Finding] = field(default_factory=list)
     counts: dict[str, int] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    stackup: Stackup | None = None
 
     def component_of(self, designator: str) -> Component | None:
         for comp in self.components:
@@ -151,6 +249,126 @@ class Material:
 
     def as_text(self) -> str:
         return render(self)
+
+
+def parse_stackup(raw: object) -> Stackup | None:
+    """把引擎返回的叠层数据解析成 `Stackup`。
+
+    接受三种形状：
+    - `collect_stackup.js` 的完整返回（`{ok, value:{value:{stackup:...}}}`）
+    - 直接是 `stackup` 报告对象（`{totalThickness, layers, ...}`）
+    - 直接是原始 `IPCB_Stackup`（`{layers, totalThickness, unit}`）
+
+    认不出就返回 `None`，不编一个空叠层——空叠层会让视角以为「这块板没有物理
+    属性」，而事实是「这次没取到」。
+    """
+    if not isinstance(raw, dict):
+        return None
+
+    # 一层层往里剥。
+    #
+    # 🔴 顺序很关键：**先找 `stackup` 键，再找 `layers`**。
+    # 采集脚本的返回里同时有 `stackup`（9 个叠层）和 `layers`（260 个图层属性），
+    # 先看 `layers` 会把图层清单当成叠层——得到 260 层的「板子」，
+    # 板类 unknown、板厚 0。数字看着不像假的，但整层物理事实是错的。
+    node: dict = raw
+    for _ in range(4):
+        if isinstance(node.get("stackup"), dict):
+            node = node["stackup"]
+            # 剥到 stackup 就停：它里面才是真叠层
+            break
+        if "totalThickness" in node or "total_thickness_mm" in node:
+            break
+        nxt = node.get("value")
+        if isinstance(nxt, dict):
+            node = nxt
+            continue
+        if "layers" in node:
+            break
+        return None
+
+    layers_raw = node.get("layers")
+    if not isinstance(layers_raw, list):
+        return None
+
+    layers: list[StackupLayer] = []
+    for item in layers_raw:
+        if not isinstance(item, dict):
+            continue
+        # 两种命名都见过：采集脚本归一化的用 thickness_mm，
+        # 原始 IPCB_Stackup 用 thickness（已按 unit 换算过或没换算）
+        thickness = item.get("thickness_mm")
+        if thickness is None:
+            thickness = item.get("thickness", 0)
+        try:
+            thickness_value = float(thickness or 0)
+        except (TypeError, ValueError):
+            thickness_value = 0.0
+
+        layers.append(
+            StackupLayer(
+                name=str(item.get("name") or item.get("layerName") or ""),
+                kind=str(item.get("kind") or ""),
+                material=str(item.get("material") or ""),
+                thickness_mm=thickness_value,
+                permittivity=_as_float(item.get("permittivity")),
+                loss_tangent=_as_float(item.get("lossTangent") or item.get("loss_tangent")),
+            )
+        )
+
+    if not layers:
+        return None
+
+    total = node.get("totalThickness")
+    if total is None:
+        total = node.get("total_thickness_mm")
+    computed = node.get("computedThickness")
+    if computed is None:
+        # 没算过就自己加：只有铜层与介质层算数，丝印阻焊厚度对板厚无意义
+        computed = sum(
+            layer.thickness_mm
+            for layer in layers
+            if layer.is_copper or layer.is_dielectric
+        )
+
+    unit_raw = node.get("unit")
+    unit = str(unit_raw or "")
+    known = node.get("unitKnown")
+    if known is None:
+        # 没标明就得自己判断。只有 unit 为空或认得出才有意义
+        known = not unit or unit.strip().lower() in _UNIT_TO_MM
+
+    return Stackup(
+        total_thickness_mm=_as_float(total),
+        computed_thickness_mm=_as_float(computed),
+        unit=unit,
+        unit_known=bool(known),
+        layers=tuple(layers),
+    )
+
+
+# 单位换算表。与采集脚本里那张保持一致。
+_UNIT_TO_MM: dict[str, float] = {
+    "mm": 1.0,
+    "millimeter": 1.0,
+    "millimeters": 1.0,
+    "毫米": 1.0,
+    "mil": 0.0254,
+    "mils": 0.0254,
+    "um": 0.001,
+    "micrometer": 0.001,
+    "micrometers": 0.001,
+    "微米": 0.001,
+    "inch": 25.4,
+    "in": 25.4,
+}
+
+
+def _as_float(value: object) -> float:
+    try:
+        return float(value or 0)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def is_power_net(net: str) -> bool:
@@ -502,6 +720,60 @@ def _pick(obj: dict, keys: tuple[str, ...]) -> str:
     return ""
 
 
+def _render_stackup(stackup: Stackup) -> list[str]:
+    """渲染 L4 物理层。
+
+    写给人看，也写给规则格子解析，所以格式固定：先给结论（几层板、多厚），
+    再给逐层明细。
+    """
+    lines: list[str] = []
+    lines.append("## L4 物理层 · 叠层")
+
+    if not stackup.unit_known:
+        # 单位认不出就不报厚度。报一个可能差 25 倍的数字，比不报危险得多
+        lines.append(f"- 单位无法识别（原始单位 {stackup.unit or '空'}），厚度不可用")
+        lines.append(f"- 铜层数：{stackup.copper_count}")
+        lines.append("")
+        return lines
+
+    lines.append(f"- 板类：{stackup.board_class}（{stackup.copper_count} 铜层）")
+    lines.append(f"- 板厚：{stackup.total_thickness_mm:.3f} mm")
+    if stackup.thickness_mismatch:
+        # 差得多说明叠层数据自己矛盾。挑一个当真不如标出来
+        lines.append(
+            f"- 逐层合计：{stackup.computed_thickness_mm:.3f} mm "
+            f"（与板厚不一致，叠层数据本身有矛盾）"
+        )
+    else:
+        lines.append(f"- 逐层合计：{stackup.computed_thickness_mm:.3f} mm")
+
+    if stackup.materials:
+        lines.append(f"- 介质材料：{'、'.join(stackup.materials)}")
+    lines.append(f"- 有介电常数：{'是' if stackup.has_impedance_data else '否'}")
+
+    copper = stackup.copper_layers
+    if copper:
+        detail = "、".join(f"{layer.name} {layer.thickness_mm:.3f} mm" for layer in copper)
+        lines.append(f"- 铜层：{detail}")
+
+    dielectrics = stackup.dielectric_layers
+    if dielectrics:
+        parts = []
+        for layer in dielectrics:
+            bit = f"{layer.name} {layer.thickness_mm:.3f} mm"
+            if layer.material:
+                bit += f" {layer.material}"
+            if layer.permittivity:
+                bit += f" εr={layer.permittivity:g}"
+            if layer.loss_tangent:
+                bit += f" tanδ={layer.loss_tangent:g}"
+            parts.append(bit)
+        lines.append(f"- 介质层：{'、'.join(parts)}")
+
+    lines.append("")
+    return lines
+
+
 def render(mat: Material) -> str:
     """把三层材料渲染成一段文本。格式固定，便于人读，也便于规则格子解析。"""
     lines: list[str] = []
@@ -546,6 +818,9 @@ def render(mat: Material) -> str:
     else:
         lines.append("- （无判词）")
     lines.append("")
+
+    if mat.stackup is not None:
+        lines.extend(_render_stackup(mat.stackup))
 
     if mat.warnings:
         lines.append("## 材料告警")

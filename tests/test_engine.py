@@ -189,9 +189,9 @@ def test_verify_saved_unreadable_file(tmp_path: Path):
 # ---------- 采集脚本与输出名 ----------
 
 def test_scripts_and_outputs_align():
-    """三类采集各自有脚本与输出名，缺一个 `bs collect` 就会漏。"""
+    """每类采集各自有脚本与输出名，缺一个 `bs collect` 就会漏。"""
     assert set(SCRIPTS) == set(OUTPUT_NAMES)
-    assert set(SCRIPTS) == {"drc", "sch_drc", "netlist"}
+    assert set(SCRIPTS) == {"drc", "sch_drc", "netlist", "stackup"}
 
 
 def test_script_dir_exists():

@@ -44,6 +44,30 @@ _POWER_HINTS = ("VCC", "VDD", "VBAT", "VBUS", "VIN", "3V3", "5V", "1V8", "GND", 
 
 
 @dataclass
+class ParsedStackup:
+    """从材料 L4 层里读回来的物理事实。
+
+    规则格子是纯文本解析，拿不到 `Stackup` 对象，只能把渲染出来的行读回去。
+    所以 L4 的渲染格式必须固定——`render()` 与这里是一对，改一处要改另一处。
+    """
+
+    board_class: str = "unknown"
+    copper_layers: int = 0
+    thickness_mm: float = 0.0
+    computed_mm: float = 0.0
+    materials: list[str] = None  # type: ignore[assignment]
+    has_impedance_data: bool = False
+    thickness_mismatch: bool = False
+    present: bool = False
+    """材料里到底有没有 L4 层。没有时说「这块板没有物理属性」是错的——
+    事实是「这次没取到叠层」。两者对结论的影响完全不同。"""
+
+    def __post_init__(self) -> None:
+        if self.materials is None:
+            self.materials = []
+
+
+@dataclass
 class ParsedMaterial:
     """把材料文本重新拆成结构。规则格子需要计数与邻接，纯文本不够用。"""
 
@@ -58,6 +82,8 @@ class ParsedMaterial:
     揉进 message，结果判词点到了 C1，视角却不知道是 C1——关联静默失效。
     """
 
+    stackup: ParsedStackup = None  # type: ignore[assignment]
+
     def __post_init__(self) -> None:
         if self.edges is None:
             self.edges = []
@@ -65,6 +91,8 @@ class ParsedMaterial:
             self.standalone_nets = []
         if self.findings is None:
             self.findings = []
+        if self.stackup is None:
+            self.stackup = ParsedStackup()
 
     @property
     def nets(self) -> list[str]:
@@ -84,8 +112,24 @@ def parse(material: str) -> ParsedMaterial:
     standalone: list[str] = []
     findings: list[tuple[str, str, str]] = []
 
+    # L4 层的解析状态。材料是分节渲染的，进 L4 节就开始收，出节就停。
+    stackup = ParsedStackup()
+    in_stackup = False
+
     for raw in material.splitlines():
         line = raw.rstrip()
+
+        # 节标题切换。L4 用单独一段收，别让它的数字混进器件行
+        if line.startswith("## "):
+            in_stackup = "L4" in line and "叠层" in line
+            if in_stackup:
+                stackup.present = True
+            continue
+
+        if in_stackup and line.startswith("- "):
+            _absorb_stackup_line(stackup, line[2:].strip())
+            continue
+
         if not line.startswith("- "):
             continue
         if line.startswith("- " + _PLACEHOLDER_PREFIX):
@@ -121,7 +165,55 @@ def parse(material: str) -> ParsedMaterial:
         edges=edges,
         standalone_nets=standalone,
         findings=findings,
+        stackup=stackup,
     )
+
+
+def _absorb_stackup_line(stackup: ParsedStackup, text: str) -> None:
+    """从 L4 层的一行里读事实。
+
+    与 `material._render_stackup` 的格式严格对应。格式很直白：
+
+        - 板类：two-layer（2 铜层）
+        - 板厚：1.600 mm
+        - 逐层合计：1.580 mm（与板厚不一致，叠层数据本身有矛盾）
+        - 介质材料：FR4
+        - 有介电常数：是
+    """
+    if text.startswith("板类："):
+        rest = text[len("板类：") :]
+        m = re.match(r"^([a-z\-]+)", rest)
+        if m:
+            stackup.board_class = m.group(1)
+        m = re.search(r"(\d+)\s*铜层", rest)
+        if m:
+            stackup.copper_layers = int(m.group(1))
+        return
+
+    if text.startswith("板厚："):
+        stackup.thickness_mm = _first_float(text)
+        return
+
+    if text.startswith("逐层合计："):
+        stackup.computed_mm = _first_float(text)
+        # 渲染时会在这行加上「与板厚不一致」的说明，直接当信号读
+        if "不一致" in text:
+            stackup.thickness_mismatch = True
+        return
+
+    if text.startswith("介质材料："):
+        raw = text[len("介质材料：") :].strip()
+        stackup.materials = [part for part in re.split(r"[、,]", raw) if part.strip()]
+        return
+
+    if text.startswith("有介电常数："):
+        stackup.has_impedance_data = "是" in text
+        return
+
+
+def _first_float(text: str) -> float:
+    m = re.search(r"(-?\d+(?:\.\d+)?)", text)
+    return float(m.group(1)) if m else 0.0
 
 
 def _prefix(designator: str) -> str:
@@ -296,6 +388,20 @@ def read_closure(material: str, frame: Frame) -> GestaltReading:
     if dangling:
         gaps.append(f"{len(dangling)} 个网络只挂一端：{dangling[0]}")
 
+    # L4 物理层给「闭合」加一条不看连接的判据：叠层自身闭不闭合。
+    # 板厚与逐层合计对不上，说明这叠层数据本身有缺口——那比任何一条悬空网络
+    # 都靠前，因为它是所有连接关系的物理前提。
+    stackup = parsed.stackup
+    if stackup.present:
+        if stackup.thickness_mismatch:
+            gaps.insert(
+                0,
+                f"叠层不闭合：板厚 {stackup.thickness_mm:g} mm 与逐层合计 "
+                f"{stackup.computed_mm:g} mm 对不上",
+            )
+        if not stackup.has_impedance_data:
+            gaps.append("叠层缺介电常数，算不了阻抗")
+
     return GestaltReading(
         cell="rule",
         frame=frame.name,
@@ -303,9 +409,31 @@ def read_closure(material: str, frame: Frame) -> GestaltReading:
         figure=_clean(power_nets)[:6],
         ground=_clean(dangling)[:6],
         gaps=_clean(gaps),
-        closure=round(1.0 - len(dangling) / max(1, len(nets)), 4),
-        features=_clean(f"dangling-{net}" for net in dangling[:4]),
-        summary=f"{len(nets)} 个网络，{len(power_nets)} 个电源类，{len(dangling)} 个悬空",
+        # 叠层矛盾把闭合度压一档：它是物理前提层面的缺口，不该与悬空网络同权
+        closure=round(
+            max(
+                0.0,
+                (1.0 - len(dangling) / max(1, len(nets)))
+                - (0.25 if stackup.thickness_mismatch else 0.0),
+            ),
+            4,
+        ),
+        features=_clean(
+            [f"dangling-{net}" for net in dangling[:4]]
+            + (
+                [f"stackup-{'mismatch' if stackup.thickness_mismatch else 'ok'}"]
+                if stackup.present
+                else []
+            )
+        ),
+        summary=(
+            f"{len(nets)} 个网络，{len(power_nets)} 个电源类，{len(dangling)} 个悬空"
+            + (
+                f"；叠层 {stackup.board_class} {stackup.thickness_mm:g}mm"
+                if stackup.present
+                else ""
+            )
+        ),
     )
 
 
@@ -340,6 +468,24 @@ def read_figure_ground(material: str, frame: Frame) -> GestaltReading:
     if blamed:
         gaps.append(f"{len(set(blamed))} 个器件被判词点到：{sorted(set(blamed))[0]}")
 
+    # L4 物理层改变「主体是谁」的读法。
+    # 两层板没有内层，所有回流必须走唯一的地平面——这时候「主体」不只是接了
+    # 最多网络的器件，还包含那块唯一的参考面。四层板有内层与参考面，同一句
+    # 「回流路径不明确」含义完全不同。这就是叠层真正影响结论的地方。
+    stackup = parsed.stackup
+    physical_notes: list[str] = []
+    if stackup.present:
+        if stackup.board_class == "two-layer":
+            physical_notes.append("两层板：回流只能走单面地")
+            if len(figure) > 5:
+                figure = figure[:5]
+        elif stackup.board_class == "four-layer":
+            physical_notes.append("四层板：有内层参考面")
+        elif stackup.board_class == "multi-layer":
+            physical_notes.append(f"{stackup.copper_layers} 层板：参考面充足")
+        if stackup.present and not stackup.materials:
+            gaps.append("叠层未标板材，阻抗与损耗无从判断")
+
     return GestaltReading(
         cell="rule",
         frame=frame.name,
@@ -348,8 +494,16 @@ def read_figure_ground(material: str, frame: Frame) -> GestaltReading:
         ground=_clean(sorted(set(blamed)))[:6],
         gaps=_clean(gaps),
         closure=round(1.0 - len(set(blamed)) / max(1, len(parsed.devices)), 4),
-        features=_clean(f"{d}-{len(nets_per_device.get(d, set()))}" for d in figure[:4]),
-        summary=f"{len(parsed.devices)} 个器件，{len(set(blamed))} 个被判词点到",
+        features=_clean(
+            [f"{d}-{len(nets_per_device.get(d, set()))}" for d in figure[:4]]
+            + (
+                [f"board-{stackup.board_class}"] if stackup.present else []
+            )
+        ),
+        summary=(
+            f"{len(parsed.devices)} 个器件，{len(set(blamed))} 个被判词点到"
+            + ("；" + "；".join(physical_notes) if physical_notes else "")
+        ),
     )
 
 

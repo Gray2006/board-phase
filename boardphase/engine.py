@@ -285,12 +285,14 @@ SCRIPTS: dict[str, str] = {
     "drc": "collect_drc.js",
     "sch_drc": "collect_sch_drc.js",
     "netlist": "collect_netlist.js",
+    "stackup": "collect_stackup.js",
 }
 
 OUTPUT_NAMES: dict[str, str] = {
     "drc": "pcb-drc.json",
     "sch_drc": "sch-drc.json",
     "netlist": "netlist.json",
+    "stackup": "stackup.json",
 }
 
 
@@ -443,6 +445,36 @@ def _verify_saved(path: Path, kind: str, payload: dict[str, Any]) -> tuple[bool,
         if not isinstance(sheets, list) or not sheets:
             return False, "原理图 DRC 没有 sheets 数据"
         return True, f"原理图 DRC 已落盘（{len(sheets)} 页）"
+
+    if kind == "stackup":
+        # 叠层比另外三样多一层：invoke 的 value 是脚本返回值，
+        # 脚本自己又包了一层 {ok, value:{stackup, layers}}。
+        # 逐层剥到看见 stackup 或 layers 为止。
+        node: object = value
+        for _ in range(3):
+            if isinstance(node, dict) and (
+                "stackup" in node or "layers" in node or "copperLayerCount" in node
+            ):
+                break
+            node = node.get("value") if isinstance(node, dict) else None
+
+        if not isinstance(node, dict):
+            return False, "叠层返回里没有 stackup 对象"
+
+        report = node.get("stackup")
+        if not isinstance(report, dict):
+            report = node
+
+        if not isinstance(report, dict):
+            return False, "叠层返回里没有 stackup 对象"
+        copper = report.get("copperLayerCount")
+        thickness = report.get("totalThickness")
+        if not copper:
+            return False, "叠层里一个铜层都没有，数据不完整"
+        # 单位认不出时厚度是 null，不算失败但要说清楚
+        if thickness is None:
+            return True, f"叠层已落盘（{copper} 铜层，厚度单位无法识别）"
+        return True, f"叠层已落盘（{copper} 铜层，板厚 {thickness} mm）"
 
     # PCB DRC：必须有 state 字段，否则不是 IPCB_DrcResult
     inner = value.get("value")

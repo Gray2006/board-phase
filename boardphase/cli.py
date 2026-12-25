@@ -52,8 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    read = sub.add_parser("read", help="读工程并打印三层材料")
+    read = sub.add_parser("read", help="读工程并打印四层材料")
     read.add_argument("--project", required=True, help=".eprj3 工程目录")
+    read.add_argument(
+        "--stackup",
+        help="引擎叠层 JSON（scripts/collect_stackup.js 的输出），补上 L4 物理层",
+    )
     read.add_argument("--json", action="store_true", help="以 JSON 输出")
 
     diag = sub.add_parser("diagnose", help="跑五视角诊断")
@@ -69,6 +73,10 @@ def build_parser() -> argparse.ArgumentParser:
     diag.add_argument(
         "--netlist",
         help="引擎网表 JSON（scripts/collect_netlist.js 的输出），用作权威连接关系",
+    )
+    diag.add_argument(
+        "--stackup",
+        help="引擎叠层 JSON（scripts/collect_stackup.js 的输出），补上 L4 物理层",
     )
     diag.add_argument(
         "--llm",
@@ -119,14 +127,14 @@ def build_parser() -> argparse.ArgumentParser:
     cor_collect.add_argument("--only", help="只采这一块（按 id）")
     cor_collect.add_argument("--json", action="store_true", help="以 JSON 输出")
 
-    coll = sub.add_parser("collect", help="从编辑器取 DRC 与网表（自己管理会话）")
+    coll = sub.add_parser("collect", help="从编辑器取 DRC / 网表 / 叠层（自己管理会话）")
     coll.add_argument("--project", required=True, help=".eprj3 工程")
     coll.add_argument("--out", default="evidence", help="输出目录（默认 evidence/）")
     coll.add_argument(
         "--what",
         action="append",
-        choices=["drc", "sch_drc", "netlist"],
-        help="只取这几样（可重复）。默认三样都取",
+        choices=["drc", "sch_drc", "netlist", "stackup"],
+        help="只取这几样（可重复）。默认四样都取",
     )
     coll.add_argument("--engine", help="lceda-pro 可执行文件路径")
     coll.add_argument(
@@ -146,6 +154,22 @@ def cmd_read(args: argparse.Namespace) -> int:
     from .material import build_material
 
     mat = build_material(project)
+    if args.stackup:
+        from .material import parse_stackup
+
+        try:
+            raw_stackup = read_json(args.stackup)
+        except FileNotFoundError:
+            return fail(f"叠层文件不存在：{args.stackup}")
+        except json.JSONDecodeError as exc:
+            return fail(f"叠层文件不是合法 JSON：{exc}")
+        parsed = parse_stackup(raw_stackup)
+        if parsed is None:
+            return fail(
+                f"认不出这份叠层数据：{args.stackup}（应来自 collect_stackup.js）"
+            )
+        mat.stackup = parsed
+
     if args.json:
         print(json.dumps({"project": project.as_dict(), "material": mat.as_text()},
                          ensure_ascii=False, indent=2))
@@ -195,6 +219,22 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         except NetlistError as exc:
             return fail(str(exc))
 
+    stackup = None
+    if args.stackup:
+        from .material import parse_stackup
+
+        try:
+            raw_stackup = read_json(args.stackup)
+        except FileNotFoundError:
+            return fail(f"叠层文件不存在：{args.stackup}")
+        except json.JSONDecodeError as exc:
+            return fail(f"叠层文件不是合法 JSON：{exc}")
+        stackup = parse_stackup(raw_stackup)
+        if stackup is None:
+            return fail(
+                f"认不出这份叠层数据：{args.stackup}（应来自 collect_stackup.js）"
+            )
+
     llm_complete = None
     llm_model = ""
     llm_replay = None
@@ -217,7 +257,8 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         project,
         findings=findings,
         drcs=drc_reports,
-        netlist=netlist,
+            netlist=netlist,
+            stackup=stackup,
         llm_complete=llm_complete,
         llm_model=llm_model,
         llm_replay=llm_replay,
@@ -381,9 +422,14 @@ def cmd_collect(args: argparse.Namespace) -> int:
             print(f"采集 {len(results)} 项，全部成功")
             print()
             print("接着跑诊断：")
+            flag_of = {
+                "drc": "--drc",
+                "sch_drc": "--drc",
+                "netlist": "--netlist",
+                "stackup": "--stackup",
+            }
             flags = " ".join(
-                f'--drc "{r.path}"' if r.kind.endswith("drc")
-                else f'--netlist "{r.path}"'
+                f'{flag_of.get(r.kind, "--drc")} "{r.path}"'
                 for r in results if r.ok and r.path
             )
             print(f'  bs diagnose --project "{project}" {flags}')

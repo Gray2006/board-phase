@@ -27,7 +27,7 @@ from .drc import DrcReport
 from .eprj3 import Project
 from .frames import BOARD_FRAMES
 from .llm import BoardLlmWorker, LlmRecorder, LlmError
-from .material import Finding, Material, build_material
+from .material import Finding, Material, Stackup, build_material
 from .netlist import Netlist
 from .workers import BoardRuleWorker
 
@@ -60,6 +60,15 @@ class Diagnosis:
     drc_complete: bool = True
     netlist: dict[str, Any] | None = None
     """引擎网表的搬运摘要。给了网表，连接关系才覆盖原理图与未布局器件。"""
+    stackup: dict[str, Any] | None = None
+    """引擎叠层摘要。L4 物理层：几层板、多厚、什么板材。"""
+    hard_gaps: tuple[str, ...] = ()
+    """物理前提层面的硬缺口。不受「过半视角」投票门槛限制。
+
+    与 `open_gaps` 的区别：共缺口是「多数视角都看见的」，那是对的筛选方式；
+    但叠层矛盾是所有视角共用的**前提**坏了，只有两个视角会去看它，
+    永远够不到过半线。这种错必须自己带出口，不能靠票数。
+    """
     worker: str = "rule"
     """这一份结果是谁读的：rule = 规则格子（纯函数），llm = 模型格子。"""
     llm_calls: int = 0
@@ -123,6 +132,21 @@ class Diagnosis:
         else:
             lines.append("共缺口：无")
 
+        # 物理前提上的硬缺口单独报，不受「过半视角」门槛限制。
+        #
+        # 为什么单独列：共缺口的门槛是「过半格都报」，这是对的——单个视角看见的
+        # 东西不该冒充共识。但叠层矛盾不属于「某个视角的见解」，它是所有视角
+        # 共用的前提坏了。一块板只有五视角里的两格会去看叠层，2/5 永远够不到
+        # 过半线，于是这种错会被静默丢掉。
+        #
+        # 实测：叠层板厚与逐层合计差 30%，五个视角里只有 closure 与 figure-ground
+        # 看得见，合并结果一个字都不提。硬缺口必须自己带出口。
+        if self.hard_gaps:
+            lines.append("")
+            lines.append(f"硬缺口（物理前提坏了，不投票数）：{len(self.hard_gaps)}")
+            for gap in self.hard_gaps:
+                lines.append(f"  · {gap}")
+
         if self.contested:
             lines.append("")
             lines.append(f"冲突对（视角之间立场相反）：{len(self.contested)}")
@@ -167,6 +191,20 @@ class Diagnosis:
                 f"{self.netlist.get('components', 0)} 器件 / {self.netlist.get('nets', 0)} 网络"
             )
 
+        if self.stackup:
+            lines.append("")
+            unit_ok = self.stackup.get("unit_known", True)
+            board_class = self.stackup.get("board_class", "unknown")
+            thickness = self.stackup.get("total_thickness_mm")
+            if unit_ok and thickness is not None:
+                lines.append(
+                    f"物理层：{board_class}，板厚 {thickness:g} mm，"
+                    f"板材 {'、'.join(self.stackup.get('materials') or []) or '未标注'}"
+                )
+            else:
+                # 单位认不出就不报厚度。报一个可能差 25 倍的数字比不报危险
+                lines.append(f"物理层：{board_class}，厚度单位无法识别，未换算")
+
         return "\n".join(lines)
 
 
@@ -196,6 +234,12 @@ class Evidence:
     """
     llm_failures: list[str] = field(default_factory=list)
     """重试耗尽后放弃的调用。有内容说明这份结论少了那些格的意见。"""
+    stackup: dict[str, Any] | None = None
+    """读取时用的叠层摘要。放进来是为了让人能核对：这份结论是基于什么板型下的。
+
+    同一块板，两层与四层的结论不该一样。证据包里不记板型，
+    事后就没法判断「当时那个判断是在什么前提下做的」。
+    """
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -211,6 +255,7 @@ class Evidence:
             "notes": self.notes,
             "llm_calls": self.llm_calls,
             "llm_failures": self.llm_failures,
+            "stackup": self.stackup,
             "material": self.material,
         }
 
@@ -242,6 +287,57 @@ def _merge_dict(merge: GestaltMerge) -> dict[str, Any]:
     }
 
 
+def _hard_gaps_from_stackup(stackup: Stackup | None) -> tuple[str, ...]:
+    """叠层里的硬缺口。这些不投票数，直接进结论。
+
+    只报**确定是错的**，不报「可能有问题」：
+    - 板厚与逐层合计差超过 10% → 叠层数据自己矛盾
+    - 没有介电常数 → 算不了阻抗（这是「缺信息」，不是「板坏了」，
+      但一样要人说一句，不能默认它是好的）
+    """
+    if stackup is None:
+        return ()
+
+    gaps: list[str] = []
+    if stackup.unit_known is False:
+        gaps.append(
+            f"叠层单位无法识别（原始单位 {stackup.unit or '空'}），"
+            "厚度未换算，任何与板厚有关的判断都不能做"
+        )
+    if stackup.thickness_mismatch:
+        gaps.append(
+            f"叠层自相矛盾：板厚 {stackup.total_thickness_mm:g} mm，"
+            f"逐层合计 {stackup.computed_thickness_mm:g} mm，"
+            f"差 {abs(stackup.total_thickness_mm - stackup.computed_thickness_mm):g} mm"
+        )
+    if stackup.copper_count <= 0:
+        gaps.append("叠层里一个铜层都没有，数据不完整")
+    if not stackup.has_impedance_data:
+        gaps.append("叠层缺介电常数，阻抗与损耗算不出来")
+    return tuple(gaps)
+
+
+def _stackup_summary(stackup: Stackup | None) -> dict[str, Any] | None:
+    """叠层摘要。只放能直接读的数，不放逐层明细（那在材料全文里）。"""
+    if stackup is None:
+        return None
+    return {
+        "board_class": stackup.board_class,
+        "copper_layers": stackup.copper_count,
+        "total_thickness_mm": (
+            stackup.total_thickness_mm if stackup.unit_known else None
+        ),
+        "computed_thickness_mm": (
+            stackup.computed_thickness_mm if stackup.unit_known else None
+        ),
+        "unit": stackup.unit,
+        "unit_known": stackup.unit_known,
+        "materials": stackup.materials,
+        "has_impedance_data": stackup.has_impedance_data,
+        "thickness_mismatch": stackup.thickness_mismatch,
+    }
+
+
 def diagnose(
     project: Project,
     *,
@@ -249,6 +345,7 @@ def diagnose(
     drc: DrcReport | None = None,
     drcs: Iterable[DrcReport] | None = None,
     netlist: Netlist | None = None,
+    stackup: Stackup | None = None,
     llm_complete: object | None = None,
     llm_model: str = "",
     llm_replay: Sequence[object] | None = None,
@@ -264,6 +361,10 @@ def diagnose(
     转一遍 Finding——那一步很容易漏掉「结果不完整」这个前提。
 
     `netlist` 是引擎网表。给了就用它做连接关系，比 `PAD_NET` 反推可靠。
+
+    `stackup` 是引擎叠层。给了就多一层 L4 物理事实（几层板、多厚、什么板材）。
+    这一层决定了别的判据怎么读：两层的普通板与四层阻抗控制板，同一句
+    「这条线太长」含义不同。
 
     读法二选一：
     - 都不给 → 规则格子。纯函数，可逐位重放，用来做基准与离线核验
@@ -295,6 +396,8 @@ def diagnose(
         }
 
     mat: Material = build_material(project, findings=combined, netlist=netlist)
+    if stackup is not None:
+        mat.stackup = stackup
     text = mat.as_text()
 
     recorder: LlmRecorder | None = None
@@ -344,6 +447,8 @@ def diagnose(
         drc=drc_summary,
         drc_complete=drc_complete,
         netlist=netlist.as_dict() if netlist is not None else None,
+        stackup=_stackup_summary(stackup),
+        hard_gaps=_hard_gaps_from_stackup(stackup),
         worker=worker_kind,
         llm_calls=len(recorder.calls) if recorder is not None else 0,
         llm_retries=(
@@ -381,6 +486,7 @@ def diagnose(
         notes=list(mat.warnings),
         llm_calls=[c.as_dict() for c in recorder.calls] if recorder is not None else [],
         llm_failures=list(recorder.failures) if recorder is not None else [],
+        stackup=_stackup_summary(stackup),
     )
 
     return diagnosis, evidence
