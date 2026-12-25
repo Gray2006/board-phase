@@ -2,15 +2,37 @@
   "counts": {
     "components": 14,
     "connections": 24,
-    "findings": 0,
+    "findings": 15,
     "nets": 2
+  },
+  "engine": {
+    "drc": [
+      {
+        "side": "pcb",
+        "state": "failed",
+        "violations": 15
+      },
+      {
+        "sheets": 3,
+        "side": "sch",
+        "violations": 0
+      }
+    ],
+    "drc_files": [
+      "drc-0.json",
+      "drc-1.json"
+    ],
+    "netlist": "netlist.json",
+    "stackup": "stackup.json"
   },
   "id": "official-format-example",
   "license": "未声明（官方格式说明用样例）",
-  "material_chars": 1439,
-  "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+  "material_chars": 2430,
+  "material_sha256": "38cc0183f94c454476fd30ffc6ff6a06290510f08e1a650c9e6c86a27fc00579",
   "name": "官方格式仓库样例",
-  "project": "..\\.tmp\\eprj3-format\\example\\eprj3-example\\eprj3-example.eprj3",
+  "project": "../../.tmp/eprj3-format/example/eprj3-example/eprj3-example.eprj3",
+  "project_mtime": "2026-12-25 17:54:06",
+  "project_sha256": "4eb8f15c32f0a0df07187eab93ba25c241834963d9393ed56335a2f523342bc7",
   "source": "嘉立创官方 easyeda-eprj3-format 仓库",
   "url": "https://github.com/easyeda/easyeda-eprj3-format",
   "warnings": [

@@ -4,7 +4,7 @@
 - components: 14
 - nets: 2
 - pads: 24
-- findings: 0
+- findings: 15
 - documents: 7
 
 ## L1 结构层 · 器件
@@ -54,7 +54,21 @@
 - VCC [power] 12
 
 ## L2 约束层 · 引擎判词
-- （无判词）
+- [VIOLATION] COMMON__NO_CONNECTION R2 — @(288.9,173.7)mil
+- [VIOLATION] COMMON__NO_CONNECTION C1 — @(288.9,251.3)mil
+- [VIOLATION] COMMON__NO_CONNECTION R1 — @(288.9,118.1)mil
+- [VIOLATION] COMMON__NO_CONNECTION R2 — @(288.9,192.7)mil
+- [VIOLATION] COMMON__NO_CONNECTION C1 — @(288.9,284.3)mil
+- [VIOLATION] COMMON__NO_CONNECTION C2 — @(442.9,135.1)mil
+- [VIOLATION] COMMON__NO_CONNECTION L2 — @(759.6,603.9)mil
+- [VIOLATION] COMMON__NO_CONNECTION R4 — @(795.0,786.6)mil
+- [VIOLATION] COMMON__NO_CONNECTION R5 — @(981.7,786.6)mil
+- [VIOLATION] COMMON__NO_CONNECTION R6 — @(1168.5,786.6)mil
+- [VIOLATION] COMMON__NO_CONNECTION R3 — @(608.2,786.6)mil
+- [VIOLATION] COMMON__NO_CONNECTION C3 — @(638.3,135.1)mil
+- [VIOLATION] COMMON__NO_CONNECTION L3 — @(1204.6,573.9)mil
+- [VIOLATION] COMMON__NO_CONNECTION L1 — @(288.9,659.5)mil
+- [ERROR] IMPORT_CHANGES__NETLIST_ERROR — PCB and schematic netlist does not match. You can click on the rule name "Import Changes" to view the difference.；@(0.0,0.0)mil
 
 ## 材料告警
 - P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过

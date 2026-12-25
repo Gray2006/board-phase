@@ -24,7 +24,7 @@
       "license": "未声明（官方格式说明用样例）",
       "name": "官方格式仓库样例",
       "note": "14 器件，用来验证解析器对小工程的行为；候选已生成，待人工复核关键项",
-      "project": "..\\.tmp\\eprj3-format\\example\\eprj3-example\\eprj3-example.eprj3",
+      "project": "../../.tmp/eprj3-format/example/eprj3-example/eprj3-example.eprj3",
       "source": "嘉立创官方 easyeda-eprj3-format 仓库",
       "url": "https://github.com/easyeda/easyeda-eprj3-format"
     },
@@ -49,7 +49,7 @@
       "license": "未声明（官方示例）",
       "name": "官方 CLI 参考四层板 prompt-badge",
       "note": "295 器件 / 74 网络，四层板，压测主力；候选已生成，待人工复核关键项",
-      "project": "..\\.tmp\\using-cli\\board\\rev3-4layer\\prompt-badge-4layer.eprj3",
+      "project": "../../.tmp/using-cli/board/rev3-4layer/prompt-badge-4layer.eprj3",
       "source": "嘉立创官方 using-easyeda-cli-to-design-pcb-with-ai 仓库",
       "url": "https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai"
     },
@@ -76,7 +76,7 @@
       "license": "自有版权，作者授权用于本题库",
       "name": "555 呼吸灯（锂电 Type-C 充电）",
       "note": "28 器件 / 22 网络，单板实物验证过；候选已生成，待人工复核关键项",
-      "project": "..\\..\\out\\555呼吸灯_锂电Type-C充电.eprj3",
+      "project": "../../out/555呼吸灯_锂电Type-C充电.eprj3",
       "source": "自有工程",
       "url": ""
     }

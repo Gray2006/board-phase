@@ -180,12 +180,165 @@ class CollectedBoard:
         }
 
 
-def collect_board(corpus: Corpus, entry: BoardEntry, out_root: Path | None = None) -> CollectedBoard:
+def _project_fingerprint(project_path: Path) -> str:
+    """工程指纹：把工程里所有文件的路径与内容揉成一个哈希。
+
+    为什么要它：题库保存的是材料快照，不是工程本身。原始工程在临时目录、
+    在别人的仓库、在某个会被清理的地方——都可能消失或被人改动。
+    快照必须能证明「我确实来自那块板」，否则它只是一段无法追溯的文本。
+
+    排序后逐个喂进 hasher，保证同一份工程每次算出同一个值。
+    读不了的文件跳过，不让一个权限问题毁掉整块板的指纹。
+    """
+    hasher = hashlib.sha256()
+    if project_path.is_file():
+        files = [project_path]
+    else:
+        files = sorted(
+            path for path in project_path.rglob("*") if path.is_file()
+        )
+
+    for path in files:
+        try:
+            rel = path.relative_to(project_path.parent).as_posix()
+            hasher.update(rel.encode("utf-8"))
+            hasher.update(b"\x00")
+            hasher.update(path.read_bytes())
+            hasher.update(b"\x00")
+        except (OSError, ValueError):
+            continue
+    return hasher.hexdigest()
+
+
+def _project_mtime(project_path: Path) -> str:
+    """工程清单的修改时间。人读的旁证，不参与指纹计算。"""
+    try:
+        target = project_path if project_path.is_file() else project_path
+        import datetime
+
+        stamp = target.stat().st_mtime
+        return datetime.datetime.fromtimestamp(stamp).strftime("%Y-%m-%d %H:%M:%S")
+    except OSError:
+        return ""
+
+
+def _absorb_engine_files(
+    board_dir: Path,
+    *,
+    drc_files: list[Path] | None,
+    netlist_file: Path | None,
+    stackup_file: Path | None,
+) -> dict[str, object]:
+    """把引擎采到的 DRC / 网表 / 叠层搬进题库目录。
+
+    三步：原样复制 → 回读确认里面真有数据 → 记摘要。
+    **回读那一步不能省**：上一版手工存盘存进过空串，`bs drc` 把空串读成
+    「未检查、零违规」——一个看起来完全正常的结论。写盘成功不等于数据对。
+    """
+    stats: dict[str, object] = {}
+
+    if drc_files:
+        saved: list[str] = []
+        summaries: list[dict[str, object]] = []
+        for index, source in enumerate(drc_files):
+            source = Path(source)
+            if not source.is_file():
+                continue
+            target = board_dir / f"drc-{index}.json"
+            try:
+                payload = read_json(source)
+            except Exception:  # noqa: BLE001 - 读不了就不收，不猜
+                continue
+            if not isinstance(payload, dict) or not payload.get("ok"):
+                continue
+
+            target.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+                encoding="utf-8",
+            )
+            saved.append(target.name)
+            summaries.append(_drc_brief(payload))
+        if saved:
+            stats["drc_files"] = saved
+            stats["drc"] = summaries
+
+    if netlist_file:
+        source = Path(netlist_file)
+        if source.is_file():
+            try:
+                payload = read_json(source)
+            except Exception:  # noqa: BLE001
+                payload = None
+            if isinstance(payload, dict) and payload.get("ok"):
+                (board_dir / "netlist.json").write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+                    encoding="utf-8",
+                )
+                stats["netlist"] = "netlist.json"
+
+    if stackup_file:
+        source = Path(stackup_file)
+        if source.is_file():
+            try:
+                payload = read_json(source)
+            except Exception:  # noqa: BLE001
+                payload = None
+            if isinstance(payload, dict) and payload.get("ok"):
+                (board_dir / "stackup.json").write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+                    encoding="utf-8",
+                )
+                stats["stackup"] = "stackup.json"
+
+    return stats
+
+
+def _drc_brief(payload: dict) -> dict[str, object]:
+    """一份 DRC 结果的摘要。认不出是哪一侧就照实说。"""
+    value = payload.get("value")
+    if not isinstance(value, dict):
+        return {"side": "unknown"}
+
+    # 原理图侧：有 sheets 列表
+    sheets = value.get("sheets")
+    if isinstance(sheets, list):
+        total = sum(
+            len(sheet.get("errors") or sheet.get("violations") or [])
+            for sheet in sheets
+            if isinstance(sheet, dict)
+        )
+        return {"side": "sch", "sheets": len(sheets), "violations": total}
+
+    # PCB 侧：value 里再包一层 IPCB_DrcResult
+    inner = value.get("value")
+    if isinstance(inner, dict) and "state" in inner:
+        return {
+            "side": "pcb",
+            "state": inner.get("state"),
+            "violations": inner.get("totalCount", 0),
+        }
+    return {"side": "unknown"}
+
+
+def collect_board(
+    corpus: Corpus,
+    entry: BoardEntry,
+    out_root: Path | None = None,
+    *,
+    drc_files: list[Path] | None = None,
+    netlist_file: Path | None = None,
+    stackup_file: Path | None = None,
+) -> CollectedBoard:
     """把一块板的材料落到磁盘。
 
-    只采材料，不采 DRC 与网表——那两个要开编辑器，属于另一条链路
-    （`scripts/collect_drc.js` / `collect_netlist.js`）。这里保持「无编辑器也能跑」，
-    因为题库采集要能批量、离线、可重复。
+    材料始终采——它直读磁盘，不需要编辑器，可以批量、离线、可重复。
+
+    DRC / 网表 / 叠层要开编辑器（另一条链路 `bs collect`），所以由调用方
+    采好之后传进来。**不传就不采**，题库照样能用，只是少了 L2 与 L4 层。
+
+    这个分工是有意的：材料是无条件的，引擎数据是可选的。
+    没有引擎数据的板仍能跑诊断，只是读出来的东西少一路证据——
+    这比「没装编辑器就一块板都采不了」健康得多。
 
     工程读不了不算崩溃：记进 errors 返回，让校验器把这块板标成不可用。
     一块坏板不该让整个采集停掉。
@@ -209,7 +362,30 @@ def collect_board(corpus: Corpus, entry: BoardEntry, out_root: Path | None = Non
         return result
 
     try:
-        material = build_material(project)
+        # 先解析引擎数据，好把判词并进材料 L2 层。
+        #
+        # 这一步做与不做，材料是两个东西：只有连接关系的材料，五个视角读不出
+        # 冲突对（实测三块板全是零冲突）；带上判词之后才读得出
+        # 「哪些项有的视角当前景、有的当背景」——那才是这个项目的主张。
+        findings: list = []
+        designators: dict[str, str] = {}
+        try:
+            from .material import designator_map
+
+            designators = designator_map(project)
+        except Exception:  # noqa: BLE001 - 建不出位号表就退化为只用材料
+            designators = {}
+
+        for source in (drc_files or []):
+            try:
+                from .drc import load_any_result
+
+                report = load_any_result(source, designators)
+                findings.extend(report.findings)
+            except Exception:  # noqa: BLE001 - 一份判词读不了不毁整块板
+                continue
+
+        material = build_material(project, findings=findings)
     except Exception as exc:  # noqa: BLE001 - 一块坏板不该停掉整批采集
         result.errors.append(f"材料构造失败：{exc}")
         return result
@@ -226,6 +402,11 @@ def collect_board(corpus: Corpus, entry: BoardEntry, out_root: Path | None = Non
         "license": entry.license,
         "url": entry.url,
         "project": entry.project,
+        # 工程指纹：材料快照要能证明「我是从哪块板来的」。
+        # 原始工程可以消失（临时目录会被清理、开源仓库会改），但快照必须
+        # 自带凭据，否则事后没人能核对它是不是真的来自那块板。
+        "project_sha256": _project_fingerprint(project_path),
+        "project_mtime": _project_mtime(project_path),
         "material_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "material_chars": len(text),
         "counts": {
@@ -242,6 +423,18 @@ def collect_board(corpus: Corpus, entry: BoardEntry, out_root: Path | None = Non
     (board_dir / "meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
     )
+
+    # 引擎数据：原样搬进题库，一个字段都不改。
+    # 搬之前先回读校验，读不出来就不收——一个看起来正常的空文件比没有更糟。
+    engine_stats = _absorb_engine_files(
+        board_dir, drc_files=drc_files, netlist_file=netlist_file, stackup_file=stackup_file
+    )
+    if engine_stats:
+        meta["engine"] = engine_stats
+        (board_dir / "meta.json").write_text(
+            json.dumps(meta, ensure_ascii=False, indent=2, sort_keys=True),
+            encoding="utf-8",
+        )
 
     result.ok = True
     result.material_path = str(material_path.relative_to(out_root))
@@ -262,7 +455,12 @@ class CorpusCheck:
     total: int = 0
     usable: int = 0
     missing_license: list[str] = field(default_factory=list)
-    missing_project: list[str] = field(default_factory=list)
+    missing_source: list[str] = field(default_factory=list)
+    """没记来源的板。来源是「这材料从哪来」的凭据，不是文件路径。
+
+    旧版这里叫 `missing_project`，查的是原始工程路径在不在。那是错的：
+    题库存的是材料快照，原始工程是来源证明，两者不是一回事。
+    """
     not_collected: list[str] = field(default_factory=list)
     unlabeled: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
@@ -281,7 +479,7 @@ class CorpusCheck:
         return (
             self.total >= TARGET_SIZE
             and not self.missing_license
-            and not self.missing_project
+            and not self.missing_source
             and not self.unlabeled
         )
 
@@ -293,8 +491,8 @@ class CorpusCheck:
         lines.append(f"采集可用：{self.usable} 块")
         if self.missing_license:
             lines.append(f"缺许可 {len(self.missing_license)} 块：{', '.join(self.missing_license[:5])}")
-        if self.missing_project:
-            lines.append(f"工程找不到 {len(self.missing_project)} 块：{', '.join(self.missing_project[:5])}")
+        if self.missing_source:
+            lines.append(f"没记来源 {len(self.missing_source)} 块：{', '.join(self.missing_source[:5])}")
         if self.not_collected:
             lines.append(f"未采集 {len(self.not_collected)} 块：{', '.join(self.not_collected[:5])}")
         if self.unlabeled:
@@ -308,7 +506,20 @@ class CorpusCheck:
 
 
 def check_corpus(corpus: Corpus) -> CorpusCheck:
-    """体检。只看磁盘，不开编辑器。"""
+    """体检。只看磁盘，不开编辑器。
+
+    🔴 这里**不检查原始工程路径还在不在**，这是设计修正。
+
+    旧版把「工程路径存在」当成必要条件，结果整个题库随着临时目录被清理而
+    全面失效：3 块板全被标成「工程找不到」，而它们的 `material.md` 快照
+    一直好好的躺在磁盘上。
+
+    题库的用途是**拿着一批材料跑诊断**，材料快照才是本体。原始工程是来源证明，
+    记在 `project` 与 `source` 里备查，但它是不是还在本机磁盘上，与题库
+    能不能用无关——没人会指望一个开源样例永远躺在你的 `../.tmp/` 里。
+
+    所以判据改成：**有没有材料快照**。有快照就能跑诊断，这就是可用。
+    """
     check = CorpusCheck(total=corpus.size)
 
     seen: set[str] = set()
@@ -320,11 +531,9 @@ def check_corpus(corpus: Corpus) -> CorpusCheck:
         if not entry.license.strip():
             check.missing_license.append(entry.id)
 
-        project_path = Path(entry.project)
-        if not project_path.is_absolute():
-            project_path = (corpus.root / project_path).resolve()
-        if not project_path.exists():
-            check.missing_project.append(entry.id)
+        # 来源可以是仓库名、网址、或「自有工程」一句话。空的才叫没记来源
+        if not (entry.source.strip() or entry.url.strip()):
+            check.missing_source.append(entry.id)
 
         material = corpus.root / entry.id / "material.md"
         if material.is_file():
@@ -336,3 +545,173 @@ def check_corpus(corpus: Corpus) -> CorpusCheck:
             check.unlabeled.append(entry.id)
 
     return check
+
+# ---- 题库级诊断 ----
+
+
+@dataclass
+class BoardReading:
+    """一块板的诊断摘要。"""
+
+    id: str
+    ok: bool
+    reads: int = 0
+    rounds: int = 0
+    closed_reason: str = ""
+    contested: int = 0
+    agreed: int = 0
+    open_gaps: int = 0
+    supported: int = 0
+    findings: int = 0
+    error: str = ""
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "ok": self.ok,
+            "reads": self.reads,
+            "rounds": self.rounds,
+            "closed_reason": self.closed_reason,
+            "contested": self.contested,
+            "agreed": self.agreed,
+            "open_gaps": self.open_gaps,
+            "supported": self.supported,
+            "findings": self.findings,
+            "error": self.error,
+        }
+
+
+@dataclass
+class CorpusDiagnosis:
+    """整批板的诊断汇总。
+
+    这一层要回答的不是「某块板怎么样」，而是**这个工具在一批来源不同的板上
+    表现如何**：多少块读出了冲突、多少块一块冲突都没有、有没有失败。
+
+    单块板跑出漂亮结论可能只是巧合。批量跑才能看出「五视角合并」这种主张
+    是否真的稳定。
+    """
+
+    boards: list[BoardReading] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        return len(self.boards)
+
+    @property
+    def failed(self) -> list[BoardReading]:
+        return [b for b in self.boards if not b.ok]
+
+    @property
+    def with_contested(self) -> list[BoardReading]:
+        return [b for b in self.boards if b.ok and b.contested > 0]
+
+    @property
+    def without_contested(self) -> list[BoardReading]:
+        return [b for b in self.boards if b.ok and b.contested == 0]
+
+    @property
+    def with_findings(self) -> list[BoardReading]:
+        return [b for b in self.boards if b.ok and b.findings > 0]
+
+    def render(self) -> str:
+        lines = [f"题库诊断：{self.total} 块"]
+        ok = [b for b in self.boards if b.ok]
+        lines.append(f"  跑通 {len(ok)} 块，失败 {len(self.failed)} 块")
+        lines.append(f"  读出冲突对 {len(self.with_contested)} 块")
+        lines.append(f"  零冲突 {len(self.without_contested)} 块")
+        lines.append(f"  带引擎判词 {len(self.with_findings)} 块")
+
+        if self.without_contested:
+            # 零冲突不等于工具坏——干净板子本来就该零冲突。
+            # 但**一块板都没判词**时零冲突是必然的：没有 L2 层，
+            # 视角读不出「谁在拖后腿」。这两种零要分开说。
+            silent = [b for b in self.without_contested if b.findings == 0]
+            if silent:
+                lines.append(
+                    f"  其中 {len(silent)} 块没有判词：零冲突是必然的，不是结论"
+                )
+
+        if self.failed:
+            lines.append("")
+            lines.append("失败的板：")
+            for board in self.failed:
+                lines.append(f"  · {board.id}：{board.error}")
+
+        return "\n".join(lines)
+
+
+def diagnose_corpus(corpus: Corpus, *, max_rounds: int = 3) -> CorpusDiagnosis:
+    """对着题库里的材料快照逐块跑五视角。
+
+    **不需要工程**：`run_hive_chain` 只吃材料文本，而材料已经在
+    `corpus/<id>/material.md` 里。这就是题库保存全文快照的价值——
+    原始工程消失了也照样能跑。
+
+    一块板失败不影响其它块。批量跑最怕「第 3 块崩了，剩下 27 块全没跑」。
+    """
+    from agh.hive import HiveConfig, run_hive_chain
+
+    from .frames import BOARD_FRAMES
+    from .workers import BoardRuleWorker
+
+    result = CorpusDiagnosis()
+
+    for entry in corpus.entries:
+        material_path = corpus.root / entry.id / "material.md"
+        if not material_path.is_file():
+            result.boards.append(
+                BoardReading(id=entry.id, ok=False, error="没有材料快照")
+            )
+            continue
+
+        try:
+            text = material_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            result.boards.append(
+                BoardReading(id=entry.id, ok=False, error=f"材料读不了：{exc}")
+            )
+            continue
+
+        try:
+            report = run_hive_chain(
+                text,
+                [BoardRuleWorker()],
+                frames=BOARD_FRAMES,
+                cfg=HiveConfig(max_rounds=max_rounds),
+            )
+        except Exception as exc:  # noqa: BLE001 - 一块板崩了不该带走整批
+            result.boards.append(
+                BoardReading(id=entry.id, ok=False, error=f"诊断失败：{exc}")
+            )
+            continue
+
+        final = report.rounds[-1].merge if report.rounds else None
+        result.boards.append(
+            BoardReading(
+                id=entry.id,
+                ok=True,
+                reads=report.reads,
+                rounds=len(report.rounds),
+                closed_reason=report.closed_reason,
+                contested=len(final.contested) if final else 0,
+                agreed=len(final.agreed_figure) if final else 0,
+                open_gaps=len(final.open_gaps) if final else 0,
+                supported=len(final.supported) if final else 0,
+                findings=_count_findings(text),
+            )
+        )
+
+    return result
+
+
+def _count_findings(material_text: str) -> int:
+    """材料里有几条引擎判词。
+
+    直接数 `- [severity]` 开头的行，不用解析整个材料——这里只要数量。
+    """
+    count = 0
+    for line in material_text.splitlines():
+        if line.startswith("- [") and "] " in line:
+            count += 1
+    return count

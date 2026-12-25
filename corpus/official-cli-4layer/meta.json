@@ -10,7 +10,9 @@
   "material_chars": 22630,
   "material_sha256": "e223c426c98e20d99a11b807e7f1c8584b9df2e23604790f484a88b88563d70e",
   "name": "官方 CLI 参考四层板 prompt-badge",
-  "project": "..\\.tmp\\using-cli\\board\\rev3-4layer\\prompt-badge-4layer.eprj3",
+  "project": "../../.tmp/using-cli/board/rev3-4layer/prompt-badge-4layer.eprj3",
+  "project_mtime": "2026-12-25 13:50:37",
+  "project_sha256": "3e11a5fb47dae08b009398d3a57bcddcf75e2b66f75ce81a4ca87ca01859a219",
   "source": "嘉立创官方 using-easyeda-cli-to-design-pcb-with-ai 仓库",
   "url": "https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai",
   "warnings": [

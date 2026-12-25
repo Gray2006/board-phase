@@ -10,7 +10,9 @@
   "material_chars": 2604,
   "material_sha256": "ab8570fcf32c8a80b7a6125c5122fa20c649a2d4fdea60f387b62bece8e8aac5",
   "name": "555 呼吸灯（锂电 Type-C 充电）",
-  "project": "..\\..\\out\\555呼吸灯_锂电Type-C充电.eprj3",
+  "project": "../../out/555呼吸灯_锂电Type-C充电.eprj3",
+  "project_mtime": "2026-12-23 22:21:04",
+  "project_sha256": "3bac5e5df1e06391f72815f3dd359fefd1c778ac8e4bc3ac37c939d8c984a8b1",
   "source": "自有工程",
   "url": "",
   "warnings": [

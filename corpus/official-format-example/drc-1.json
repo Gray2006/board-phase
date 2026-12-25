@@ -1,0 +1,32 @@
+{
+  "durationMs": 4504,
+  "logs": [],
+  "ok": true,
+  "value": {
+    "allPassed": true,
+    "errors": [],
+    "ok": true,
+    "sheetCount": 3,
+    "sheets": [
+      {
+        "name": "P1",
+        "passed": true,
+        "uuid": "ea6d0c40a1576515",
+        "violations": 0
+      },
+      {
+        "name": "P2",
+        "passed": true,
+        "uuid": "85209a7882b26d01",
+        "violations": 0
+      },
+      {
+        "name": "P3",
+        "passed": true,
+        "uuid": "bd47e4ec49a79945",
+        "violations": 0
+      }
+    ],
+    "violations": []
+  }
+}

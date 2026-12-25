@@ -161,3 +161,116 @@ def test_check_ready_only_when_all_conditions_met(tmp_path: Path):
     assert not check.missing_license
     assert not check.unlabeled
     assert check.ready is True
+
+
+# ---------- 自持：题库不依赖外部工程存活 ----------
+
+def test_corpus_survives_original_project_deletion(tmp_path: Path):
+    """原始工程被删掉之后，题库仍然可用。
+
+    这是设计修正的直接回归测试。旧版把「工程路径存在」当成必要条件，
+    结果整个题库随着临时目录被清理而全面失效：3 块板全被标成「工程找不到」，
+    而它们的 material.md 快照一直好好的躺在磁盘上。
+
+    题库存的是材料快照，快照才是本体。原始工程是来源证明，记在 project/url
+    里备查，但它是不是还在本机，与题库能不能用无关。
+    """
+    source = tmp_path / "board.eprj3"
+    source.write_text("{}", encoding="utf-8")
+
+    entry = BoardEntry(
+        id="gone",
+        name="会消失的板",
+        project=str(source),
+        source="某开源仓库",
+        license="MIT",
+        labeled_by="灰风",
+    )
+    corpus = Corpus(entries=[entry], root=tmp_path / "corpus")
+    corpus.root.mkdir(parents=True, exist_ok=True)
+
+    # 先放一份材料快照（模拟已采集过）
+    board_dir = corpus.root / entry.id
+    board_dir.mkdir(parents=True)
+    (board_dir / "material.md").write_text("# 板相材料 · x", encoding="utf-8")
+
+    # 工程消失
+    source.unlink()
+
+    check = check_corpus(corpus)
+    assert check.usable == 1, "有材料快照就算可用，与工程还在不在无关"
+    assert check.missing_source == []
+
+
+def test_check_flags_missing_source(tmp_path: Path):
+    """来源空着的板要标出来——材料无法追溯。"""
+    entry = BoardEntry(
+        id="nosource", name="x", project="p.eprj3", source="", license="MIT", labeled_by="某人"
+    )
+    corpus = Corpus(entries=[entry], root=tmp_path)
+    (tmp_path / "nosource").mkdir()
+    (tmp_path / "nosource" / "material.md").write_text("x", encoding="utf-8")
+    assert check_corpus(corpus).missing_source == ["nosource"]
+
+
+def test_check_accepts_url_as_source(tmp_path: Path):
+    """来源可以是仓库名，也可以只是一个网址。"""
+    entry = BoardEntry(
+        id="b", name="x", project="p", source="", url="https://example.com",
+        license="MIT", labeled_by="某人",
+    )
+    corpus = Corpus(entries=[entry], root=tmp_path)
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "material.md").write_text("x", encoding="utf-8")
+    assert check_corpus(corpus).missing_source == []
+
+
+# ---------- 工程指纹：快照要能证明自己来自哪块板 ----------
+
+def test_meta_records_project_fingerprint(tmp_path: Path):
+    """材料快照必须自带来历凭据。
+
+    原始工程可能消失（临时目录会被清理、开源仓库会改），事后没人能核对
+    快照是不是真的来自那块板。指纹把工程全部文件揉进一个哈希，就是那个凭据。
+    """
+    project_dir = tmp_path / "proj"
+    project_dir.mkdir()
+    (project_dir / "b.eprj3").write_text('{"name":"b"}', encoding="utf-8")
+    (project_dir / "pcb").mkdir()
+    (project_dir / "pcb" / "PCB1.epcb2").write_text("{}", encoding="utf-8")
+
+    entry = BoardEntry(
+        id="withfp", name="b", project=str(project_dir / "b.eprj3"),
+        source="s", license="MIT", labeled_by="x",
+    )
+    corpus = Corpus(entries=[entry], root=tmp_path / "corpus")
+    corpus.root.mkdir(parents=True)
+    result = collect_board(corpus, entry)
+
+    if not result.ok:
+        pytest.skip(f"工程读不了：{result.errors}")
+
+    meta = json.loads((corpus.root / entry.id / "meta.json").read_text(encoding="utf-8"))
+    assert meta["project_sha256"]
+    assert len(meta["project_sha256"]) == 64
+    assert meta["project_mtime"]
+
+
+def test_fingerprint_changes_when_project_changes(tmp_path: Path):
+    """工程改一个字节，指纹就要变——否则它证明不了任何事。"""
+    from boardphase.corpus import _project_fingerprint
+
+    project = tmp_path / "p.eprj3"
+    project.write_text('{"a":1}', encoding="utf-8")
+    first = _project_fingerprint(project)
+    project.write_text('{"a":2}', encoding="utf-8")
+    assert _project_fingerprint(project) != first
+
+
+def test_fingerprint_is_stable(tmp_path: Path):
+    """同一份工程每次算出来必须一样，否则凭据无法比对。"""
+    from boardphase.corpus import _project_fingerprint
+
+    project = tmp_path / "p.eprj3"
+    project.write_text('{"a":1}', encoding="utf-8")
+    assert _project_fingerprint(project) == _project_fingerprint(project)

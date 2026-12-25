@@ -156,6 +156,20 @@ return {
     pcbUuid: target.uuid,
     pcbName: String(target.name || ""),
     stackup: stackupReport,
-    layers: layers.length ? layers : normalized,
+    // 🔴 不再把 `getAllLayers` 的 260 条原样带出。
+    //
+    // 那些是**编辑器界面状态**：颜色、半透明值、锁定、显示模式。实测一块
+    // 双层板就 82KB，而真正的叠层只有 9 层——9 条有用数据混在 260 条
+    // 无关数据里，体积差 96%。
+    //
+    // 而且它不属于「板的事实」。板的事实是铜多厚、介质什么材料、几层，
+    // 这些 `stackup` 里都有。界面配色不是。
+    //
+    // 只留一份极简清单：有哪些层、各是什么类型。够判断「这块板有哪些层」，
+    // 不带任何 UI 属性。
+    layerNames: (layers.length ? layers : normalized).map((layer) => ({
+      name: String(layer.name || layer.layerName || ""),
+      type: String(layer.type || layer.layerType || ""),
+    })),
   },
 };

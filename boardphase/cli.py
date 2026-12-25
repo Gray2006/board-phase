@@ -125,7 +125,17 @@ def build_parser() -> argparse.ArgumentParser:
     cor_collect = cor_sub.add_parser("collect", help="批量采集材料（不开编辑器）")
     cor_collect.add_argument("--manifest", default="corpus/corpus.json", help="题库清单路径")
     cor_collect.add_argument("--only", help="只采这一块（按 id）")
+    cor_collect.add_argument(
+        "--engine-dir",
+        help="引擎数据目录：里面有 <id>/pcb-drc.json、sch-drc.json、netlist.json、"
+        "stackup.json 就把它们一并收进题库（可选，不给就只采材料）",
+    )
     cor_collect.add_argument("--json", action="store_true", help="以 JSON 输出")
+
+    cor_diag = cor_sub.add_parser("diagnose", help="对题库逐块跑五视角（不开编辑器）")
+    cor_diag.add_argument("--manifest", default="corpus/corpus.json", help="题库清单路径")
+    cor_diag.add_argument("--max-rounds", type=int, default=3, help="最多几轮")
+    cor_diag.add_argument("--json", action="store_true", help="以 JSON 输出")
 
     coll = sub.add_parser("collect", help="从编辑器取 DRC / 网表 / 叠层（自己管理会话）")
     coll.add_argument("--project", required=True, help=".eprj3 工程")
@@ -451,6 +461,22 @@ def cmd_corpus(args: argparse.Namespace) -> int:
         print(check.render())
         return EXIT_OK if check.ready else EXIT_INCOMPLETE
 
+    if args.corpus_action == "diagnose":
+        from .corpus import diagnose_corpus
+
+        diagnosis = diagnose_corpus(corpus, max_rounds=args.max_rounds)
+        if args.json:
+            print(
+                json.dumps(
+                    [b.as_dict() for b in diagnosis.boards],
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+        else:
+            print(diagnosis.render())
+        return EXIT_OK if not diagnosis.failed else EXIT_INCOMPLETE
+
     # collect
     targets = corpus.entries
     if args.only:
@@ -458,7 +484,40 @@ def cmd_corpus(args: argparse.Namespace) -> int:
         if not targets:
             return fail(f"题库里没有 id 为 {args.only} 的板", EXIT_USAGE)
 
-    results = [collect_board(corpus, entry) for entry in targets]
+    engine_root = Path(args.engine_dir) if args.engine_dir else None
+
+    results = []
+    for entry in targets:
+        drc_files: list[Path] = []
+        netlist_file = None
+        stackup_file = None
+        if engine_root:
+            # 约定：<engine-dir>/<id>/ 下放 `bs collect` 的输出。
+            #
+            # 两套名字都认：`bs collect` 自己的命名是 pcb-drc.json / sch-drc.json，
+            # 而题库内部搬进来之后叫 drc-0.json / drc-1.json。只认一套的话，
+            # 「已经收进题库的板再采一次」会把判词丢掉——踩过。
+            board_engine = engine_root / entry.id
+            for name in ("pcb-drc.json", "sch-drc.json", "drc-0.json", "drc-1.json"):
+                candidate = board_engine / name
+                if candidate.is_file() and candidate not in drc_files:
+                    drc_files.append(candidate)
+            candidate = board_engine / "netlist.json"
+            if candidate.is_file():
+                netlist_file = candidate
+            candidate = board_engine / "stackup.json"
+            if candidate.is_file():
+                stackup_file = candidate
+
+        results.append(
+            collect_board(
+                corpus,
+                entry,
+                drc_files=drc_files or None,
+                netlist_file=netlist_file,
+                stackup_file=stackup_file,
+            )
+        )
     failed = [r for r in results if not r.ok]
 
     if args.json:

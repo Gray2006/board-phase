@@ -206,3 +206,103 @@ def test_engine_run_rejects_empty_output(tmp_path: Path):
     engine = Engine(exe="cmd")
     with pytest.raises(EngineError):
         engine.run("/c", "echo.", timeout=30)
+
+
+# ---------- 重试判据：什么错值得再试一次 ----------
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "ENOENT: no such file or directory, open 'probe.js'",
+        "cannot read .tmp/probe/ready.js",
+        "INVALID_ARGS: --code-file",
+        "会话不存在：abc123",
+    ],
+)
+def test_transient_rejects_unfixable_errors(message: str):
+    """等一会儿也不会变好的错，不许重试。
+
+    早先不分青红皂白全部重试，一个被清理的探针目录能让每次采集白等 60 秒，
+    最后还报「可能工程很大」——完全误导。
+    """
+    from boardphase.engine import _is_transient
+
+    assert _is_transient(message) is False
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "命令空间还没挂上",
+        "timeout waiting for command space",
+        "编辑器没有输出",
+    ],
+)
+def test_transient_allows_retryable_errors(message: str):
+    from boardphase.engine import _is_transient
+
+    assert _is_transient(message) is True
+
+
+# ---------- 空壳检测：open 返回 ok 不等于工程加载了 ----------
+
+def _engine_with_sessions(monkeypatch, sessions: list[dict]) -> Engine:
+    engine = Engine(exe="lceda-pro")
+    monkeypatch.setattr(engine, "sessions", lambda: sessions)
+    return engine
+
+
+def test_shell_check_detects_missing_project_name(monkeypatch, tmp_path: Path):
+    """清单与文档目录错位时，编辑器开空壳却返回 ok。
+
+    判据是窗口标题：正常是 `<工程名> | 嘉立创EDA`，空壳没有工程名。
+    """
+    project = tmp_path / "555呼吸灯.eprj3"
+    project.write_text("{}", encoding="utf-8")
+    engine = _engine_with_sessions(
+        monkeypatch,
+        [{"path": str(project.resolve()), "title": "嘉立创EDA(专业版) - V4.1.128"}],
+    )
+    # 标题永远不出工程名 → 等满 8 秒才判空壳。测试里把等待缩短
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    assert "空壳" in engine.shell_check(project)
+
+
+def test_shell_check_accepts_loaded_project(monkeypatch, tmp_path: Path):
+    project = tmp_path / "eprj3-example.eprj3"
+    project.write_text("{}", encoding="utf-8")
+    engine = _engine_with_sessions(
+        monkeypatch,
+        [{"path": str(project.resolve()), "title": "eprj3-example | 嘉立创EDA(专业版)"}],
+    )
+    assert engine.shell_check(project) == ""
+
+
+def test_shell_check_tolerates_race(monkeypatch, tmp_path: Path):
+    """刚 open 完标题还是 `JLCEDA Pro`，不能立刻判空壳。
+
+    真误伤过：正常工程被拦下来。所以检测要带等待，标题更新后才算数。
+    """
+    project = tmp_path / "board.eprj3"
+    project.write_text("{}", encoding="utf-8")
+    calls = {"n": 0}
+
+    def sessions():
+        calls["n"] += 1
+        # 前两次还是初始标题，第三次才更新
+        title = "JLCEDA Pro" if calls["n"] <= 2 else "board | 嘉立创EDA(专业版)"
+        return [{"path": str(project.resolve()), "title": title}]
+
+    engine = Engine(exe="lceda-pro")
+    monkeypatch.setattr(engine, "sessions", sessions)
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    assert engine.shell_check(project) == ""
+
+
+def test_shell_check_silent_when_session_unknown(monkeypatch, tmp_path: Path):
+    """查不到会话就不判——报「空壳」属于猜。"""
+    project = tmp_path / "x.eprj3"
+    project.write_text("{}", encoding="utf-8")
+    engine = _engine_with_sessions(monkeypatch, [])
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    assert engine.shell_check(project) == ""

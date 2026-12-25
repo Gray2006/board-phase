@@ -91,6 +91,32 @@ return out;
 """
 
 
+def _is_transient(message: str) -> bool:
+    """这个错误等一会儿会不会变好。
+
+    判据来自实测，不猜：
+
+    会变好的：
+    - 会话刚建、命令空间还没挂上（脚本跑不了，几秒后就行）
+    - 工程还在加载（dmt_* 返回 null，那是另一条分支，不走这里）
+
+    不会变好的：
+    - `ENOENT` / `cannot read` —— 文件不在，等到天亮也不在
+    - `INVALID_ARGS` —— 参数错，重试是同一个错
+    - `session` + `不存在` —— 会话 id 错了
+
+    早先不分青红皂白全部重试，结果一个被清理的探针目录能让每次采集白等
+    60 秒，最后还报「可能工程很大」——完全误导。
+    """
+    text = message.lower()
+    for fatal in ("enoent", "cannot read", "invalid_args", "invalid args"):
+        if fatal in text:
+            return False
+    if "会话" in message and ("不存在" in message or "not found" in text):
+        return False
+    return True
+
+
 def _write_probe(directory: Path) -> Path:
     """写一个探针脚本，用来等工程加载完。
 
@@ -198,6 +224,51 @@ class Engine:
             raise EngineError(f"打开工程后没拿到会话 id：{payload}")
         return session_id
 
+    def shell_check(self, project: Path) -> str:
+        """看编辑器是不是只开了个空壳。
+
+        `open` 返回 ok 不代表工程真的加载了。判断依据是窗口标题：
+        正常加载时标题形如 `eprj3-example | 嘉立创EDA(专业版)`，
+        空壳只有 `嘉立创EDA(专业版)`，没有工程名。
+
+        这是最快的诊断——比等 60 秒超时再猜原因强。
+        返回空串表示标题正常，返回非空串是一句给人看的说明。
+
+        🔴 **不能刚 `open` 完就查**。新会话的标题一开始只是 `JLCEDA Pro`，
+        要等一会儿才变成 `<工程名> | 嘉立创EDA`。太早查会把好工程误判成空壳——
+        实测就这样误伤过一次，正常工程被拦下来了。
+
+        所以这里带等待：先给标题一段时间去更新，超时还没出现工程名才判空壳。
+        """
+        import time
+
+        project = Path(project).resolve()
+        wanted = project.stem
+
+        deadline = time.monotonic() + 8.0
+        last_title = ""
+        while time.monotonic() < deadline:
+            for item in self.sessions():
+                if str(item.get("path", "") or "").lower() != str(project).lower():
+                    continue
+                title = str(item.get("title", "") or "")
+                if not title:
+                    break
+                last_title = title
+                if wanted.lower() in title.lower():
+                    return ""
+                break
+            time.sleep(0.4)
+
+        if not last_title:
+            # 查不到会话标题就没法判断，交给 wait_ready 去超时——
+            # 这里报「空壳」属于猜测，不如不报
+            return ""
+        return (
+            f"编辑器打开了空壳：窗口标题里没有工程名 {wanted!r}，"
+            f"实际是 {last_title!r}"
+        )
+
     # ---- 执行 ----
 
     def invoke_script(self, session_id: str, script: Path, timeout: float = 180.0) -> dict[str, Any]:
@@ -228,19 +299,33 @@ class Engine:
         之前手工操作时没踩到这个坑——人敲命令的间隔刚好跨过了加载期。
         自动化之后它变成必踩的坑，而且症状极难查：采集脚本报 `NO_SCH`，
         看起来像「这个工程没有原理图」。
+
+        🔴 重试是有条件的。早先这里把所有 `EngineError` 都当成「还没接上命令
+        空间」无限重试，于是「探针文件读不到」「会话 id 不存在」这类**重试
+        一万次也不会变好**的错，会被伪装成「工程加载慢」，白等满 60 秒再报
+        一个误导性的原因。真踩过：探针目录被清理后，每次采集都卡满一分钟。
+
+        现在只有「会话还没就绪」这类瞬时错误才重试，其余立刻抛。
         """
         import time
 
         probe_dir = Path(tempfile.mkdtemp(prefix="boardphase-probe-"))
         probe = _write_probe(probe_dir)
         deadline = time.monotonic() + timeout
+        last_error = ""
 
         try:
             while time.monotonic() < deadline:
                 try:
                     payload = self.invoke_script(session_id, probe, timeout=30)
-                except EngineError:
-                    # 会话刚建时可能还没接上命令空间，重试比立刻失败好
+                except EngineError as exc:
+                    message = str(exc)
+                    last_error = message
+                    # 只有这几类是「等一会儿会变好」的：命令空间还没挂上、
+                    # 会话刚建还没接上。其余（文件读不到、参数非法、会话不存在）
+                    # 重试没有意义，立刻抛——把它说成「加载慢」是在骗人。
+                    if not _is_transient(message):
+                        raise
                     time.sleep(0.3)
                     continue
 
@@ -251,8 +336,21 @@ class Engine:
         finally:
             shutil.rmtree(probe_dir, ignore_errors=True)
 
+        # 到这里说明「会话活着、探针跑得动、但工程一直没就绪」。
+        #
+        # 这几乎总是一个具体的原因，不是「加载慢」：清单文件与文档目录错位
+        # （工程目录被移动过一层），编辑器会打开一个空壳，`waitForReady` 永远
+        # 返回 false，而 `open` 照旧返回 ok。
+        #
+        # 实测：555 呼吸灯工程的清单在 `out/`，文档在 `out/源文件/pcb`，
+        # 于是等了 82 秒还是没就绪。标题栏也看得出来——空壳工程的窗口标题
+        # 里没有工程名。
         raise EngineError(
-            f"工程 {timeout:.0f} 秒内没加载完。可能工程很大，或编辑器界面卡住了"
+            f"工程 {timeout:.0f} 秒内没加载完，编辑器打开的是空壳。\n"
+            "  常见原因：清单文件与文档目录不在同一层。工程的 .eprj3 清单要"
+            "与 pcb/、sch/ 并列，隔着子目录（如 源文件/）时编辑器找不到文档，"
+            "却仍然返回 ok"
+            + (f"\n  最后一次错误：{last_error}" if last_error else "")
         )
 
 
@@ -332,6 +430,16 @@ def collect(
     session_id = cli.open_project(project, headless=headless)
     # 必须等工程加载完再采集：画布没就绪时 `getAllSchematicPagesInfo` 返回 null，
     # 采集脚本会报 NO_SCH，看起来像「这个工程没有原理图」
+    #
+    # 先做一次空壳检测。它是「立刻能查出来的错」，比等 60 秒超时再猜原因快得多，
+    # 而且给的诊断准：清单与文档目录错位时，编辑器会开一个空壳却返回 ok。
+    shell = cli.shell_check(project)
+    if shell:
+        raise EngineError(
+            f"{shell}\n"
+            "  常见原因：.eprj3 清单要与 pcb/、sch/ 并列。工程目录被移动过一层"
+            "（例如文档都在 源文件/ 下面）时，编辑器找不到文档，却仍然返回 ok"
+        )
     cli.wait_ready(session_id)
     results: list[CollectResult] = []
 
