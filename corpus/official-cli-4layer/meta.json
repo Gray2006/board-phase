@@ -22,8 +22,11 @@
       "drc-0.json",
       "drc-1.json"
     ],
-    "netlist": "netlist.json",
-    "stackup": "stackup.json"
+    "netlist": {
+      "components": 294,
+      "nets": 74,
+      "source": "JLCEDA"
+    }
   },
   "id": "official-cli-4layer",
   "license": "未声明（官方示例）",
@@ -31,7 +34,7 @@
   "material_sha256": "1671fd3652474e5a27282db073e6c4910730ff44e7b7248864a02c2093f04583",
   "name": "官方 CLI 参考四层板 prompt-badge",
   "project": "../../.tmp/using-cli/board/rev3-4layer/prompt-badge-4layer.eprj3",
-  "project_mtime": "2026-12-25 18:35:31",
+  "project_mtime": "2026-12-25 22:50:31",
   "project_sha256": "1ea2c979af1645549cc698cae02f41ba9fef9cf3d73f41954b96345d15070ef9",
   "source": "嘉立创官方 using-easyeda-cli-to-design-pcb-with-ai 仓库",
   "url": "https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai",

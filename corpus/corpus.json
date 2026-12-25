@@ -21,9 +21,9 @@
         "L2"
       ],
       "labeled_by": "",
-      "license": "未声明（官方格式说明用样例）",
+      "license": "源仓库未声明许可（保留所有权利）；本题库只存提炼产物，不存原始数据",
       "name": "官方格式仓库样例",
-      "note": "14 器件，用来验证解析器对小工程的行为；候选已生成，待人工复核关键项",
+      "note": "14 器件，用来验证解析器对小工程的行为；候选已生成，待人工复核关键项。材料为提炼产物（位号/网络/判词），未搬运原始工程与网表原文",
       "project": "../../.tmp/eprj3-format/example/eprj3-example/eprj3-example.eprj3",
       "source": "嘉立创官方 easyeda-eprj3-format 仓库",
       "url": "https://github.com/easyeda/easyeda-eprj3-format"
@@ -46,9 +46,9 @@
         "J1"
       ],
       "labeled_by": "",
-      "license": "未声明（官方示例）",
+      "license": "源仓库未声明许可（保留所有权利）；本题库只存提炼产物，不存原始数据",
       "name": "官方 CLI 参考四层板 prompt-badge",
-      "note": "295 器件 / 74 网络，四层板，压测主力；候选已生成，待人工复核关键项",
+      "note": "295 器件 / 74 网络，四层板，压测主力；候选已生成，待人工复核关键项。材料为提炼产物，未搬运原始工程与网表原文",
       "project": "../../.tmp/using-cli/board/rev3-4layer/prompt-badge-4layer.eprj3",
       "source": "嘉立创官方 using-easyeda-cli-to-design-pcb-with-ai 仓库",
       "url": "https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai"

@@ -22,8 +22,11 @@
       "drc-0.json",
       "drc-1.json"
     ],
-    "netlist": "netlist.json",
-    "stackup": "stackup.json"
+    "netlist": {
+      "components": 12,
+      "nets": 2,
+      "source": "JLCEDA"
+    }
   },
   "id": "official-format-example",
   "license": "未声明（官方格式说明用样例）",
@@ -31,7 +34,7 @@
   "material_sha256": "38cc0183f94c454476fd30ffc6ff6a06290510f08e1a650c9e6c86a27fc00579",
   "name": "官方格式仓库样例",
   "project": "../../.tmp/eprj3-format/example/eprj3-example/eprj3-example.eprj3",
-  "project_mtime": "2026-12-25 18:40:35",
+  "project_mtime": "2026-12-25 22:48:52",
   "project_sha256": "4eb8f15c32f0a0df07187eab93ba25c241834963d9393ed56335a2f523342bc7",
   "source": "嘉立创官方 easyeda-eprj3-format 仓库",
   "url": "https://github.com/easyeda/easyeda-eprj3-format",

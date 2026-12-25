@@ -37,6 +37,7 @@ from typing import Any, Callable, Iterable, Sequence
 from agh.hive import Frame, GestaltReading
 from agh.hive_llm import LlmHiveWorker
 
+from . import __version__
 from .frames import BOARD_FRAMES
 from .report import read_json
 
@@ -353,6 +354,32 @@ def _with_naming_note(material: str) -> str:
     return f"{material}\n\n## 项名规范\n{BOARD_NAMING_NOTE.strip()}\n"
 
 
+def _ua_transport(default_ua: str = "boardphase/" + __version__):
+    """造一个带 User-Agent 的 transport。
+
+    🔴 为什么必须有它：实测 `api.commandcode.ai` 前面有 Cloudflare，**默认的
+    `Python-urllib/3.13` UA 会被直接 403（error code 1010）**。同一个 key、
+    同一个地址，只把 UA 换成 `curl/8.0` 就 200。
+
+    这个失败最坑的地方是它的长相：403 + `error code 1010`，看起来像「key 无效」
+    或「没权限」，让人去查错的地方。真实调用第一次跑就撞上了。
+
+    所以 transport 一律带 UA，不依赖底层默认值。
+    """
+    import json as _json
+    import urllib.request
+
+    def transport(url: str, headers: dict[str, str], payload: dict) -> dict:
+        merged = dict(headers or {})
+        merged.setdefault("User-Agent", default_ua)
+        body = _json.dumps(payload).encode("utf-8")
+        request = urllib.request.Request(url, data=body, headers=merged)
+        with urllib.request.urlopen(request, timeout=120) as response:  # nosec B310
+            return _json.loads(response.read().decode("utf-8"))
+
+    return transport
+
+
 def make_llm_arm(
     complete: Completion | None = None,
     *,
@@ -398,9 +425,13 @@ def build_completion(provider: str, model: str | None = None) -> tuple[Completio
         )
 
     chosen = model or preset.get("model", "")
-    client = make_client(provider, model=chosen)
+    client = make_client(provider, model=chosen, transport=_ua_transport())
 
     def complete(prompt: str) -> str:
-        return client.complete(prompt)
+        # `client.complete` 不存在——AGH 的客户端是 `__call__` / `chat(messages)`。
+        # 早先写的 `client.complete(...)` 一次都没跑过真实调用，所以这个
+        # AttributeError 一直没暴露（测试用的是假 Completion）。
+        # 真实调用第一次跑就炸在这里。
+        return client(prompt)
 
     return complete, chosen

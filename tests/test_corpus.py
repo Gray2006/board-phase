@@ -225,6 +225,45 @@ def test_check_accepts_url_as_source(tmp_path: Path):
     assert check_corpus(corpus).missing_source == []
 
 
+# ---------- 再分发风险：原始引擎数据不该躺在题库里 ----------
+
+def test_flags_raw_netlist(tmp_path: Path):
+    """题库里有网表原文要报出来。
+
+    这不是体积问题，是再分发问题。网表原文含每个器件的完整引脚映射，是引擎
+    的原始输出。来源仓库如果没写许可，那就是保留所有权利。
+
+    实测踩过：三块板 1.7MB 原始数据全推到 GitHub，其中两块来自没有 LICENSE
+    的官方样例仓库。
+    """
+    entry = BoardEntry(
+        id="b", name="x", project="p", source="s", license="MIT", labeled_by="某人"
+    )
+    corpus = Corpus(entries=[entry], root=tmp_path)
+    board_dir = tmp_path / "b"
+    board_dir.mkdir()
+    (board_dir / "material.md").write_text("x", encoding="utf-8")
+    (board_dir / "netlist.json").write_text("{}", encoding="utf-8")
+
+    check = check_corpus(corpus)
+    assert check.raw_data == ["b"]
+    assert "原始引擎数据" in check.render()
+
+
+def test_no_raw_data_flag_by_default(tmp_path: Path):
+    """提炼产物不算原始数据。"""
+    entry = BoardEntry(
+        id="b", name="x", project="p", source="s", license="MIT", labeled_by="某人"
+    )
+    corpus = Corpus(entries=[entry], root=tmp_path)
+    board_dir = tmp_path / "b"
+    board_dir.mkdir()
+    (board_dir / "material.md").write_text("x", encoding="utf-8")
+    (board_dir / "drc-0.json").write_text("{}", encoding="utf-8")  # DRC 允许留
+
+    assert check_corpus(corpus).raw_data == []
+
+
 # ---------- 工程指纹：快照要能证明自己来自哪块板 ----------
 
 def test_meta_records_project_fingerprint(tmp_path: Path):

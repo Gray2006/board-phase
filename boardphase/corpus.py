@@ -222,6 +222,34 @@ def _project_mtime(project_path: Path) -> str:
         return ""
 
 
+def _netlist_brief(payload: dict) -> dict[str, object]:
+    """网表摘要：只留能对得上材料的三个数。
+
+    材料快照里已经有完整连接关系，网表原文是引擎的原始输出。摘要够用来
+    交叉核对「材料里的器件数/网络数与引擎说的一致吗」，原文则牵扯来源许可。
+    """
+    try:
+        components = payload["value"]["netlist"]["jlcEda"]["components"]
+    except (KeyError, TypeError):
+        return {"source": "JLCEDA", "components": 0, "nets": 0}
+
+    if not isinstance(components, dict):
+        return {"source": "JLCEDA", "components": 0, "nets": 0}
+
+    nets: set[str] = set()
+    for component in components.values():
+        if not isinstance(component, dict):
+            continue
+        pins = component.get("pinInfoMap")
+        if not isinstance(pins, dict):
+            continue
+        for pin in pins.values():
+            if isinstance(pin, dict) and pin.get("net"):
+                nets.add(str(pin["net"]))
+
+    return {"source": "JLCEDA", "components": len(components), "nets": len(nets)}
+
+
 def _slim_netlist(payload: dict) -> dict:
     """网表瘦身：只留连接关系，砍掉器件属性。
 
@@ -270,12 +298,15 @@ def _absorb_engine_files(
     drc_files: list[Path] | None,
     netlist_file: Path | None,
     stackup_file: Path | None,
+    keep_raw: bool = False,
 ) -> dict[str, object]:
     """把引擎采到的 DRC / 网表 / 叠层搬进题库目录。
 
     三步：原样复制 → 回读确认里面真有数据 → 记摘要。
     **回读那一步不能省**：上一版手工存盘存进过空串，`bs drc` 把空串读成
     「未检查、零违规」——一个看起来完全正常的结论。写盘成功不等于数据对。
+
+    `keep_raw=True` 才保存网表原文。默认只留摘要，见下面那段注释。
     """
     stats: dict[str, object] = {}
 
@@ -294,6 +325,10 @@ def _absorb_engine_files(
             if not isinstance(payload, dict) or not payload.get("ok"):
                 continue
 
+            # DRC 原文留着，与网表不同：
+            # DRC 是**引擎对这块板出的判词**，不是用户的设计数据。它是材料里
+            # L2 层那几十条判词的出处——删了就没人能核对「这些判词真是引擎说的吗」。
+            # 而网表是完整引脚映射，属于设计数据，默认不搬（见下）。
             target.write_text(
                 json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
                 encoding="utf-8",
@@ -312,13 +347,29 @@ def _absorb_engine_files(
             except Exception:  # noqa: BLE001
                 payload = None
             if isinstance(payload, dict) and payload.get("ok"):
-                (board_dir / "netlist.json").write_text(
-                    json.dumps(
-                        _slim_netlist(payload), ensure_ascii=False, indent=2, sort_keys=True
-                    ),
-                    encoding="utf-8",
-                )
-                stats["netlist"] = "netlist.json"
+                # 🔴 默认不存网表原文，只存摘要。这是许可决策，不是体积优化。
+                #
+                # 网表是引擎的原始输出，含每个器件的完整引脚映射。它的来源
+                # 仓库如果没有 LICENSE 声明，那就是**保留所有权利**——把原文
+                # 搬进公开仓库属于再分发，不该默认做。
+                #
+                # 而诊断只从网表里取三个数（器件数、网络数、来源），材料快照
+                # 里已经有完整的连接关系。所以原文对结论没有贡献，只在有人
+                # 想复用原始数据时才有用。
+                #
+                # 想留原文就显式加 `keep_raw=True`，让这个决定有痕迹。
+                stats["netlist"] = _netlist_brief(payload)
+                if keep_raw:
+                    (board_dir / "netlist.json").write_text(
+                        json.dumps(
+                            _slim_netlist(payload),
+                            ensure_ascii=False,
+                            indent=2,
+                            sort_keys=True,
+                        ),
+                        encoding="utf-8",
+                    )
+                    stats["netlist_raw"] = "netlist.json"
 
     if stackup_file:
         source = Path(stackup_file)
@@ -382,6 +433,7 @@ def collect_board(
     drc_files: list[Path] | None = None,
     netlist_file: Path | None = None,
     stackup_file: Path | None = None,
+    keep_raw: bool = False,
 ) -> CollectedBoard:
     """把一块板的材料落到磁盘。
 
@@ -493,7 +545,11 @@ def collect_board(
     # 引擎数据：原样搬进题库，一个字段都不改。
     # 搬之前先回读校验，读不出来就不收——一个看起来正常的空文件比没有更糟。
     engine_stats = _absorb_engine_files(
-        board_dir, drc_files=drc_files, netlist_file=netlist_file, stackup_file=stackup_file
+        board_dir,
+        drc_files=drc_files,
+        netlist_file=netlist_file,
+        stackup_file=stackup_file,
+        keep_raw=keep_raw,
     )
     if engine_stats:
         meta["engine"] = engine_stats
@@ -540,6 +596,20 @@ class CorpusCheck:
     not_collected: list[str] = field(default_factory=list)
     unlabeled: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    raw_data: list[str] = field(default_factory=list)
+    """还留着引擎原始数据的板。
+
+    🔴 这不是体积问题，是**再分发问题**。
+
+    网表原文含每个器件的完整引脚映射，是引擎的原始输出。来源仓库如果没写
+    许可，那就是保留所有权利——把它搬进公开仓库属于再分发。
+
+    实测踩过：最初三块板共 1.7MB 原始数据全被推到了 GitHub，其中两块来自
+    没有 LICENSE 的官方样例仓库。发现后改成默认只存提炼产物，体积降到 150KB，
+    诊断能力一点没少（材料快照里本来就有完整连接关系）。
+
+    这条检查留着，防止以后又顺手把原文收回来。
+    """
 
     @property
     def short_of_target(self) -> int:
@@ -569,6 +639,14 @@ class CorpusCheck:
             lines.append(f"缺许可 {len(self.missing_license)} 块：{', '.join(self.missing_license[:5])}")
         if self.missing_source:
             lines.append(f"没记来源 {len(self.missing_source)} 块：{', '.join(self.missing_source[:5])}")
+        if self.raw_data:
+            lines.append(
+                f"含原始引擎数据 {len(self.raw_data)} 块：{', '.join(self.raw_data[:5])}"
+            )
+            lines.append(
+                "  网表原文属于引擎输出。来源仓库若无许可声明，再分发需谨慎——"
+                "bs corpus collect 默认只存摘要，这几块是被 keep_raw 收进来的"
+            )
         if self.not_collected:
             lines.append(f"未采集 {len(self.not_collected)} 块：{', '.join(self.not_collected[:5])}")
         if self.unlabeled:
@@ -616,6 +694,11 @@ def check_corpus(corpus: Corpus) -> CorpusCheck:
             check.usable += 1
         else:
             check.not_collected.append(entry.id)
+
+        # 库里还躺着原始引擎数据？那是有再分发风险的东西
+        board_dir = corpus.root / entry.id
+        if (board_dir / "netlist.json").is_file():
+            check.raw_data.append(entry.id)
 
         if not entry.labeled_by.strip():
             check.unlabeled.append(entry.id)
