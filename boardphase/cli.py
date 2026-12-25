@@ -60,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     read.add_argument("--json", action="store_true", help="以 JSON 输出")
 
+    layout = sub.add_parser(
+        "check-layout", help="检查工程布局（清单与 pcb/、sch/ 是否同层）"
+    )
+    layout.add_argument("--project", required=True, help=".eprj3 清单或工程目录")
+
     diag = sub.add_parser("diagnose", help="跑五视角诊断")
     diag.add_argument("--project", required=True, help=".eprj3 工程目录")
     diag.add_argument("--rounds", type=int, default=3, help="最多几轮（默认 3）")
@@ -186,6 +191,24 @@ def cmd_read(args: argparse.Namespace) -> int:
     else:
         print(mat.as_text())
     return EXIT_OK
+
+
+def cmd_check_layout(args: argparse.Namespace) -> int:
+    """检查工程布局：清单与 pcb/、sch/ 是否在同一层。
+
+    单列一个命令是因为这个错**值得单独查**：编辑器会返回 ok，采集会超时，
+    症状指向「工程很大」或「编辑器卡了」，而真因只是目录错位。
+    """
+    from .layout import check_layout
+
+    try:
+        check = check_layout(Path(args.project))
+    except OSError as exc:
+        return fail(f"读不了工程路径：{exc}")
+
+    print(check.render())
+    # 布局不对给 INCOMPLETE 而不是失败：工程本身是好的，只是摆错了位置
+    return EXIT_OK if check.ok else EXIT_INCOMPLETE
 
 
 def cmd_diagnose(args: argparse.Namespace) -> int:
@@ -540,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
 
     handlers = {
         "read": cmd_read,
+        "check-layout": cmd_check_layout,
         "diagnose": cmd_diagnose,
         "drc": cmd_drc,
         "verify": cmd_verify,

@@ -1,0 +1,69 @@
+{
+  "durationMs": 10935,
+  "logs": [],
+  "ok": true,
+  "value": {
+    "complete": true,
+    "ok": true,
+    "pcb": {
+      "uuid": "66ca923537ac7ac5"
+    },
+    "source": "checkDetailed",
+    "value": {
+      "checkedAt": 1798194946260,
+      "failedItems": 0,
+      "groups": [
+        {
+          "count": 0,
+          "name": "Clearance Error"
+        },
+        {
+          "count": 0,
+          "name": "Clearance Error in the same footprint"
+        },
+        {
+          "count": 0,
+          "name": "Physical Error"
+        },
+        {
+          "count": 0,
+          "name": "Differential Pair Error"
+        },
+        {
+          "count": 0,
+          "name": "Connection Error"
+        },
+        {
+          "count": 1,
+          "name": "Netlist Error"
+        },
+        {
+          "count": 0,
+          "name": "Panel Interference"
+        },
+        {
+          "count": 0,
+          "name": "Creepage Error"
+        }
+      ],
+      "state": "failed",
+      "totalCount": 1,
+      "violations": [
+        {
+          "errorType": "Netlist Error",
+          "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+          "globalIndex": "err0",
+          "layerIds": [],
+          "obj1": "",
+          "obj1Type": "Schematic Netlist",
+          "obj2Type": "PCB Netlist",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "ruleName": "Import Changes"
+        }
+      ]
+    }
+  }
+}

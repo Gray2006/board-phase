@@ -1,0 +1,1224 @@
+{
+  "durationMs": 424,
+  "logs": [],
+  "ok": true,
+  "value": {
+    "detail": "",
+    "ok": true,
+    "partial": false,
+    "value": {
+      "layerNames": [
+        {
+          "name": "Top Layer",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Bottom Layer",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Top Silkscreen Layer",
+          "type": "SILKSCREEN"
+        },
+        {
+          "name": "Bottom Silkscreen Layer",
+          "type": "SILKSCREEN"
+        },
+        {
+          "name": "Top Solder Mask Layer",
+          "type": "SOLDER_MASK"
+        },
+        {
+          "name": "Bottom Solder Mask Layer",
+          "type": "SOLDER_MASK"
+        },
+        {
+          "name": "Top Paste Mask Layer",
+          "type": "PASTE_MASK"
+        },
+        {
+          "name": "Bottom Paste Mask Layer",
+          "type": "PASTE_MASK"
+        },
+        {
+          "name": "Top Assembly Layer",
+          "type": "ASSEMBLY"
+        },
+        {
+          "name": "Bottom Assembly Layer",
+          "type": "ASSEMBLY"
+        },
+        {
+          "name": "Board Outline Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Multi-Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Document Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Mechanical Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Inner1",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner2",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner3",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner4",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner5",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner6",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner7",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner8",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner9",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner10",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner11",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner12",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner13",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner14",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner15",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner16",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner17",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner18",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner19",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner20",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner21",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner22",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner23",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner24",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner25",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner26",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner27",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner28",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner29",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner30",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner31",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Inner32",
+          "type": "SIGNAL"
+        },
+        {
+          "name": "Hole Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Component Shape Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Component Marking Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Pin Soldering Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Pin Floating Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Component Model Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "3D Shell Outline Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "3D Top Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "3D Bottom Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Drill Drawing Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Ratline Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Top Stiffener Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Bottom Stiffener Layer",
+          "type": "OTHER"
+        },
+        {
+          "name": "Custom1",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom2",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom3",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom4",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom5",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom6",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom7",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom8",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom9",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom10",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom11",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom12",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom13",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom14",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom15",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom16",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom17",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom18",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom19",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom20",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom21",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom22",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom23",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom24",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom25",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom26",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom27",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom28",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom29",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom30",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom31",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom32",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom33",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom34",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom35",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom36",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom37",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom38",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom39",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom40",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom41",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom42",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom43",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom44",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom45",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom46",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom47",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom48",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom49",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom50",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom51",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom52",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom53",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom54",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom55",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom56",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom57",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom58",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom59",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom60",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom61",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom62",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom63",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom64",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom65",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom66",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom67",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom68",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom69",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom70",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom71",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom72",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom73",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom74",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom75",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom76",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom77",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom78",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom79",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom80",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom81",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom82",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom83",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom84",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom85",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom86",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom87",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom88",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom89",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom90",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom91",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom92",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom93",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom94",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom95",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom96",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom97",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom98",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom99",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom100",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom101",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom102",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom103",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom104",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom105",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom106",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom107",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom108",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom109",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom110",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom111",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom112",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom113",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom114",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom115",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom116",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom117",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom118",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom119",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom120",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom121",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom122",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom123",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom124",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom125",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom126",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom127",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom128",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom129",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom130",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom131",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom132",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom133",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom134",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom135",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom136",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom137",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom138",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom139",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom140",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom141",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom142",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom143",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom144",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom145",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom146",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom147",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom148",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom149",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom150",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom151",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom152",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom153",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom154",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom155",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom156",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom157",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom158",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom159",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom160",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom161",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom162",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom163",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom164",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom165",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom166",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom167",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom168",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom169",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom170",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom171",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom172",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom173",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom174",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom175",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom176",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom177",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom178",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom179",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom180",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom181",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom182",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom183",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom184",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom185",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom186",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom187",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom188",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom189",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom190",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom191",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom192",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom193",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom194",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom195",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom196",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom197",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom198",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom199",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Custom200",
+          "type": "CUSTOM"
+        },
+        {
+          "name": "Dielectric1",
+          "type": "OTHER"
+        },
+        {
+          "name": "Dielectric2",
+          "type": "OTHER"
+        },
+        {
+          "name": "Dielectric3",
+          "type": "OTHER"
+        }
+      ],
+      "ok": true,
+      "pcbName": "PCB1",
+      "pcbUuid": "66ca923537ac7ac5",
+      "stackup": {
+        "boardClass": "four-layer",
+        "computedThickness": 1.674,
+        "copperLayerCount": 4,
+        "dielectricLayerCount": 3,
+        "hasImpedanceData": true,
+        "layers": [
+          {
+            "kind": "other",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Top Silkscreen Layer",
+            "permittivity": 0,
+            "thickness": 0,
+            "thicknessUm": 0,
+            "type": "TOP_SILK",
+            "zIndex": 1
+          },
+          {
+            "kind": "other",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Top Paste Mask Layer",
+            "permittivity": 0,
+            "thickness": 0,
+            "thicknessUm": 0,
+            "type": "TOP_PASTE_MASK",
+            "zIndex": 2
+          },
+          {
+            "kind": "other",
+            "lossTangent": 0.02,
+            "material": "",
+            "name": "Top Solder Mask Layer",
+            "permittivity": 3.3,
+            "thickness": 0.01,
+            "thicknessUm": 0.394,
+            "type": "TOP_SOLDER_MASK",
+            "zIndex": 3
+          },
+          {
+            "kind": "copper",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Top Layer",
+            "permittivity": 0,
+            "thickness": 0.035,
+            "thicknessUm": 1.379,
+            "type": "TOP",
+            "zIndex": 1000
+          },
+          {
+            "kind": "dielectric",
+            "lossTangent": 0,
+            "material": "FR4",
+            "name": "Dielectric1",
+            "permittivity": 4.5,
+            "thickness": 1.51,
+            "thicknessUm": 59.449,
+            "type": "SUBSTRATE",
+            "zIndex": 1001
+          },
+          {
+            "kind": "copper",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Inner1",
+            "permittivity": 0,
+            "thickness": 0.035,
+            "thicknessUm": 1.37795,
+            "type": "SIGNAL",
+            "zIndex": 1001
+          },
+          {
+            "kind": "dielectric",
+            "lossTangent": 0,
+            "material": "PP",
+            "name": "Dielectric2",
+            "permittivity": 4.5,
+            "thickness": 0.012,
+            "thicknessUm": 0.46528272727272724,
+            "type": "SUBSTRATE",
+            "zIndex": 1002
+          },
+          {
+            "kind": "copper",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Inner2",
+            "permittivity": 0,
+            "thickness": 0.035,
+            "thicknessUm": 1.37795,
+            "type": "SIGNAL",
+            "zIndex": 1003
+          },
+          {
+            "kind": "dielectric",
+            "lossTangent": 0,
+            "material": "PP",
+            "name": "Dielectric3",
+            "permittivity": 4.5,
+            "thickness": 0.012,
+            "thicknessUm": 0.46528272727272724,
+            "type": "SUBSTRATE",
+            "zIndex": 1004
+          },
+          {
+            "kind": "copper",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Bottom Layer",
+            "permittivity": 0,
+            "thickness": 0.035,
+            "thicknessUm": 1.3779999999999997,
+            "type": "BOTTOM",
+            "zIndex": 9000
+          },
+          {
+            "kind": "other",
+            "lossTangent": 0.02,
+            "material": "",
+            "name": "Bottom Solder Mask Layer",
+            "permittivity": 3.3,
+            "thickness": 0.01,
+            "thicknessUm": 0.394,
+            "type": "BOT_SOLDER_MASK",
+            "zIndex": 10000
+          },
+          {
+            "kind": "other",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Bottom Paste Mask Layer",
+            "permittivity": 0,
+            "thickness": 0,
+            "thicknessUm": 0,
+            "type": "BOT_PASTE_MASK",
+            "zIndex": 10001
+          },
+          {
+            "kind": "other",
+            "lossTangent": 0,
+            "material": "",
+            "name": "Bottom Silkscreen Layer",
+            "permittivity": 0,
+            "thickness": 0,
+            "thicknessUm": 0,
+            "type": "BOT_SILK",
+            "zIndex": 10002
+          }
+        ],
+        "materials": [
+          "FR4",
+          "PP"
+        ],
+        "totalThickness": 1.694,
+        "unit": "mil",
+        "unitKnown": true
+      }
+    }
+  }
+}

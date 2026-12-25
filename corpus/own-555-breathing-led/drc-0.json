@@ -1,0 +1,54 @@
+{
+  "durationMs": 7207,
+  "logs": [],
+  "ok": true,
+  "value": {
+    "complete": true,
+    "ok": true,
+    "pcb": {
+      "uuid": "648c7cfac865a2ca"
+    },
+    "source": "checkDetailed",
+    "value": {
+      "checkedAt": 1798193818763,
+      "failedItems": 0,
+      "groups": [
+        {
+          "count": 0,
+          "name": "Clearance Error"
+        },
+        {
+          "count": 0,
+          "name": "Clearance Error in the same footprint"
+        },
+        {
+          "count": 0,
+          "name": "Physical Error"
+        },
+        {
+          "count": 0,
+          "name": "Differential Pair Error"
+        },
+        {
+          "count": 0,
+          "name": "Connection Error"
+        },
+        {
+          "count": 0,
+          "name": "Netlist Error"
+        },
+        {
+          "count": 0,
+          "name": "Panel Interference"
+        },
+        {
+          "count": 0,
+          "name": "Creepage Error"
+        }
+      ],
+      "state": "passed",
+      "totalCount": 0,
+      "violations": []
+    }
+  }
+}

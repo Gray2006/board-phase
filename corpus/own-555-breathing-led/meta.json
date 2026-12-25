@@ -2,13 +2,33 @@
   "counts": {
     "components": 28,
     "connections": 84,
-    "findings": 0,
+    "findings": 53,
     "nets": 22
+  },
+  "engine": {
+    "drc": [
+      {
+        "side": "pcb",
+        "state": "passed",
+        "violations": 0
+      },
+      {
+        "sheets": 1,
+        "side": "sch",
+        "violations": 53
+      }
+    ],
+    "drc_files": [
+      "drc-0.json",
+      "drc-1.json"
+    ],
+    "netlist": "netlist.json",
+    "stackup": "stackup.json"
   },
   "id": "own-555-breathing-led",
   "license": "自有版权，作者授权用于本题库",
-  "material_chars": 2604,
-  "material_sha256": "ab8570fcf32c8a80b7a6125c5122fa20c649a2d4fdea60f387b62bece8e8aac5",
+  "material_chars": 4973,
+  "material_sha256": "55610a6a7fb670fa718464ec49c8286f92413c6b5c95256c4be3f40586fb3c7a",
   "name": "555 呼吸灯（锂电 Type-C 充电）",
   "project": "../../out/555呼吸灯_锂电Type-C充电.eprj3",
   "project_mtime": "2026-12-23 22:21:04",

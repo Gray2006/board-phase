@@ -1,0 +1,1341 @@
+{
+  "durationMs": 183,
+  "logs": [],
+  "ok": true,
+  "value": {
+    "errors": [],
+    "netlist": {
+      "jlcEda": {
+        "components": {
+          "gge31": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "EH",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "EH",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "EH",
+                "net": "GND",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              },
+              "4": {
+                "name": "EH",
+                "net": "GND",
+                "number": "4",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "4"
+                }
+              },
+              "A1B12": {
+                "name": "GND",
+                "net": "GND",
+                "number": "A1B12",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "A1B12"
+                }
+              },
+              "A4B9": {
+                "name": "VBUS",
+                "net": "VBUS",
+                "number": "A4B9",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "A4B9"
+                }
+              },
+              "A5": {
+                "name": "CC1",
+                "net": "CC1_N",
+                "number": "A5",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "A5"
+                }
+              },
+              "A6": {
+                "name": "DP1",
+                "net": "",
+                "number": "A6",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "A6"
+                }
+              },
+              "A7": {
+                "name": "DN1",
+                "net": "",
+                "number": "A7",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "A7"
+                }
+              },
+              "A8": {
+                "name": "SBU1",
+                "net": "",
+                "number": "A8",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "A8"
+                }
+              },
+              "B1A12": {
+                "name": "GND",
+                "net": "GND",
+                "number": "B1A12",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "B1A12"
+                }
+              },
+              "B4A9": {
+                "name": "VBUS",
+                "net": "VBUS",
+                "number": "B4A9",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "B4A9"
+                }
+              },
+              "B5": {
+                "name": "CC2",
+                "net": "CC2_N",
+                "number": "B5",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "B5"
+                }
+              },
+              "B6": {
+                "name": "DP2",
+                "net": "",
+                "number": "B6",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "B6"
+                }
+              },
+              "B7": {
+                "name": "DN2",
+                "net": "",
+                "number": "B7",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "B7"
+                }
+              },
+              "B8": {
+                "name": "SBU2",
+                "net": "",
+                "number": "B8",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "B8"
+                }
+              }
+            }
+          },
+          "gge32": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "CC1_N",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge33": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "CC2_N",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge34": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "VBUS",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge35": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "VBUS",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge36": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "TEMP",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "PROG",
+                "net": "PROG_N",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "GND",
+                "net": "GND",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              },
+              "4": {
+                "name": "VCC",
+                "net": "VBUS",
+                "number": "4",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "4"
+                }
+              },
+              "5": {
+                "name": "BAT",
+                "net": "BAT",
+                "number": "5",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "5"
+                }
+              },
+              "6": {
+                "name": "STDBY#",
+                "net": "",
+                "number": "6",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "6"
+                }
+              },
+              "7": {
+                "name": "CHRG#",
+                "net": "CHRG_N",
+                "number": "7",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "7"
+                }
+              },
+              "8": {
+                "name": "CE",
+                "net": "VBUS",
+                "number": "8",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "8"
+                }
+              },
+              "9": {
+                "name": "EP",
+                "net": "GND",
+                "number": "9",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "9"
+                }
+              }
+            }
+          },
+          "gge37": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "PROG_N",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge38": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "BAT",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge39": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "VBUS",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "CHRG_A",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge40": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "-",
+                "net": "CHRG_N",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "+",
+                "net": "CHRG_A",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge41": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "BAT",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "B_NEG",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge42": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "BAT",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "DW_VDD",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge43": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "DW_VDD",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "B_NEG",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge44": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "OD",
+                "net": "DW_OD",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "CSI",
+                "net": "DW_CSI",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "OC",
+                "net": "DW_OC",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              },
+              "4": {
+                "name": "NC",
+                "net": "",
+                "number": "4",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "4"
+                }
+              },
+              "5": {
+                "name": "VDD",
+                "net": "DW_VDD",
+                "number": "5",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "5"
+                }
+              },
+              "6": {
+                "name": "VSS",
+                "net": "B_NEG",
+                "number": "6",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "6"
+                }
+              }
+            }
+          },
+          "gge45": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "DW_CSI",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge46": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "S1",
+                "net": "B_NEG",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "D1/D2",
+                "net": "D_MID",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "S2",
+                "net": "GND",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              },
+              "4": {
+                "name": "G2",
+                "net": "DW_OC",
+                "number": "4",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "4"
+                }
+              },
+              "5": {
+                "name": "D1/D2",
+                "net": "D_MID",
+                "number": "5",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "5"
+                }
+              },
+              "6": {
+                "name": "G1",
+                "net": "DW_OD",
+                "number": "6",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "6"
+                }
+              }
+            }
+          },
+          "gge47": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "BAT",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "VDD_SW",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "3",
+                "net": "",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              }
+            }
+          },
+          "gge48": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "GND",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "TRIG",
+                "net": "TIMING",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "OUT",
+                "net": "OUT_N",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              },
+              "4": {
+                "name": "RESET",
+                "net": "VDD_SW",
+                "number": "4",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "4"
+                }
+              },
+              "5": {
+                "name": "CONT",
+                "net": "A_CONT",
+                "number": "5",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "5"
+                }
+              },
+              "6": {
+                "name": "THRES",
+                "net": "TIMING",
+                "number": "6",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "6"
+                }
+              },
+              "7": {
+                "name": "DISCH",
+                "net": "DISCH",
+                "number": "7",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "7"
+                }
+              },
+              "8": {
+                "name": "VDD",
+                "net": "VDD_SW",
+                "number": "8",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "8"
+                }
+              }
+            }
+          },
+          "gge49": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "VDD_SW",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge50": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "VDD_SW",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "DISCH",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge51": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "DISCH",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "TIMING",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge52": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "TIMING",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge53": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "A_CONT",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge54": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "OUT_N",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "RAMP",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge55": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "RAMP",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "GND",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge56": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "B",
+                "net": "RAMP",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "E",
+                "net": "EMIT",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              },
+              "3": {
+                "name": "C",
+                "net": "VDD_SW",
+                "number": "3",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "3"
+                }
+              }
+            }
+          },
+          "gge57": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "1",
+                "net": "EMIT",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "2",
+                "net": "LED_A",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          },
+          "gge58": {
+            "altLibs": {
+              "devices": [],
+              "footprints": []
+            },
+            "pinInfoMap": {
+              "1": {
+                "name": "K",
+                "net": "GND",
+                "number": "1",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "1"
+                }
+              },
+              "2": {
+                "name": "A",
+                "net": "LED_A",
+                "number": "2",
+                "pinClass": "",
+                "pinDifferentialPairClass": "",
+                "props": {
+                  "Pin Number": "2"
+                }
+              }
+            }
+          }
+        },
+        "designRule": {
+          "netRule": {
+            "A_CONT": {
+              "net": "A_CONT",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "BAT": {
+              "net": "BAT",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "B_NEG": {
+              "net": "B_NEG",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "CC1_N": {
+              "net": "CC1_N",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "CC2_N": {
+              "net": "CC2_N",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "CHRG_A": {
+              "net": "CHRG_A",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "CHRG_N": {
+              "net": "CHRG_N",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "DISCH": {
+              "net": "DISCH",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "DW_CSI": {
+              "net": "DW_CSI",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "DW_OC": {
+              "net": "DW_OC",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "DW_OD": {
+              "net": "DW_OD",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "DW_VDD": {
+              "net": "DW_VDD",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "D_MID": {
+              "net": "D_MID",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "EMIT": {
+              "net": "EMIT",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "GND": {
+              "net": "GND",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "LED_A": {
+              "net": "LED_A",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "OUT_N": {
+              "net": "OUT_N",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "PROG_N": {
+              "net": "PROG_N",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "RAMP": {
+              "net": "RAMP",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "TIMING": {
+              "net": "TIMING",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "VBUS": {
+              "net": "VBUS",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            },
+            "VDD_SW": {
+              "net": "VDD_SW",
+              "ruleMap": {
+                "TrackPhysics": ""
+              }
+            }
+          },
+          "trackPhysics": {
+            "copperThickness1oz": {
+              "isDefault": true,
+              "name": "copperThickness1oz",
+              "strokeValue": {
+                "common": {
+                  "default": 0.254,
+                  "max": 2.54,
+                  "min": 0.127
+                }
+              },
+              "unit": "mm"
+            },
+            "copperThickness2oz": {
+              "isDefault": false,
+              "name": "copperThickness2oz",
+              "strokeValue": {
+                "common": {
+                  "default": 0.254,
+                  "max": 2.54,
+                  "min": 0.203
+                }
+              },
+              "unit": "mm"
+            }
+          }
+        },
+        "differentialPair": {},
+        "differentialPairGroups": {},
+        "equalLengthNetGroup": {},
+        "netClass": {},
+        "projectId": "3bce3463a30eef286e3ce823eae86beeb2d107d69e180d4ba6311ec6b6128fd4",
+        "version": "2.0.0"
+      },
+      "protel2": "PROTEL NETLIST 2.0\r\n[\r\nDESIGNATOR\r\nJ1\r\nFOOTPRINT\r\nUSB-C_SMD-TYPE-C-31-M-12_1\r\nPARTTYPE\r\nTYPE-C-31-M-12\r\nDESCRIPTION\r\n连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nTYPE-C-31-M-12\r\nPCB Layer\r\nDefault\r\nSymbol\r\nTYPE-C-31-M-12\r\nDesignator\r\nJ1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;\r\nName\r\nTYPE-C-31-M-12\r\nOperating Temperature\r\n-30℃~+80℃\r\nLength\r\n7.35mm\r\nConnect-Disconnect Life\r\n1万次\r\nVoltage Rating\r\n20V\r\nCurrent Rating-Power\r\n5A\r\nNumber of Ports\r\n1\r\nNumber of Contacts\r\n16P\r\nMounting Type\r\n卧贴\r\nGender\r\n母\r\nProtocol Standard\r\n-\r\nConnector Type\r\nType-C\r\n3D Model Title\r\nUSB-C_SMD-TYPE-C-31-M-12_1\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nSMD\r\nManufacturer Part\r\nTYPE-C-31-M-12\r\nManufacturer\r\n韩国韩荣\r\nSupplier Part\r\nC165948\r\nLCSC Part Name\r\nType-C 母 卧贴\r\nUnique ID\r\ngge31\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR1\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nRMC06035.1K1%N\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:100mW;工作电压:50V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nRMC06035.1K1%N\r\nPCB Layer\r\nDefault\r\nSymbol\r\nRMC06035.1K1%N\r\nDesignator\r\nR1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:100mW;工作电压:50V;温度系数:±100ppm/℃;\r\nName\r\n5.1kΩ\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n50V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n5.1kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/RMC06035.1K1%2525N/259156.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nRMC06035.1K1%N\r\nManufacturer\r\nTyohm(幸亚电阻)\r\nSupplier Part\r\nC269716\r\nLCSC Part Name\r\n厚膜电阻 5.1kΩ ±1% 100mW\r\nUnique ID\r\ngge32\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR2\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nRMC06035.1K1%N\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:100mW;工作电压:50V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nRMC06035.1K1%N\r\nPCB Layer\r\nDefault\r\nSymbol\r\nRMC06035.1K1%N\r\nDesignator\r\nR2\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:100mW;工作电压:50V;温度系数:±100ppm/℃;\r\nName\r\n5.1kΩ\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n50V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n5.1kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/RMC06035.1K1%2525N/259156.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nRMC06035.1K1%N\r\nManufacturer\r\nTyohm(幸亚电阻)\r\nSupplier Part\r\nC269716\r\nLCSC Part Name\r\n厚膜电阻 5.1kΩ ±1% 100mW\r\nUnique ID\r\ngge33\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC1\r\nFOOTPRINT\r\nC0603\r\nPARTTYPE\r\nGRM188R11C104KA01D\r\nDESCRIPTION\r\n容值:100nF;精度:±10%;额定电压:16V;温度系数:-;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nGRM188R11C104KA01D\r\nPCB Layer\r\nDefault\r\nSymbol\r\nGRM188R11C104KA01D\r\nDesignator\r\nC1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:100nF;精度:±10%;额定电压:16V;温度系数:-;\r\nName\r\n100nF\r\nTemperature Coefficient\r\n-\r\nVoltage Rating\r\n16V\r\nTolerance\r\n±10%\r\nValue\r\n100nF\r\n3D Model Title\r\nC0603_L1.6-W0.8-H0.8\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/GRM188R11C104KA01D/87180.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nGRM188R11C104KA01D\r\nManufacturer\r\nmuRata(村田)\r\nSupplier Part\r\nC86004\r\nLCSC Part Name\r\n100nF ±10% 16V\r\nUnique ID\r\ngge34\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC2\r\nFOOTPRINT\r\nC0805\r\nPARTTYPE\r\nGRM219R61E106KA12D\r\nDESCRIPTION\r\n容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nGRM219R61E106KA12D\r\nPCB Layer\r\nDefault\r\nSymbol\r\nGRM219R61E106KA12D\r\nDesignator\r\nC2\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;\r\nName\r\n10uF\r\nTemperature Coefficient\r\nX5R\r\nVoltage Rating\r\n25V\r\nTolerance\r\n±10%\r\nValue\r\n10uF\r\n3D Model Title\r\nC0805_L2.0-W1.3-H1.3\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/GRM219R61E106KA12D/173678.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0805\r\nManufacturer Part\r\nGRM219R61E106KA12D\r\nManufacturer\r\nmuRata(村田)\r\nSupplier Part\r\nC162297\r\nLCSC Part Name\r\n10uF ±10% 25V 停产\r\nUnique ID\r\ngge35\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nU2\r\nFOOTPRINT\r\nESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP\r\nPARTTYPE\r\nTP4056-42-ESOP8\r\nDESCRIPTION\r\n工作电压:4V~8V;最大充电电流:1A;电池类型:锂电池;电池节数:1;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nTP4056-42-ESOP8\r\nPCB Layer\r\nDefault\r\nSymbol\r\nTP4056\r\nDesignator\r\nU2\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n工作电压:4V~8V;最大充电电流:1A;电池类型:锂电池;电池节数:1;\r\nName\r\nTP4056-42-ESOP8\r\nFeatures\r\n恒压充电；恒流充电；自动再充电；充电终止；软启动；可编程充电电流；欠压锁定；涓流充电\r\nInterface\r\n-\r\nBalance Current\r\n-\r\nSupply Current (Iq)\r\n2uA\r\n0V Battery Charge\r\n-\r\nBattery Temperature Detection\r\n支持\r\nOperating Temperature\r\n-40℃~+85℃\r\nNumber of Cells\r\n1\r\nType of Battery\r\n锂电池\r\nEnd-Off Voltage\r\n-\r\nCharging Saturation Voltage\r\n4.2V\r\nCharge Current - Max\r\n1A\r\nVoltage - Supply\r\n4V~8V\r\nThe Chip Type\r\n充电芯片\r\n3D Model Title\r\nESOP-8_L4.9-W3.9-H1.6-LS6.0-P1.27\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/TP4056-42-ESOP8/17264.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nESOP-8\r\nManufacturer Part\r\nTP4056-42-ESOP8\r\nManufacturer\r\nTOPPOWER(南京拓微)\r\nSupplier Part\r\nC16581\r\nLCSC Part Name\r\n1A线性锂离子电池充电器\r\nUnique ID\r\ngge36\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR3\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nRMC06032.2K1%N\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:2.2kΩ;精度:±1%;功率:100mW;工作电压:50V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nRMC06032.2K1%N\r\nPCB Layer\r\nDefault\r\nSymbol\r\nRMC06032.2K1%N\r\nDesignator\r\nR3\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:2.2kΩ;精度:±1%;功率:100mW;工作电压:50V;温度系数:±100ppm/℃;\r\nName\r\n2.2kΩ\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n50V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n2.2kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/RMC06032.2K1%2525N/305796.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nRMC06032.2K1%N\r\nManufacturer\r\nTyohm(幸亚电阻)\r\nSupplier Part\r\nC325591\r\nLCSC Part Name\r\n2.2kΩ ±1% 100mW\r\nUnique ID\r\ngge37\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC3\r\nFOOTPRINT\r\nC0805\r\nPARTTYPE\r\nGRM219R61E106KA12D\r\nDESCRIPTION\r\n容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nGRM219R61E106KA12D\r\nPCB Layer\r\nDefault\r\nSymbol\r\nGRM219R61E106KA12D\r\nDesignator\r\nC3\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;\r\nName\r\n10uF\r\nTemperature Coefficient\r\nX5R\r\nVoltage Rating\r\n25V\r\nTolerance\r\n±10%\r\nValue\r\n10uF\r\n3D Model Title\r\nC0805_L2.0-W1.3-H1.3\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/GRM219R61E106KA12D/173678.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0805\r\nManufacturer Part\r\nGRM219R61E106KA12D\r\nManufacturer\r\nmuRata(村田)\r\nSupplier Part\r\nC162297\r\nLCSC Part Name\r\n10uF ±10% 25V 停产\r\nUnique ID\r\ngge38\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR10\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nSY0603BD1KP\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:1kΩ;精度:±0.1%;功率:62.5mW;最大工作电压:-;温度系数:±25ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nSY0603BD1KP\r\nPCB Layer\r\nDefault\r\nSymbol\r\nSY0603BD1KP\r\nDesignator\r\nR10\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:1kΩ;精度:±0.1%;功率:62.5mW;最大工作电压:-;温度系数:±25ppm/℃;\r\nName\r\n1kΩ\r\nTemperature Coefficient\r\n±25ppm/℃\r\nOverload Voltage (Max)\r\n-\r\nPower(Watts)\r\n62.5mW\r\nTolerance\r\n±0.1%\r\nValue\r\n1kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://atta.szlcsc.com/upload/public/pdf/source/20210413/C2763786_98157E1BD2D9D1A8B4147C58C12D38F2.pdf\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nSY0603BD1KP\r\nManufacturer\r\nSANYEAR(叁叶源)\r\nSupplier Part\r\nC2913953\r\nLCSC Part Name\r\n厚膜电阻 1kΩ ±0.1% 62.5mW\r\nUnique ID\r\ngge39\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nD1\r\nFOOTPRINT\r\nLED0805-RD_GREEN\r\nPARTTYPE\r\n0805-LED[绿]\r\nDESCRIPTION\r\n\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\n0805-LED[绿]\r\nPCB Layer\r\nDefault\r\nSymbol\r\n0805-LED[绿]\r\nDesignator\r\nD1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n\r\nName\r\n0805-LED[绿]\r\n3D Model Title\r\nLED0805-RD_GREEN\r\nSupplier\r\nLCSC\r\nDatasheet\r\n\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nLED0805-RD_GREEN\r\nManufacturer Part\r\n0805-LED[绿]\r\nManufacturer\r\n\r\nSupplier Part\r\nC9900003727\r\nLCSC Part Name\r\n0805-LED[绿]\r\nUnique ID\r\ngge40\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nJ2\r\nFOOTPRINT\r\nCONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ\r\nPARTTYPE\r\nPH2.0-2P\r\nDESCRIPTION\r\n\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nPH2.0-2P\r\nPCB Layer\r\nDefault\r\nSymbol\r\nPH2.0-2P_C9900095162\r\nDesignator\r\nJ2\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n\r\nName\r\nPH2.0-2P\r\n3D Model Title\r\nCONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ\r\nSupplier\r\nLCSC\r\nDatasheet\r\n\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nCONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ\r\nManufacturer Part\r\nPH2.0-2P\r\nManufacturer\r\n\r\nSupplier Part\r\nC9900095162\r\nLCSC Part Name\r\nPH2.0-2P\r\nUnique ID\r\ngge41\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR4\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nCR0603F100RP05Z\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:100Ω;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nCR0603F100RP05Z\r\nPCB Layer\r\nDefault\r\nSymbol\r\nCR0603F100RP05Z\r\nDesignator\r\nR4\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:100Ω;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nName\r\n100Ω\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n75V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n100Ω\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/CR0603F100RP05Z/944231.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nCR0603F100RP05Z\r\nManufacturer\r\nEVER OHMS(天二科技)\r\nSupplier Part\r\nC881316\r\nLCSC Part Name\r\n厚膜电阻 100Ω ±1% 100mW\r\nUnique ID\r\ngge42\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC4\r\nFOOTPRINT\r\nC0603\r\nPARTTYPE\r\nGRM188R11C104KA01D\r\nDESCRIPTION\r\n容值:100nF;精度:±10%;额定电压:16V;温度系数:-;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nGRM188R11C104KA01D\r\nPCB Layer\r\nDefault\r\nSymbol\r\nGRM188R11C104KA01D\r\nDesignator\r\nC4\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:100nF;精度:±10%;额定电压:16V;温度系数:-;\r\nName\r\n100nF\r\nTemperature Coefficient\r\n-\r\nVoltage Rating\r\n16V\r\nTolerance\r\n±10%\r\nValue\r\n100nF\r\n3D Model Title\r\nC0603_L1.6-W0.8-H0.8\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/GRM188R11C104KA01D/87180.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nGRM188R11C104KA01D\r\nManufacturer\r\nmuRata(村田)\r\nSupplier Part\r\nC86004\r\nLCSC Part Name\r\n100nF ±10% 16V\r\nUnique ID\r\ngge43\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nU3\r\nFOOTPRINT\r\nSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL\r\nPARTTYPE\r\nDW01A\r\nDESCRIPTION\r\n工作电压:1.5V~8V;最大充电电流:-;电池类型:锂电池;电池节数:1;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nDW01A\r\nPCB Layer\r\nDefault\r\nSymbol\r\nDW01A_C2927799\r\nDesignator\r\nU3\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n工作电压:1.5V~8V;最大充电电流:-;电池类型:锂电池;电池节数:1;\r\nName\r\nDW01A\r\nFeatures\r\n过流保护；过充保护；过放保护；短路保护\r\nInterface\r\n-\r\nBalance Current\r\n-\r\nSupply Current (Iq)\r\n4uA\r\n0V Battery Charge\r\n支持\r\nBattery Temperature Detection\r\n不支持\r\nOperating Temperature\r\n-40℃~+85℃\r\nNumber of Cells\r\n1\r\nType of Battery\r\n锂电池\r\nEnd-Off Voltage\r\n2.4V\r\nCharging Saturation Voltage\r\n4.3V\r\nCharge Current - Max\r\n-\r\nVoltage - Supply\r\n1.5V~8V\r\nThe Chip Type\r\n保护芯片\r\n3D Model Title\r\nSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/DW01A/3256812.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nSOT-23-6\r\nManufacturer Part\r\nDW01A\r\nManufacturer\r\nYONGYUTAI(永裕泰)\r\nSupplier Part\r\nC2927799\r\nLCSC Part Name\r\n锂电池保护电路\r\nUnique ID\r\ngge44\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR5\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nSY0603BD1KP\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:1kΩ;精度:±0.1%;功率:62.5mW;最大工作电压:-;温度系数:±25ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nSY0603BD1KP\r\nPCB Layer\r\nDefault\r\nSymbol\r\nSY0603BD1KP\r\nDesignator\r\nR5\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:1kΩ;精度:±0.1%;功率:62.5mW;最大工作电压:-;温度系数:±25ppm/℃;\r\nName\r\n1kΩ\r\nTemperature Coefficient\r\n±25ppm/℃\r\nOverload Voltage (Max)\r\n-\r\nPower(Watts)\r\n62.5mW\r\nTolerance\r\n±0.1%\r\nValue\r\n1kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://atta.szlcsc.com/upload/public/pdf/source/20210413/C2763786_98157E1BD2D9D1A8B4147C58C12D38F2.pdf\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nSY0603BD1KP\r\nManufacturer\r\nSANYEAR(叁叶源)\r\nSupplier Part\r\nC2913953\r\nLCSC Part Name\r\n厚膜电阻 1kΩ ±0.1% 62.5mW\r\nUnique ID\r\ngge45\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nU4\r\nFOOTPRINT\r\nSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR\r\nPARTTYPE\r\nFS8205A\r\nDESCRIPTION\r\n数量:2个N沟道;漏源电压(Vdss):20V;连续漏极电流(Id):6A;导通电阻(RDS(on)):31.5mΩ@2.5V;耗散功率(Pd):1.5W;阈值电压(Vgs(th)):1.2V;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nFS8205A\r\nPCB Layer\r\nDefault\r\nSymbol\r\nFS8205A_C2830320\r\nDesignator\r\nU4\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n数量:2个N沟道;漏源电压(Vdss):20V;连续漏极电流(Id):6A;导通电阻(RDS(on)):31.5mΩ@2.5V;耗散功率(Pd):1.5W;阈值电压(Vgs(th)):1.2V;\r\nName\r\nFS8205A\r\nVgs\r\n±10V\r\nOutput Capacitance(Coss)\r\n65pF\r\nType\r\nN沟道\r\nConfiguration\r\n共漏\r\nOperating Temperature\r\n-55℃~+150℃\r\nReverse Transfer Capacitance (Crss@Vds)\r\n58pF\r\nInput Capacitance(Ciss)\r\n466pF\r\nGate Charge(Qg)\r\n5.7nC@4.5V\r\nGate Threshold Voltage (Vgs(th))\r\n1.2V\r\nPd - Power Dissipation\r\n1.5W\r\nRDS(on)\r\n31.5mΩ@2.5V\r\nCurrent - Continuous Drain(Id)\r\n6A\r\nDrain to Source Voltage\r\n20V\r\nNumber\r\n2个N沟道\r\n3D Model Title\r\nSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/FS8205A/2981993.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nSOT-23-6\r\nManufacturer Part\r\nFS8205A\r\nManufacturer\r\nTECH PUBLIC(台舟)\r\nSupplier Part\r\nC2830320\r\nLCSC Part Name\r\n耐压:20V 电流:9A\r\nUnique ID\r\ngge46\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nSW1\r\nFOOTPRINT\r\nSW-TH_3P-L8.8-W3.9-P2.50_SS12D00G3\r\nPARTTYPE\r\nSS-12D00-G3\r\nDESCRIPTION\r\n电路结构:单刀双掷;安装方式:直插;开关颜色:黑色;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nSS-12D00-G3\r\nPCB Layer\r\nDefault\r\nSymbol\r\nSS-12D00-G3\r\nDesignator\r\nSW1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电路结构:单刀双掷;安装方式:直插;开关颜色:黑色;\r\nName\r\nSS-12D00-G3\r\nOperating Temperature\r\n-35℃~+75℃\r\nActuator Color\r\n黑色\r\nMounting Type\r\n直插\r\nSwitch Height\r\n7.2mm\r\nWidth\r\n3.9mm\r\nLength\r\n8.8mm\r\nTermination Style\r\nPC引脚\r\nActuator Style\r\n矩形柱状\r\nCircuit\r\n单刀双掷\r\n3D Model Title\r\nSW-TH_3P-L8.8-W3.9-P2.50_SS12D00G3\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/SS-12D00-G3/23787622.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n插件-3P,8.8x3.9mm\r\nManufacturer Part\r\nSS-12D00-G3\r\nManufacturer\r\nSOFNG(硕方)\r\nSupplier Part\r\nC22355741\r\nLCSC Part Name\r\n大型拨动开关\r\nUnique ID\r\ngge47\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nU1\r\nFOOTPRINT\r\nSOIC-8_L4.9-W3.9-P1.27-LS6.0-BL\r\nPARTTYPE\r\nTLC555CD\r\nDESCRIPTION\r\nTLC555 2.1MHz、250μA、低功耗计时器\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nTLC555CD\r\nPCB Layer\r\nDefault\r\nSymbol\r\nTLC555CD\r\nDesignator\r\nU1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\nTLC555 2.1MHz、250μA、低功耗计时器\r\nName\r\nTLC555CD\r\nFeatures\r\n复位功能\r\nOperating Temperature\r\n0℃~70℃\r\nSupply Current\r\n170uA\r\nOutput Current\r\n-\r\nVoltage - Supply\r\n2V~15V\r\nTimer Number\r\n1\r\n3D Model Title\r\nSOIC-8_L4.9-W3.9-H1.7-LS6.0-P1.27\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://www.ti.com/cn/lit/gpn/tlc555\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nSOIC-8\r\nManufacturer Part\r\nTLC555CD\r\nManufacturer\r\nTI(德州仪器)\r\nSupplier Part\r\nC1520195\r\nLCSC Part Name\r\n单片计时电路\r\nUnique ID\r\ngge48\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC8\r\nFOOTPRINT\r\nC0603\r\nPARTTYPE\r\nGRM188R11C104KA01D\r\nDESCRIPTION\r\n容值:100nF;精度:±10%;额定电压:16V;温度系数:-;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nGRM188R11C104KA01D\r\nPCB Layer\r\nDefault\r\nSymbol\r\nGRM188R11C104KA01D\r\nDesignator\r\nC8\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:100nF;精度:±10%;额定电压:16V;温度系数:-;\r\nName\r\n100nF\r\nTemperature Coefficient\r\n-\r\nVoltage Rating\r\n16V\r\nTolerance\r\n±10%\r\nValue\r\n100nF\r\n3D Model Title\r\nC0603_L1.6-W0.8-H0.8\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/GRM188R11C104KA01D/87180.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nGRM188R11C104KA01D\r\nManufacturer\r\nmuRata(村田)\r\nSupplier Part\r\nC86004\r\nLCSC Part Name\r\n100nF ±10% 16V\r\nUnique ID\r\ngge49\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR6\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nRC0603FR-07470KL\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:470kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nRC0603FR-07470KL\r\nPCB Layer\r\nDefault\r\nSymbol\r\nRC0603FR-07470KL\r\nDesignator\r\nR6\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:470kΩ;精��:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nName\r\n470kΩ\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n75V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n470kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/RC0603FR-07470KL/115866.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nRC0603FR-07470KL\r\nManufacturer\r\nYAGEO(国巨)\r\nSupplier Part\r\nC114622\r\nLCSC Part Name\r\n厚膜电阻 470kΩ ±1% 100mW\r\nUnique ID\r\ngge50\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR7\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nRC0603FR-07470KL\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:470kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nRC0603FR-07470KL\r\nPCB Layer\r\nDefault\r\nSymbol\r\nRC0603FR-07470KL\r\nDesignator\r\nR7\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:470kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nName\r\n470kΩ\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n75V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n470kΩ\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/RC0603FR-07470KL/115866.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nRC0603FR-07470KL\r\nManufacturer\r\nYAGEO(国巨)\r\nSupplier Part\r\nC114622\r\nLCSC Part Name\r\n厚膜电阻 470kΩ ±1% 100mW\r\nUnique ID\r\ngge51\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC5\r\nFOOTPRINT\r\nC0603\r\nPARTTYPE\r\nCC0603KRX7R5BB105\r\nDESCRIPTION\r\n容值:1uF;精度:±10%;额定电压:6.3V;温度系数:X7R;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nCC0603KRX7R5BB105\r\nPCB Layer\r\nDefault\r\nSymbol\r\nCC0603KRX7R5BB105\r\nDesignator\r\nC5\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:1uF;精度:±10%;额定电压:6.3V;温度系数:X7R;\r\nName\r\n1uF\r\nTemperature Coefficient\r\nX7R\r\nVoltage Rating\r\n6.3V\r\nTolerance\r\n±10%\r\nValue\r\n1uF\r\n3D Model Title\r\nC0603_L1.6-W0.8-H0.8\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/CC0603KRX7R5BB105/293095.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nCC0603KRX7R5BB105\r\nManufacturer\r\nYAGEO(国巨)\r\nSupplier Part\r\nC309479\r\nLCSC Part Name\r\n1uF ±10% 6.3V\r\nUnique ID\r\ngge52\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC6\r\nFOOTPRINT\r\nC0603\r\nPARTTYPE\r\n0603B103K500\r\nDESCRIPTION\r\n容值:10nF;额定电压:50V;材质(温度系数):X7R;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\n0603B103K500\r\nPCB Layer\r\nDefault\r\nSymbol\r\n0603B103K500\r\nDesignator\r\nC6\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:10nF;额定电压:50V;材质(温度系数):X7R;\r\nName\r\n10nF\r\nTemperature Coefficient\r\nX7R\r\nVoltage Rated\r\n50V\r\nValue\r\n10nF\r\n3D Model Title\r\nC0603_L1.6-W0.8-H0.8\r\nSupplier\r\nLCSC\r\nDatasheet\r\n\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\n0603B103K500\r\nManufacturer\r\n\r\nSupplier Part\r\nC83057\r\nLCSC Part Name\r\n10nF 50V\r\nUnique ID\r\ngge53\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR13\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nRT0603FRE0733KL\r\nDESCRIPTION\r\n电阻类型:薄膜电阻;阻值:33kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±50ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nRT0603FRE0733KL\r\nPCB Layer\r\nDefault\r\nSymbol\r\nRT0603FRE0733KL\r\nDesignator\r\nR13\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:薄膜电阻;阻值:33kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±50ppm/℃;\r\nName\r\n33kΩ\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±50ppm/℃\r\nVoltage-Supply(Max)\r\n75V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n33kΩ\r\nType\r\n薄膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/RT0603FRE0733KL/742682.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nRT0603FRE0733KL\r\nManufacturer\r\nYAGEO(国巨)\r\nSupplier Part\r\nC706162\r\nLCSC Part Name\r\n薄膜电阻 33kΩ ±1% 100mW\r\nUnique ID\r\ngge54\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nC9\r\nFOOTPRINT\r\nC0805\r\nPARTTYPE\r\nGRM219R61E106KA12D\r\nDESCRIPTION\r\n容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nGRM219R61E106KA12D\r\nPCB Layer\r\nDefault\r\nSymbol\r\nGRM219R61E106KA12D\r\nDesignator\r\nC9\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;\r\nName\r\n10uF\r\nTemperature Coefficient\r\nX5R\r\nVoltage Rating\r\n25V\r\nTolerance\r\n±10%\r\nValue\r\n10uF\r\n3D Model Title\r\nC0805_L2.0-W1.3-H1.3\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/GRM219R61E106KA12D/173678.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0805\r\nManufacturer Part\r\nGRM219R61E106KA12D\r\nManufacturer\r\nmuRata(村田)\r\nSupplier Part\r\nC162297\r\nLCSC Part Name\r\n10uF ±10% 25V 停产\r\nUnique ID\r\ngge55\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nQ1\r\nFOOTPRINT\r\nSOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR\r\nPARTTYPE\r\nS8050\r\nDESCRIPTION\r\n晶体管类型:NPN;集电极电流(Ic):500mA;集射极击穿电压(Vceo):25V;耗散功率(Pd):300mW;直流电流增益(hFE):400;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nS8050\r\nPCB Layer\r\nDefault\r\nSymbol\r\nS8050_C2931719\r\nDesignator\r\nQ1\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n晶体管类型:NPN;集电极电流(Ic):500mA;集射极击穿电压(Vceo):25V;耗散功率(Pd):300mW;直流电流增益(hFE):400;\r\nName\r\nS8050\r\nConfiguration\r\n独立式\r\nNumber\r\n1个NPN\r\nEmitter-Base Voltage(Vebo)\r\n5V\r\nOperating Temperature\r\n-\r\nVce Saturation(VCE(sat))\r\n600mV\r\nCurrent - Collector Cutoff\r\n100nA\r\nTransition frequency(fT)\r\n150MHz\r\nDC Current Gain\r\n400\r\nPd - Power Dissipation\r\n300mW\r\nCollector - Emitter Voltage VCEO\r\n25V\r\nCurrent - Collector(Ic)\r\n500mA\r\ntype\r\nNPN\r\n3D Model Title\r\nSOT-23-3P_L2.9-W1.3-H1.0-LS2.4-P0.95\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/S8050/3273402.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nSOT-23\r\nManufacturer Part\r\nS8050\r\nManufacturer\r\nDoeshare(德芯)\r\nSupplier Part\r\nC2931719\r\nLCSC Part Name\r\nNPN 电流:500mA 电压:25V\r\nUnique ID\r\ngge56\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nR11\r\nFOOTPRINT\r\nR0603\r\nPARTTYPE\r\nCR0603F100RP05Z\r\nDESCRIPTION\r\n电阻类型:厚膜电阻;阻值:100Ω;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\nCR0603F100RP05Z\r\nPCB Layer\r\nDefault\r\nSymbol\r\nCR0603F100RP05Z\r\nDesignator\r\nR11\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n电阻类型:厚膜电阻;阻值:100Ω;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;\r\nName\r\n100Ω\r\nOperating Temperature\r\n-55℃~+155℃\r\nTemperature Coefficient\r\n±100ppm/℃\r\nVoltage-Supply(Max)\r\n75V\r\nPower(Watts)\r\n100mW\r\nTolerance\r\n±1%\r\nValue\r\n100Ω\r\nType\r\n厚膜电阻\r\n3D Model Title\r\nR0603\r\nSupplier\r\nLCSC\r\nDatasheet\r\nhttps://item.szlcsc.com/datasheet/CR0603F100RP05Z/944231.html\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\n0603\r\nManufacturer Part\r\nCR0603F100RP05Z\r\nManufacturer\r\nEVER OHMS(天二科技)\r\nSupplier Part\r\nC881316\r\nLCSC Part Name\r\n厚膜电阻 100Ω ±1% 100mW\r\nUnique ID\r\ngge57\r\n\r\n*\r\n]\r\n[\r\nDESIGNATOR\r\nD2\r\nFOOTPRINT\r\nLED0805-RD_RED\r\nPARTTYPE\r\n0805 SF-Red\r\nDESCRIPTION\r\n\r\nComponent Kind\r\nStandard\r\nAdd into BOM\r\nyes\r\nConvert to PCB\r\nyes\r\nDevice\r\n0805 SF-Red\r\nPCB Layer\r\nDefault\r\nSymbol\r\n0805 SF-RED\r\nDesignator\r\nD2\r\nChannel ID\r\n\r\nGroup ID\r\n\r\nReuse Block\r\n\r\nDescription\r\n\r\nName\r\n0805 SF-Red\r\n3D Model Title\r\nLED0805-RD_RED\r\nSupplier\r\nLCSC\r\nDatasheet\r\n\r\nJLCPCB Part Class\r\nExtended Part\r\nSupplier Footprint\r\nLED0805RD_RED\r\nManufacturer Part\r\n0805 SF-Red\r\nManufacturer\r\n\r\nSupplier Part\r\nC9900020303\r\nLCSC Part Name\r\n0805 SF-Red\r\nUnique ID\r\ngge58\r\n\r\n*\r\n]\r\n(\r\nGND \r\nJ1-A1B12 TYPE-C-31-M-12-GND Passive \r\nJ1-B1A12 TYPE-C-31-M-12-GND Passive \r\nJ1-4 TYPE-C-31-M-12-EH Passive \r\nJ1-3 TYPE-C-31-M-12-EH Passive \r\nJ1-2 TYPE-C-31-M-12-EH Passive \r\nJ1-1 TYPE-C-31-M-12-EH Passive \r\nR1-1 RMC06035.1K1%N-1 Passive \r\nR2-1 RMC06035.1K1%N-1 Passive \r\nC1-1 GRM188R11C104KA01D-1 Passive \r\nC2-1 GRM219R61E106KA12D-1 Passive \r\nU2-1 TP4056-42-ESOP8-TEMP Passive \r\nU2-3 TP4056-42-ESOP8-GND Passive \r\nU2-9 TP4056-42-ESOP8-EP Passive \r\nR3-2 RMC06032.2K1%N-2 Passive \r\nC3-2 GRM219R61E106KA12D-2 Passive \r\nR5-2 SY0603BD1KP-2 Passive \r\nU4-3 FS8205A-S2 Passive \r\nU1-1 TLC555CD-GND Passive \r\nC8-2 GRM188R11C104KA01D-2 Passive \r\nC5-2 CC0603KRX7R5BB105-2 Passive \r\nC6-2 0603B103K500-2 Passive \r\nC9-2 GRM219R61E106KA12D-2 Passive \r\nD2-1 0805 SF-Red-K Passive \r\n)\r\n(\r\nVBUS \r\nJ1-A4B9 TYPE-C-31-M-12-VBUS Passive \r\nJ1-B4A9 TYPE-C-31-M-12-VBUS Passive \r\nC1-2 GRM188R11C104KA01D-2 Passive \r\nC2-2 GRM219R61E106KA12D-2 Passive \r\nU2-4 TP4056-42-ESOP8-VCC Passive \r\nU2-8 TP4056-42-ESOP8-CE Passive \r\nR10-1 SY0603BD1KP-1 Passive \r\n)\r\n(\r\nCC1_N \r\nJ1-A5 TYPE-C-31-M-12-CC1 Passive \r\nR1-2 RMC06035.1K1%N-2 Passive \r\n)\r\n(\r\nCC2_N \r\nJ1-B5 TYPE-C-31-M-12-CC2 Passive \r\nR2-2 RMC06035.1K1%N-2 Passive \r\n)\r\n(\r\nBAT \r\nU2-5 TP4056-42-ESOP8-BAT Passive \r\nC3-1 GRM219R61E106KA12D-1 Passive \r\nJ2-1 PH2.0-2P-1 Passive \r\nR4-1 CR0603F100RP05Z-1 Passive \r\nSW1-1 SS-12D00-G3-1 Passive \r\n)\r\n(\r\nPROG_N \r\nU2-2 TP4056-42-ESOP8-PROG Passive \r\nR3-1 RMC06032.2K1%N-1 Passive \r\n)\r\n(\r\nCHRG_N \r\nU2-7 TP4056-42-ESOP8-CHRG# Passive \r\nD1-1 0805-LED[绿]-- Passive \r\n)\r\n(\r\nCHRG_A \r\nR10-2 SY0603BD1KP-2 Passive \r\nD1-2 0805-LED[绿]-+ Passive \r\n)\r\n(\r\nB_NEG \r\nJ2-2 PH2.0-2P-2 Passive \r\nC4-2 GRM188R11C104KA01D-2 Passive \r\nU3-6 DW01A-VSS Passive \r\nU4-1 FS8205A-S1 Passive \r\n)\r\n(\r\nDW_VDD \r\nR4-2 CR0603F100RP05Z-2 Passive \r\nC4-1 GRM188R11C104KA01D-1 Passive \r\nU3-5 DW01A-VDD Passive \r\n)\r\n(\r\nDW_OD \r\nU3-1 DW01A-OD Passive \r\nU4-6 FS8205A-G1 Passive \r\n)\r\n(\r\nDW_CSI \r\nU3-2 DW01A-CSI Passive \r\nR5-1 SY0603BD1KP-1 Passive \r\n)\r\n(\r\nDW_OC \r\nU3-3 DW01A-OC Passive \r\nU4-4 FS8205A-G2 Passive \r\n)\r\n(\r\nD_MID \r\nU4-2 FS8205A-D1/D2 Passive \r\nU4-5 FS8205A-D1/D2 Passive \r\n)\r\n(\r\nVDD_SW \r\nSW1-2 SS-12D00-G3-2 Passive \r\nU1-4 TLC555CD-RESET Passive \r\nU1-8 TLC555CD-VDD Passive \r\nC8-1 GRM188R11C104KA01D-1 Passive \r\nR6-1 RC0603FR-07470KL-1 Input   \r\nQ1-3 S8050-C Input   \r\n)\r\n(\r\nTIMING \r\nU1-2 TLC555CD-TRIG Passive \r\nU1-6 TLC555CD-THRES Passive \r\nR7-2 RC0603FR-07470KL-2 Input   \r\nC5-1 CC0603KRX7R5BB105-1 Passive \r\n)\r\n(\r\nOUT_N \r\nU1-3 TLC555CD-OUT Passive \r\nR13-1 RT0603FRE0733KL-1 Passive \r\n)\r\n(\r\nA_CONT \r\nU1-5 TLC555CD-CONT Passive \r\nC6-1 0603B103K500-1 Passive \r\n)\r\n(\r\nDISCH \r\nU1-7 TLC555CD-DISCH Passive \r\nR6-2 RC0603FR-07470KL-2 Input   \r\nR7-1 RC0603FR-07470KL-1 Input   \r\n)\r\n(\r\nRAMP \r\nR13-2 RT0603FRE0733KL-2 Passive \r\nC9-1 GRM219R61E106KA12D-1 Passive \r\nQ1-1 S8050-B Input   \r\n)\r\n(\r\nEMIT \r\nQ1-2 S8050-E Input   \r\nR11-1 CR0603F100RP05Z-1 Passive \r\n)\r\n(\r\nLED_A \r\nR11-2 CR0603F100RP05Z-2 Passive \r\nD2-2 0805 SF-Red-A Passive \r\n)\r\n"
+    },
+    "ok": true,
+    "sheet": {
+      "uuid": "235b65c90e5a9ff1"
+    }
+  }
+}

@@ -32,8 +32,86 @@ from .netlist import Netlist
 from .workers import BoardRuleWorker
 
 
+def _minority_gaps(
+    report: HiveChainReport, open_gaps: Sequence[str]
+) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """收集没够到门槛的缺口，连同「谁提的」。
+
+    `merge_readings` 里缺口按字符串严格相等计票，至少要 `gap_quorum`（默认
+    过半）比例的格都报才进 `open_gaps`。五个视角各说各话时，同一件事被两种
+    措辞说出就拆成两票，谁都不够——`open_gaps` 于是恒为空。
+
+    这里把落选的捞出来，附上提它的视角。**不重新计票、不改门槛**，只是让
+    「被规则丢掉了什么」可见。用户看到「continuity 说 13 个点对点网络」
+    仍然可以自己判断要不要管，比看到一个空列表好。
+    """
+    if not report.rounds:
+        return ()
+
+    accepted = set(open_gaps)
+    tally: dict[str, list[str]] = {}
+    for reading in report.rounds[-1].readings:
+        frame = str(reading.frame).split("#")[0]
+        for gap in reading.gaps:
+            if gap in accepted:
+                continue
+            tally.setdefault(gap, []).append(frame)
+
+    # 被两个以上视角提到却没进 open_gaps 的排前面——那不是随口的观察
+    ordered = sorted(tally.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    return tuple((gap, tuple(frames)) for gap, frames in ordered)
+
+
 def material_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _contested_stance(
+    report: HiveChainReport, contested: Sequence[str]
+) -> dict[str, dict[str, list[str]]]:
+    """查出每个冲突项上，各视角分别站在哪一边。
+
+    这是「冲突对」这一整块的意义所在。合并层只告诉我们「C1 有分歧」，
+    但用户要的是「谁把它当主角、谁把它当配角」——不知道这个，报一个元件名
+    等于把一个待查项换了个位置放着，没有任何信息增量。
+
+    取最后一轮的读数：那是视角们最终交出来的东西，也是合并结果的直接来源。
+    用中间轮会得到「某一轮曾这么看」，与最终结论对不上。
+    """
+    if not contested or not report.rounds:
+        return {}
+
+    wanted = set(contested)
+    # 一个视角可能自己就把某项**同时**列进 figure 和 ground。
+    # 实测 figure-ground 视角对 J1 就是这样：`figure: [..., J1]` 与
+    # `ground: [..., J1]` 并存。那不是「视角之间的分歧」，是这个视角自己的
+    # 读数不一致，报成冲突会变成「figure-ground 当前景，figure-ground 当背景」
+    # 这种自相矛盾的话。
+    #
+    # 所以按视角去重：一个视角对一项只能算一票，figure 与 ground 都占时
+    # 两边都不记——它的立场不清楚，不清楚的东西不该拿来当证据。
+    stance: dict[str, dict[str, list[str]]] = {
+        item: {"figure": [], "ground": []} for item in contested
+    }
+
+    for reading in report.rounds[-1].readings:
+        frame = str(reading.frame).split("#")[0]
+        figure = set(reading.figure)
+        ground = set(reading.ground)
+        for item in reading.figure:
+            if item in wanted and item not in ground:
+                stance[item]["figure"].append(frame)
+        for item in reading.ground:
+            if item in wanted and item not in figure:
+                stance[item]["ground"].append(frame)
+
+    # 只有一边的项留着没用——那不是分歧，是某个视角单方面提了一嘴。
+    # 返回前把这种项丢掉，免得渲染时说出「X 当前景， 当背景」这种半句话。
+    return {
+        item: sides
+        for item, sides in stance.items()
+        if sides["figure"] and sides["ground"]
+    }
 
 
 @dataclass
@@ -44,6 +122,15 @@ class Diagnosis:
     counts: dict[str, int]
     agreed_figure: tuple[str, ...] = ()
     contested: tuple[str, ...] = ()
+    contested_stance: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    """每个冲突项上，各视角分别把它当前景还是背景。
+
+    形如 `{"C1": {"figure": ["proximity"], "ground": ["figure-ground"]}}`。
+
+    为什么要它：只报「C1 有冲突」等于没说。用户看见一个元件名，既不知道
+    该去看它的什么，也没法判断这个冲突是不是真有意义。必须说清「谁当前景、
+    谁当背景」——那才是「立场相反」这四个字的内容。
+    """
     open_gaps: tuple[str, ...] = ()
     supported: tuple[str, ...] = ()
     ambiguous: bool = False
@@ -68,6 +155,19 @@ class Diagnosis:
     与 `open_gaps` 的区别：共缺口是「多数视角都看见的」，那是对的筛选方式；
     但叠层矛盾是所有视角共用的**前提**坏了，只有两个视角会去看它，
     永远够不到过半线。这种错必须自己带出口，不能靠票数。
+    """
+    minority_gaps: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    """没够到门槛、但确有视角提过的缺口。每项是 `(缺口原文, 提到它的视角)`。
+
+    🔴 为什么需要这个通道：缺口按**字符串严格相等**计票。五个视角各说各的话，
+    同一件事被两个人看见、用了两种措辞，就变成两票各一，谁都不够过半。
+
+    实测三块板全中：每条缺口最多两个视角提，`open_gaps` 恒为空——
+    「共缺口：无」成了三块板的一致结论。这个「无」不是板上没缺口，
+    是计票方式决定的必然结果。这种「看起来像结论的空」比报错更危险。
+
+    不改门槛（那是 AGH 的合并规则，动它就不可核验了），而是把落选的原样
+    端出来让人自己看。**报出来不等于当结论**，所以这一节标题明写「未达门槛」。
     """
     worker: str = "rule"
     """这一份结果是谁读的：rule = 规则格子（纯函数），llm = 模型格子。"""
@@ -104,6 +204,24 @@ class Diagnosis:
             "llm_failed": self.llm_failed,
         }
 
+    def _stance_suffix(self, item: str) -> str:
+        """把一个冲突项的立场分歧写成一句话。
+
+        没有立场数据时返回空串——宁可少说，也不编一个「多个视角看法不同」
+        这种听上去像结论的空话。
+        """
+        stance = self.contested_stance.get(item)
+        if not stance:
+            return ""
+        figure = stance.get("figure") or []
+        ground = stance.get("ground") or []
+        if not figure or not ground:
+            return ""
+        return (
+            f"：{'、'.join(figure)} 当前景，"
+            f"{'、'.join(ground)} 当背景"
+        )
+
     def render(self) -> str:
         """人读视图。故意简短：工程师要的是几组结论，不是又一份长报告。"""
         lines: list[str] = []
@@ -131,6 +249,23 @@ class Diagnosis:
                 lines.append(f"  · {gap}")
         else:
             lines.append("共缺口：无")
+            # 「无」有可能只是计票结果，不是板上真没缺口。
+            # 把落选的原样端出来，让这个「无」不再是黑箱。
+            if self.minority_gaps:
+                lines.append(
+                    f"  （门槛是「过半视角都报」。下面 {len(self.minority_gaps)} 条"
+                    "都没够到，不等于板上没有，只是没有多视角共识）"
+                )
+
+        # 未达门槛的缺口：单列一节，标题里写明它们没通过门槛。
+        # 位置放在共缺口之后、硬缺口之前——它是「差点成为共缺口」的东西，
+        # 比冲突对更接近结论，但比共缺口弱。
+        if not self.open_gaps and self.minority_gaps:
+            lines.append("")
+            lines.append(f"未达门槛的缺口（各有视角提过）：{len(self.minority_gaps)}")
+            for gap, frames in self.minority_gaps:
+                who = "、".join(frames)
+                lines.append(f"  · {gap}  ← {who}")
 
         # 物理前提上的硬缺口单独报，不受「过半视角」门槛限制。
         #
@@ -151,8 +286,14 @@ class Diagnosis:
             lines.append("")
             lines.append(f"冲突对（视角之间立场相反）：{len(self.contested)}")
             for item in self.contested:
-                lines.append(f"  · {item}")
-            lines.append("  这些项有的格当前景、有的格当背景，值得人工看一眼")
+                # 光给元件名没用——「C1」三个字符看不出任何东西，用户不知道
+                # 该去看 C1 的什么。必须说清**是哪个视角把它当前景、哪个当背景**，
+                # 那才是「冲突」这两个字的内容。
+                lines.append(f"  · {item}{self._stance_suffix(item)}")
+            # 尾注只在真给出立场时才写。没有立场数据时这句话是空话——
+            # 「有的当前景有的当背景」正是上面要说的内容，没拿到就别假装拿到了。
+            if self.contested_stance:
+                lines.append("  这些项有的格当前景、有的格当背景，值得人工看一眼")
         else:
             lines.append("")
             lines.append("冲突对：无")
@@ -428,12 +569,16 @@ def diagnose(
     )
 
     final = report.final
+    stance = _contested_stance(report, final.contested)
+    minority = _minority_gaps(report, final.open_gaps)
     diagnosis = Diagnosis(
         project=project.name,
         counts=mat.counts,
         agreed_figure=tuple(final.agreed_figure),
         contested=tuple(final.contested),
+        contested_stance=stance,
         open_gaps=tuple(final.open_gaps),
+        minority_gaps=minority,
         supported=tuple(final.supported),
         ambiguous=final.ambiguous,
         consensus=float(final.consensus),

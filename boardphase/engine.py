@@ -203,6 +203,20 @@ class Engine:
                 return str(item.get("sessionId") or "") or None
         return None
 
+    def abort(self, session_id: str) -> bool:
+        """关掉一个会话。关不掉不算错——采集结果已经拿到了。
+
+        专供「临时副本采集」用：那份副本用完就要删，留着会话会拽住文件句柄，
+        Windows 上目录删不掉。
+        """
+        if not session_id:
+            return False
+        try:
+            payload = self.run("session", "abort", session_id, timeout=30)
+        except EngineError:
+            return False
+        return bool(payload.get("ok"))
+
     def open_project(self, project: Path, *, headless: bool = True) -> str:
         """打开工程，返回会话 id。已有会话就复用。"""
         project = Path(project).resolve()
@@ -427,6 +441,20 @@ def collect(
     if unknown:
         raise EngineError(f"不认识的采集类型：{unknown}；可选 {sorted(SCRIPTS)}")
 
+    # 布局自检：清单与 pcb/、sch/ 不在同一层时，编辑器会开空壳却返回 ok。
+    # 与其让用户自己发现目录错位，不如先查出来——布局问题是**可以在采集前
+    # 就确定的事**，没必要等编辑器超时再反推。
+    #
+    # 检测到错位时在临时目录拼一份修好的副本再采，**原工程一个字节都不动**。
+    # 工程目录是用户的东西，挪它可能破坏他的版本管理或引用。
+    from .layout import check_layout, stage_fixed_copy
+
+    layout = check_layout(project)
+    staged: Path | None = None
+    if not layout.ok:
+        staged = Path(tempfile.mkdtemp(prefix="boardphase-layout-"))
+        project = stage_fixed_copy(project, staged / "project")
+
     session_id = cli.open_project(project, headless=headless)
     # 必须等工程加载完再采集：画布没就绪时 `getAllSchematicPagesInfo` 返回 null，
     # 采集脚本会报 NO_SCH，看起来像「这个工程没有原理图」
@@ -443,34 +471,40 @@ def collect(
     cli.wait_ready(session_id)
     results: list[CollectResult] = []
 
-    for kind in wanted:
-        script = script_dir() / SCRIPTS[kind]
-        target = out_dir / OUTPUT_NAMES[kind]
-        try:
-            payload = cli.invoke_script(session_id, script)
-        except EngineError as exc:
+    try:
+        for kind in wanted:
+            script = script_dir() / SCRIPTS[kind]
+            target = out_dir / OUTPUT_NAMES[kind]
+            try:
+                payload = cli.invoke_script(session_id, script)
+            except EngineError as exc:
+                results.append(
+                    CollectResult(kind=kind, ok=False, detail=str(exc), session_id=session_id)
+                )
+                continue
+
+            # 原样落盘
+            target.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+                encoding="utf-8",
+            )
+
+            # 立刻回读：文件写了但读不出数据，等于没采到
+            ok, detail = _verify_saved(target, kind, payload)
             results.append(
-                CollectResult(kind=kind, ok=False, detail=str(exc), session_id=session_id)
+                CollectResult(
+                    kind=kind,
+                    ok=ok,
+                    path=str(target),
+                    detail=detail,
+                    session_id=session_id,
+                )
             )
-            continue
-
-        # 原样落盘
-        target.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
-            encoding="utf-8",
-        )
-
-        # 立刻回读：文件写了但读不出数据，等于没采到
-        ok, detail = _verify_saved(target, kind, payload)
-        results.append(
-            CollectResult(
-                kind=kind,
-                ok=ok,
-                path=str(target),
-                detail=detail,
-                session_id=session_id,
-            )
-        )
+    finally:
+        # 临时副本只在采集期间存在，采完就删
+        if staged is not None:
+            cli.abort(session_id)
+            shutil.rmtree(staged, ignore_errors=True)
 
     return results
 

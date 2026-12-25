@@ -2,17 +2,37 @@
   "counts": {
     "components": 295,
     "connections": 693,
-    "findings": 0,
+    "findings": 3,
     "nets": 74
+  },
+  "engine": {
+    "drc": [
+      {
+        "side": "pcb",
+        "state": "failed",
+        "violations": 1
+      },
+      {
+        "sheets": 1,
+        "side": "sch",
+        "violations": 2
+      }
+    ],
+    "drc_files": [
+      "drc-0.json",
+      "drc-1.json"
+    ],
+    "netlist": "netlist.json",
+    "stackup": "stackup.json"
   },
   "id": "official-cli-4layer",
   "license": "未声明（官方示例）",
-  "material_chars": 22630,
-  "material_sha256": "e223c426c98e20d99a11b807e7f1c8584b9df2e23604790f484a88b88563d70e",
+  "material_chars": 22894,
+  "material_sha256": "1671fd3652474e5a27282db073e6c4910730ff44e7b7248864a02c2093f04583",
   "name": "官方 CLI 参考四层板 prompt-badge",
   "project": "../../.tmp/using-cli/board/rev3-4layer/prompt-badge-4layer.eprj3",
-  "project_mtime": "2026-12-25 13:50:37",
-  "project_sha256": "3e11a5fb47dae08b009398d3a57bcddcf75e2b66f75ce81a4ca87ca01859a219",
+  "project_mtime": "2026-12-25 18:35:31",
+  "project_sha256": "1ea2c979af1645549cc698cae02f41ba9fef9cf3d73f41954b96345d15070ef9",
   "source": "嘉立创官方 using-easyeda-cli-to-design-pcb-with-ai 仓库",
   "url": "https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai",
   "warnings": [

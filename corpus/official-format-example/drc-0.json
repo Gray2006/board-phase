@@ -1,5 +1,5 @@
 {
-  "durationMs": 6227,
+  "durationMs": 6706,
   "logs": [],
   "ok": true,
   "value": {
@@ -10,7 +10,7 @@
     },
     "source": "checkDetailed",
     "value": {
-      "checkedAt": 1798192169414,
+      "checkedAt": 1798195244610,
       "failedItems": 0,
       "groups": [
         {

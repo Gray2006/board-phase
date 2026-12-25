@@ -4,7 +4,7 @@
 - components: 295
 - nets: 74
 - pads: 693
-- findings: 0
+- findings: 3
 - documents: 3
 
 ## L1 结构层 · 器件
@@ -1076,7 +1076,9 @@
 - VBUS [power] 2
 
 ## L2 约束层 · 引擎判词
-- （无判词）
+- [ERROR] IMPORT_CHANGES__NETLIST_ERROR — PCB and schematic netlist does not match. You can click on the rule name "Import Changes" to view the difference.；@(0.0,0.0)mil
+- [WARNING] SCH_ATTRMATCHCODE U1 — 器件属性与供应商编号不匹配
+- [WARNING] SCH_CHECKFLOATPIN U4 — 元件存在悬空引脚；涉及 4 个图元
 
 ## 材料告警
 - P1.esch2: COMPONENT a35a5138f41005a2 无有效位号，已跳过

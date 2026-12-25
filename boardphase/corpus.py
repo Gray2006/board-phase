@@ -222,6 +222,48 @@ def _project_mtime(project_path: Path) -> str:
         return ""
 
 
+def _slim_netlist(payload: dict) -> dict:
+    """网表瘦身：只留连接关系，砍掉器件属性。
+
+    实测 295 器件板的网表 1464KB，其中每个器件的 `props`（3D 模型路径、
+    供应商、封装名等）占 42%。这些是**器件库的元数据**，不是「这块板怎么连的」。
+
+    题库要的是连接关系——位号、引脚、网络。3D 模型路径对诊断没有贡献，
+    但它会让一块板的快照从几百 KB 涨到一兆多。三块板就 1.7MB，三十块要 17MB。
+
+    保留 `pinInfoMap` 与 `altLibs`：前者是连接本体，后者是「这个位号来自哪个
+    库器件」，出了问题时用来溯源。
+    """
+    try:
+        components = payload["value"]["netlist"]["jlcEda"]["components"]
+    except (KeyError, TypeError):
+        return payload  # 结构认不出就原样存，不猜
+
+    if not isinstance(components, dict):
+        return payload
+
+    slimmed: dict[str, dict] = {}
+    for key, component in components.items():
+        if not isinstance(component, dict):
+            slimmed[key] = component
+            continue
+        slimmed[key] = {
+            field_name: component[field_name]
+            for field_name in ("pinInfoMap", "altLibs")
+            if field_name in component
+        }
+
+    result = dict(payload)
+    value = dict(result.get("value") or {})
+    netlist = dict(value.get("netlist") or {})
+    jlc = dict(netlist.get("jlcEda") or {})
+    jlc["components"] = slimmed
+    netlist["jlcEda"] = jlc
+    value["netlist"] = netlist
+    result["value"] = value
+    return result
+
+
 def _absorb_engine_files(
     board_dir: Path,
     *,
@@ -271,7 +313,9 @@ def _absorb_engine_files(
                 payload = None
             if isinstance(payload, dict) and payload.get("ok"):
                 (board_dir / "netlist.json").write_text(
-                    json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+                    json.dumps(
+                        _slim_netlist(payload), ensure_ascii=False, indent=2, sort_keys=True
+                    ),
                     encoding="utf-8",
                 )
                 stats["netlist"] = "netlist.json"
@@ -302,11 +346,21 @@ def _drc_brief(payload: dict) -> dict[str, object]:
     # 原理图侧：有 sheets 列表
     sheets = value.get("sheets")
     if isinstance(sheets, list):
-        total = sum(
-            len(sheet.get("errors") or sheet.get("violations") or [])
-            for sheet in sheets
-            if isinstance(sheet, dict)
-        )
+        # 🔴 `violations` 是**计数**不是列表。实测单页 `violations: 53`
+        # （int），我早先当 list 取 len() 直接 TypeError。
+        # 引擎有时给列表有时给计数，所以两种都认——不要假设。
+        total = 0
+        for sheet in sheets:
+            if not isinstance(sheet, dict):
+                continue
+            for key in ("errors", "violations"):
+                raw = sheet.get(key)
+                if isinstance(raw, int):
+                    total += raw
+                    break
+                if isinstance(raw, list):
+                    total += len(raw)
+                    break
         return {"side": "sch", "sheets": len(sheets), "violations": total}
 
     # PCB 侧：value 里再包一层 IPCB_DrcResult
@@ -367,6 +421,18 @@ def collect_board(
         # 这一步做与不做，材料是两个东西：只有连接关系的材料，五个视角读不出
         # 冲突对（实测三块板全是零冲突）；带上判词之后才读得出
         # 「哪些项有的视角当前景、有的当背景」——那才是这个项目的主张。
+        #
+        # 🔴 调用方没给引擎数据时，**沿用题库里已有的那份**。
+        #
+        # 不这么做的话会静默丢数据：`.tmp/engine` 被清掉之后重采一次，没传
+        # --engine-dir，材料就用空判词重建了，15 条判词悄悄变回 0，而材料与
+        # meta 全都「看起来正常」。这类丢失最难发现——数字不会报警，只会变小。
+        drc_files = list(drc_files or [])
+        if not drc_files:
+            existing = sorted(board_dir.glob("drc-*.json"))
+            if existing:
+                drc_files = existing
+
         findings: list = []
         designators: dict[str, str] = {}
         try:
@@ -376,7 +442,7 @@ def collect_board(
         except Exception:  # noqa: BLE001 - 建不出位号表就退化为只用材料
             designators = {}
 
-        for source in (drc_files or []):
+        for source in drc_files:
             try:
                 from .drc import load_any_result
 
@@ -434,6 +500,16 @@ def collect_board(
         (board_dir / "meta.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2, sort_keys=True),
             encoding="utf-8",
+        )
+    elif drc_files or netlist_file or stackup_file:
+        # 传了引擎数据但一条都没收进来——这时材料里不会有判词，而题库目录里
+        # **可能还留着上次的好数据**。不能就这么用空材料把好的覆盖掉。
+        #
+        # 实测踩过：`.tmp/engine` 被清掉之后重采一次，某块板的 15 条判词
+        # 悄悄变回 0，而材料、meta 都「看起来正常」。这类静默丢失最难查。
+        result.errors.append(
+            "引擎数据一条都没收进来（文件读不了或结构不对），"
+            "题库里原有的判词未更新"
         )
 
     result.ok = True

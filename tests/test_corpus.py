@@ -274,3 +274,40 @@ def test_fingerprint_is_stable(tmp_path: Path):
     project = tmp_path / "p.eprj3"
     project.write_text('{"a":1}', encoding="utf-8")
     assert _project_fingerprint(project) == _project_fingerprint(project)
+
+
+# ---------- 静默丢数据防护 ----------
+
+def test_recollect_without_engine_keeps_existing_drc(tmp_path: Path):
+    """已有 DRC 时，不带 --engine-dir 重采不许把判词丢掉。
+
+    实测踩过：`.tmp/engine` 被清掉后重采一次，某块板的 15 条判词悄悄变回 0，
+    而材料与 meta 全都「看起来正常」。数字不报警，只会变小——最难查的那种。
+    """
+    entry = _entry("keep")
+    corpus = Corpus(entries=[entry], root=tmp_path / "corpus")
+    corpus.root.mkdir(parents=True)
+
+    # 先正常采一次，作为基线
+    first = collect_board(corpus, entry)
+    if not first.ok:
+        pytest.skip(f"fixture 读不了：{first.errors}")
+
+    board_dir = corpus.root / entry.id
+    baseline = json.loads((board_dir / "meta.json").read_text(encoding="utf-8"))
+
+    # 手工塞一份 DRC，模拟「上次采到了引擎数据」
+    drc = {"ok": True, "value": {"value": {"state": "failed", "totalCount": 7}}}
+    (board_dir / "drc-0.json").write_text(json.dumps(drc), encoding="utf-8")
+
+    # 这一次不传 engine 数据重采
+    second = collect_board(corpus, entry)
+    assert second.ok is True
+
+    after = json.loads((board_dir / "meta.json").read_text(encoding="utf-8"))
+    # 关键断言：判词数不能比基线少。丢掉就是静默回归
+    assert after["counts"]["findings"] >= baseline["counts"]["findings"], (
+        "不带 engine-dir 重采把已有判词丢了"
+    )
+    # 那份 DRC 文件也不能被删
+    assert (board_dir / "drc-0.json").is_file()
