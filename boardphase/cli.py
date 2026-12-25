@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from .diagnose import diagnose
-from .drc import DrcError, load_result
+from .drc import DrcError, load_any_result, load_result
 from .eprj3 import ProjectError, open_project
 from .frames import BOARD_FRAMES
 from .material import Finding
@@ -61,11 +61,25 @@ def build_parser() -> argparse.ArgumentParser:
     diag.add_argument("--findings", help="引擎判词 JSON 文件（数组，手工整理）")
     diag.add_argument(
         "--drc",
-        help="引擎 DRC 结果 JSON（IPCB_DrcResult 或其 CLI 信封），自动并入 L2 层",
+        action="append",
+        metavar="JSON",
+        help="引擎 DRC 结果（PCB 或原理图，可重复指定）。自动并入 L2 层",
     )
     diag.add_argument(
         "--netlist",
         help="引擎网表 JSON（scripts/collect_netlist.js 的输出），用作权威连接关系",
+    )
+    diag.add_argument(
+        "--llm",
+        metavar="PROVIDER",
+        help="用模型格子读材料（如 command-code / deepseek / openai）。"
+             "每次调用都会落盘，可用 --llm-replay 离线回放",
+    )
+    diag.add_argument("--llm-model", help="指定模型名，默认用供应商预设")
+    diag.add_argument(
+        "--llm-replay",
+        metavar="JSON",
+        help="从落盘记录回放模型格子，不调用模型",
     )
     diag.add_argument("--out", help="证据包输出路径（默认 evidence/<工程名>.bs.json）")
     diag.add_argument("--json", action="store_true", help="以 JSON 输出诊断结果")
@@ -92,6 +106,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     sub.add_parser("frames", help="列出五个视角")
+
+    cor = sub.add_parser("corpus", help="题库：批量采集与体检")
+    cor_sub = cor.add_subparsers(dest="corpus_action", required=True)
+    cor_sub.add_parser("check", help="体检：够不够 30 块、许可与标注齐不齐")
+    cor_check = cor_sub.choices["check"]
+    cor_check.add_argument("--manifest", default="corpus/corpus.json", help="题库清单路径")
+
+    cor_collect = cor_sub.add_parser("collect", help="批量采集材料（不开编辑器）")
+    cor_collect.add_argument("--manifest", default="corpus/corpus.json", help="题库清单路径")
+    cor_collect.add_argument("--only", help="只采这一块（按 id）")
+    cor_collect.add_argument("--json", action="store_true", help="以 JSON 输出")
 
     return parser
 
@@ -139,13 +164,15 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
 
         findings = _normalize_findings(raw)
 
-    drc_report = None
+    drc_reports: list = []
     if args.drc:
         try:
             from .material import designator_map
 
             # 判词里的 obj1 是 eprj3 图元 id，要先建 id->位号 表才能折成材料项名。
-            drc_report = load_result(args.drc, designator_map(project))
+            designators = designator_map(project)
+            for path in args.drc:
+                drc_reports.append(load_any_result(path, designators))
         except DrcError as exc:
             print(f"错误：{exc}", file=sys.stderr)
             return EXIT_ENV
@@ -158,11 +185,34 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
             print(f"错误：{exc}", file=sys.stderr)
             return EXIT_ENV
 
+    llm_complete = None
+    llm_model = ""
+    llm_replay = None
+    if args.llm_replay:
+        from .llm import LlmError, load_calls
+
+        try:
+            llm_replay = load_calls(args.llm_replay)
+        except LlmError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            return EXIT_ENV
+    elif args.llm:
+        from .llm import LlmError, build_completion
+
+        try:
+            llm_complete, llm_model = build_completion(args.llm, args.llm_model)
+        except LlmError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            return EXIT_ENV
+
     diagnosis, evidence = diagnose(
         project,
         findings=findings,
-        drc=drc_report,
+        drcs=drc_reports,
         netlist=netlist,
+        llm_complete=llm_complete,
+        llm_model=llm_model,
+        llm_replay=llm_replay,
         max_rounds=max(1, args.rounds),
     )
 
@@ -291,6 +341,46 @@ def cmd_frames(_: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_corpus(args: argparse.Namespace) -> int:
+    """题库：体检与批量采集。"""
+    from .corpus import CorpusError, check_corpus, collect_board, load_corpus
+
+    try:
+        corpus = load_corpus(args.manifest)
+    except CorpusError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_ENV
+
+    if args.corpus_action == "check":
+        check = check_corpus(corpus)
+        print(check.render())
+        return EXIT_OK if check.ready else EXIT_INCOMPLETE
+
+    # collect
+    targets = corpus.entries
+    if args.only:
+        targets = [e for e in corpus.entries if e.id == args.only]
+        if not targets:
+            print(f"错误：题库里没有 id 为 {args.only} 的板", file=sys.stderr)
+            return EXIT_USAGE
+
+    results = [collect_board(corpus, entry) for entry in targets]
+    failed = [r for r in results if not r.ok]
+
+    if args.json:
+        print(json.dumps([r.as_dict() for r in results], ensure_ascii=False, indent=2))
+    else:
+        for r in results:
+            mark = "ok" if r.ok else "失败"
+            extra = f"{r.components} 器件 / {r.nets} 网络 / {r.material_chars} 字符"
+            print(f"  [{mark}] {r.id}  {extra if r.ok else '；'.join(r.errors)}")
+        print()
+        print(f"采集 {len(results)} 块，成功 {len(results) - len(failed)}，失败 {len(failed)}")
+
+    # 一块坏板不算整体失败，但要让退出码能反映「有没有全成」
+    return EXIT_OK if not failed else EXIT_INCOMPLETE
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -302,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         "verify": cmd_verify,
         "tamper": cmd_tamper,
         "frames": cmd_frames,
+        "corpus": cmd_corpus,
     }
     handler = handlers.get(args.command)
     if handler is None:

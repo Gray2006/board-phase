@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "components": 28,
+    "connections": 84,
+    "findings": 0,
+    "nets": 22
+  },
+  "id": "own-555-breathing-led",
+  "license": "自有版权，作者授权用于本题库",
+  "material_chars": 2604,
+  "material_sha256": "ab8570fcf32c8a80b7a6125c5122fa20c649a2d4fdea60f387b62bece8e8aac5",
+  "name": "555 呼吸灯（锂电 Type-C 充电）",
+  "project": "..\\..\\out\\555呼吸灯_锂电Type-C充电.eprj3",
+  "source": "自有工程",
+  "url": "",
+  "warnings": [
+    "P1.esch2: COMPONENT d3736f6efbd2bd96 无有效位号，已跳过",
+    "连接关系来自 PAD_NET 反推，未使用引擎网表"
+  ]
+}

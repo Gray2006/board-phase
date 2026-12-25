@@ -26,6 +26,7 @@ from . import __version__
 from .drc import DrcReport
 from .eprj3 import Project
 from .frames import BOARD_FRAMES
+from .llm import BoardLlmWorker, LlmRecorder, LlmError
 from .material import Finding, Material, build_material
 from .netlist import Netlist
 from .workers import BoardRuleWorker
@@ -59,6 +60,10 @@ class Diagnosis:
     drc_complete: bool = True
     netlist: dict[str, Any] | None = None
     """引擎网表的搬运摘要。给了网表，连接关系才覆盖原理图与未布局器件。"""
+    worker: str = "rule"
+    """这一份结果是谁读的：rule = 规则格子（纯函数），llm = 模型格子。"""
+    llm_calls: int = 0
+    """模型格子这一份结果用了几次调用。回放时等于原调用次数。"""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -80,6 +85,8 @@ class Diagnosis:
             "drc": self.drc,
             "drc_complete": self.drc_complete,
             "netlist": self.netlist,
+            "worker": self.worker,
+            "llm_calls": self.llm_calls,
         }
 
     def render(self) -> str:
@@ -92,6 +99,10 @@ class Diagnosis:
             f"{c.get('findings', 0)} 判词 / {c.get('documents', 0)} 文档"
         )
         lines.append(f"读数：{self.reads} 次，{self.rounds_used} 轮，终止原因 {self.closed_reason}")
+        if self.worker == "llm":
+            lines.append(f"读法：模型格子（{self.llm_calls} 次调用）")
+        else:
+            lines.append("读法：规则格子（纯函数，零 token）")
         lines.append("")
 
         if self.open_gaps:
@@ -166,6 +177,12 @@ class Evidence:
     diagnosis: Diagnosis
     tool_version: str = __version__
     notes: list[str] = field(default_factory=list)
+    llm_calls: list[dict[str, Any]] = field(default_factory=list)
+    """模型格子的每次调用。规则格子为空数组。
+
+    落盘回答而不是「重跑模型」是 LLM 路径可核验的唯一做法：模型输出不确定，
+    重跑必然不同。核验比对的是「落盘的提示词 + 回答能不能重放出同一份读数」。
+    """
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -179,6 +196,7 @@ class Evidence:
             "merges": self.merges,
             "diagnosis": self.diagnosis.as_dict(),
             "notes": self.notes,
+            "llm_calls": self.llm_calls,
             "material": self.material,
         }
 
@@ -215,7 +233,11 @@ def diagnose(
     *,
     findings: Iterable[Finding] | None = None,
     drc: DrcReport | None = None,
+    drcs: Iterable[DrcReport] | None = None,
     netlist: Netlist | None = None,
+    llm_complete: object | None = None,
+    llm_model: str = "",
+    llm_replay: Sequence[object] | None = None,
     frames: Sequence[Frame] = BOARD_FRAMES,
     max_rounds: int = 3,
 ) -> tuple[Diagnosis, Evidence]:
@@ -228,21 +250,62 @@ def diagnose(
     转一遍 Finding——那一步很容易漏掉「结果不完整」这个前提。
 
     `netlist` 是引擎网表。给了就用它做连接关系，比 `PAD_NET` 反推可靠。
+
+    读法二选一：
+    - 都不给 → 规则格子。纯函数，可逐位重放，用来做基准与离线核验
+    - 给 `llm_complete` → 模型格子，每次调用落盘
+    - 给 `llm_replay` → 模型格子回放，**不调模型**，用于核验
     """
     combined: list[Finding] = list(findings or [])
     drc_summary: dict[str, Any] | None = None
     drc_complete = True
-    if drc is not None:
-        combined.extend(drc.findings)
-        drc_summary = drc.as_dict()
-        drc_complete = drc.complete
+
+    # 可以同时给 PCB 侧与原理图侧两张判词。两侧规则不同、目标不同，都进 L2 层；
+    # 项名前的 PCB_/SCH_ 前缀区分来源，免得同名规则被合并成同一个东西。
+    drc_list = list(drcs) if drcs else ([drc] if drc is not None else [])
+    if drc_list:
+        for report in drc_list:
+            combined.extend(report.findings)
+        drc_complete = all(r.complete for r in drc_list)
+        drc_summary = {
+            "reports": [r.as_dict() for r in drc_list],
+            "totalCount": sum(r.total_count for r in drc_list),
+            "failedItems": sum(r.failed_items for r in drc_list),
+            "complete": drc_complete,
+            # 保留旧字段形状，读旧证据包的工具不至于崩
+            "state": (
+                "failed" if any(r.state == "failed" for r in drc_list)
+                else "passed" if all(r.state == "passed" for r in drc_list)
+                else drc_list[0].state
+            ),
+        }
 
     mat: Material = build_material(project, findings=combined, netlist=netlist)
     text = mat.as_text()
 
+    recorder: LlmRecorder | None = None
+    if llm_replay is not None or llm_complete is not None:
+        from .llm import LlmCall, make_llm_arm
+
+        replay_calls = None
+        if llm_replay is not None:
+            replay_calls = [
+                c if isinstance(c, LlmCall) else LlmCall.from_dict(dict(c))  # type: ignore[arg-type]
+                for c in llm_replay
+            ]
+        workers, recorder = make_llm_arm(
+            llm_complete,  # type: ignore[arg-type]
+            model=llm_model,
+            replay=replay_calls,
+        )
+        worker_kind = "llm"
+    else:
+        workers = [BoardRuleWorker(name="rule")]
+        worker_kind = "rule"
+
     report: HiveChainReport = run_hive_chain(
         text,
-        [BoardRuleWorker(name="rule")],
+        workers,
         frames=list(frames),
         cfg=HiveConfig(max_rounds=max_rounds),
     )
@@ -267,6 +330,8 @@ def diagnose(
         drc=drc_summary,
         drc_complete=drc_complete,
         netlist=netlist.as_dict() if netlist is not None else None,
+        worker=worker_kind,
+        llm_calls=len(recorder.calls) if recorder is not None else 0,
     )
 
     evidence = Evidence(
@@ -286,13 +351,15 @@ def diagnose(
         ],
         config={
             "max_rounds": max_rounds,
-            "worker": "rule",
+            "worker": worker_kind,
+            "llm_model": llm_model if worker_kind == "llm" else "",
             "netlist_source": netlist.source if netlist is not None else "PAD_NET",
         },
         readings=[_reading_dict(r) for rnd in report.rounds for r in rnd.readings],
         merges=[_merge_dict(rnd.merge) for rnd in report.rounds],
         diagnosis=diagnosis,
         notes=list(mat.warnings),
+        llm_calls=[c.as_dict() for c in recorder.calls] if recorder is not None else [],
     )
 
     return diagnosis, evidence

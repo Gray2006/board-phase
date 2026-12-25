@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "components": 14,
+    "connections": 24,
+    "findings": 0,
+    "nets": 2
+  },
+  "id": "official-format-example",
+  "license": "未声明（官方格式说明用样例）",
+  "material_chars": 1439,
+  "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+  "name": "官方格式仓库样例",
+  "project": "..\\.tmp\\eprj3-format\\example\\eprj3-example\\eprj3-example.eprj3",
+  "source": "嘉立创官方 easyeda-eprj3-format 仓库",
+  "url": "https://github.com/easyeda/easyeda-eprj3-format",
+  "warnings": [
+    "P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过",
+    "P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过",
+    "P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过",
+    "P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过",
+    "P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过",
+    "P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过",
+    "P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过",
+    "P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过",
+    "P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过",
+    "Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过",
+    "NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过",
+    "连接关系来自 PAD_NET 反推，未使用引擎网表"
+  ]
+}

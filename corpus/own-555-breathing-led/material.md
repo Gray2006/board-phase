@@ -1,0 +1,155 @@
+# 板相材料 · 555呼吸灯_锂电Type-C充电
+
+## 计数
+- components: 28
+- nets: 22
+- pads: 84
+- findings: 0
+- documents: 2
+
+## L1 结构层 · 器件
+- C1 [GRM188R11C104KA01D]
+- C2 [GRM219R61E106KA12D]
+- C3 [GRM219R61E106KA12D]
+- C4 [GRM188R11C104KA01D]
+- C5 [CC0603KRX7R5BB105]
+- C6 [0603B103K500]
+- C8 [GRM188R11C104KA01D]
+- C9 [GRM219R61E106KA12D]
+- D1 [0805-LED___]
+- D2 [0805_SF-Red]
+- J1 [TYPE-C-31-M-12]
+- J2 [PH2.0-2P]
+- Q1 [S8050]
+- R1 [RMC06035.1K1_N]
+- R2 [RMC06035.1K1_N]
+- R3 [RMC06032.2K1_N]
+- R4 [CR0603F100RP05Z]
+- R5 [SY0603BD1KP]
+- R6 [RC0603FR-07470KL]
+- R7 [RC0603FR-07470KL]
+- R10 [SY0603BD1KP]
+- R11 [CR0603F100RP05Z]
+- R13 [RT0603FRE0733KL]
+- SW1 [SS-12D00-G3]
+- U1 [TLC555CD]
+- U2 [TP4056-42-ESOP8]
+- U3 [DW01A]
+- U4 [FS8205A]
+
+## L1 结构层 · 连接
+- C1.1 -> GND
+- C1.2 -> VBUS
+- C2.1 -> GND
+- C2.2 -> VBUS
+- C3.1 -> BAT
+- C3.2 -> GND
+- C4.1 -> DW_VDD
+- C4.2 -> B_NEG
+- C5.1 -> TIMING
+- C5.2 -> GND
+- C6.1 -> A_CONT
+- C6.2 -> GND
+- C8.1 -> VDD_SW
+- C8.2 -> GND
+- C9.1 -> RAMP
+- C9.2 -> GND
+- D1.1 -> CHRG_N
+- D1.2 -> CHRG_A
+- D2.1 -> GND
+- D2.2 -> LED_A
+- J1.1 -> GND
+- J1.2 -> GND
+- J1.3 -> GND
+- J1.4 -> GND
+- J1.A1B12 -> GND
+- J1.A4B9 -> VBUS
+- J1.A5 -> CC1_N
+- J1.B1A12 -> GND
+- J1.B4A9 -> VBUS
+- J1.B5 -> CC2_N
+- J2.1 -> BAT
+- J2.2 -> B_NEG
+- Q1.1 -> RAMP
+- Q1.2 -> EMIT
+- Q1.3 -> VDD_SW
+- R1.1 -> GND
+- R1.2 -> CC1_N
+- R2.1 -> GND
+- R2.2 -> CC2_N
+- R3.1 -> PROG_N
+- R3.2 -> GND
+- R4.1 -> BAT
+- R4.2 -> DW_VDD
+- R5.1 -> DW_CSI
+- R5.2 -> GND
+- R6.1 -> VDD_SW
+- R6.2 -> DISCH
+- R7.1 -> DISCH
+- R7.2 -> TIMING
+- R10.1 -> VBUS
+- R10.2 -> CHRG_A
+- R11.1 -> EMIT
+- R11.2 -> LED_A
+- R13.1 -> OUT_N
+- R13.2 -> RAMP
+- SW1.1 -> BAT
+- SW1.2 -> VDD_SW
+- U1.1 -> GND
+- U1.2 -> TIMING
+- U1.3 -> OUT_N
+- U1.4 -> VDD_SW
+- U1.5 -> A_CONT
+- U1.6 -> TIMING
+- U1.7 -> DISCH
+- U1.8 -> VDD_SW
+- U2.1 -> GND
+- U2.2 -> PROG_N
+- U2.3 -> GND
+- U2.4 -> VBUS
+- U2.5 -> BAT
+- U2.7 -> CHRG_N
+- U2.8 -> VBUS
+- U2.9 -> GND
+- U3.1 -> DW_OD
+- U3.2 -> DW_CSI
+- U3.3 -> DW_OC
+- U3.5 -> DW_VDD
+- U3.6 -> B_NEG
+- U4.1 -> B_NEG
+- U4.2 -> D_MID
+- U4.3 -> GND
+- U4.4 -> DW_OC
+- U4.5 -> D_MID
+- U4.6 -> DW_OD
+
+## L1 结构层 · 网络清单
+- A_CONT [signal] 2
+- BAT [signal] 5
+- B_NEG [signal] 4
+- CC1_N [signal] 2
+- CC2_N [signal] 2
+- CHRG_A [signal] 2
+- CHRG_N [signal] 2
+- DISCH [signal] 3
+- DW_CSI [signal] 2
+- DW_OC [signal] 2
+- DW_OD [signal] 2
+- DW_VDD [power] 3
+- D_MID [signal] 1
+- EMIT [signal] 2
+- GND [power] 16
+- LED_A [signal] 2
+- OUT_N [signal] 2
+- PROG_N [signal] 2
+- RAMP [signal] 3
+- TIMING [signal] 3
+- VBUS [power] 5
+- VDD_SW [power] 5
+
+## L2 约束层 · 引擎判词
+- （无判词）
+
+## 材料告警
+- P1.esch2: COMPONENT d3736f6efbd2bd96 无有效位号，已跳过
+- 连接关系来自 PAD_NET 反推，未使用引擎网表

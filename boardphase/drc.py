@@ -322,7 +322,6 @@ def _is_informative(error_type: str) -> bool:
 
 def load_result(path: str | Path, designators: dict[str, str] | None = None) -> DrcReport:
     """从磁盘读一份 DRC 结果 JSON。
-
     支持两种形态：直接是 `IPCB_DrcResult`，或包里套一层 `{"ok":true,"value":{...}}`
     （CLI 的返回信封）。后一种在实际调用里更常见。
     """
@@ -336,6 +335,42 @@ def load_result(path: str | Path, designators: dict[str, str] | None = None) -> 
         raise DrcError(f"DRC 结果不是合法 JSON：{exc}") from exc
 
     return parse_result(unwrap(payload), designators)
+
+
+def load_any_result(
+    path: str | Path,
+    designators: dict[str, str] | None = None,
+) -> DrcReport:
+    """读一份 DRC 结果，自动分辨是 PCB 侧还是原理图侧。
+
+    两侧的返回结构完全不同（见本文件末尾的说明），所以必须分流。判据是
+    「有没有 sheets 字段」：只有原理图侧逐页检查才会带它。PCB 侧有 `state`。
+
+    分辨不出来就报错，不猜——猜错会把一整层判词读成空，而空看起来像「没问题」。
+    """
+    target = Path(path)
+    if not target.is_file():
+        raise DrcError(f"DRC 结果文件不存在：{target}")
+
+    try:
+        payload = json.loads(target.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise DrcError(f"DRC 结果不是合法 JSON：{exc}") from exc
+
+    body = unwrap(payload)
+
+    # 原理图侧：collect_sch_drc.js 的输出带 sheets / allPassed / sheetCount
+    if "sheets" in body or "allPassed" in body:
+        return parse_sch_result(body, designators)
+
+    # PCB 侧：IPCB_DrcResult 带 state
+    if "state" in body or "violations" in body:
+        return parse_result(body, designators)
+
+    raise DrcError(
+        "认不出这份 DRC 结果的来源（既没有 state 也没有 sheets）。"
+        f"顶层字段：{sorted(body)[:8]}"
+    )
 
 
 def unwrap(payload: Any) -> dict[str, Any]:
@@ -382,3 +417,281 @@ def findings_of(reports: Iterable[DrcReport]) -> list[Finding]:
     for report in reports:
         out.extend(report.findings)
     return sorted(out, key=lambda f: (f.rule, f.target, f.message))
+
+
+# ---------- 原理图侧 DRC ----------
+#
+# `sch_Drc` 与 `pcb_Drc` 是两套规则、两套返回结构：
+#   PCB : {state, totalCount, failedItems, violations[], checkedAt}
+#   SCH : 直接是 ISCH_DrcError[]，每条 {type, rule, primitives[], net?}
+#
+# 所以不能共用 parse_result。混用一个解析器会把原理图的违规读成「未检查」，
+# 那是最危险的静默失败——看起来没问题是「根本没读进来」。
+
+# 原理图规则 key 到人话的映射。
+#
+# `rule` 是规则 key（`CHECKFLOATPIN` / `IRRREFDES` / `IN-IN`），不是可读名称。
+# 这里只加中文说明，**保留原 key 作为项名主体**——项名要能对上引擎输出，
+# 翻译过的名字在合并时对不上任何东西。
+SCH_RULE_NAMES: dict[str, str] = {
+    "ATTRMATCHCODE": "器件属性与供应商编号不匹配",
+    "CHECKFLOATPIN": "元件存在悬空引脚",
+    "IRRREFDES": "位号格式非法",
+    "AUTOREFDES": "未分配位号",
+    "REPEATREFDES": "位号重复",
+    "IN-IN": "输入引脚互相连接",
+    "OUT-OUT": "输出引脚互相连接",
+    "IN-OUT": "输入与输出引脚冲突",
+}
+
+_SCH_LEVEL = {"fatalError": "FATAL", "error": "ERROR", "warn": "WARNING"}
+
+
+def parse_sch_result(
+    payload: dict[str, Any],
+    designators: dict[str, str] | None = None,
+) -> DrcReport:
+    """把 `collect_sch_drc.js` 的返回折成 DrcReport。
+
+    逐页检查的结果合成一份报告。`failed_items` 记**有违规的页数**——原理图侧
+    没有「没查完」这种状态（要么查了要么报错），语义与 PCB 侧不同，写在这里
+    免得误用。
+
+    `designators` 用来把 `primitives` 里的图元 id 折成位号。
+    """
+    report = DrcReport(state=STATE_PASSED)
+
+    if not isinstance(payload, dict):
+        raise DrcError(f"原理图 DRC 返回不是对象：{type(payload).__name__}")
+
+    errors = payload.get("errors")
+    if isinstance(errors, list):
+        report.caveats.extend(str(e) for e in errors if e)
+
+    sheets = payload.get("sheets")
+    if not isinstance(sheets, list) or not sheets:
+        # 没有页信息就不能声称「检查过了」——那是编造结论
+        report.state = STATE_NOT_CHECKED
+        report.caveats.append("返回里没有 sheets 字段，无法确认检查覆盖了哪些页")
+        return report
+
+    sheet_count = int(payload.get("sheetCount", len(sheets)) or len(sheets))
+    if len(sheets) < sheet_count:
+        report.caveats.append(
+            f"只检查了 {len(sheets)} / {sheet_count} 页原理图，未覆盖全部页面"
+        )
+
+    # 注意：`passed:false` 不能当成「这一页有问题」。引擎每页返回整张原理图的违规，
+    # 所以**任何一页有违规，所有页的布尔门禁都是 false**（实测 1 条悬空引脚
+    # 让 3 页全部 passed:false）。这里只统计「检查本身失败」的页数，
+    # 有问题的页数从去重后的违规的 `sheet` 字段反推。
+    broken_sheets = 0
+    for sheet in sheets:
+        if not isinstance(sheet, dict):
+            continue
+        if sheet.get("error"):
+            broken_sheets += 1
+            report.caveats.append(
+                f"原理图页 {sheet.get('name') or sheet.get('uuid')} 检查失败：{sheet['error']}"
+            )
+
+    raw_violations = payload.get("violations")
+    if not isinstance(raw_violations, list):
+        report.caveats.append("返回里没有 violations 数组，按零违规处理——需人工复核")
+        raw_violations = []
+
+    # 去重：`sch_Drc.check` 虽然只针对当前页，但返回的违规列表是**整个原理图**的。
+    # 逐页跑就会把同一条违规报 N 次（实测：1 条悬空引脚 × 3 页 = 3 条）。
+    # 判据用 `primitives[].sheet + primitiveId` 而不是「页 uuid」，因为同一条违规
+    # 在不同页的返回里 `sheet` 都指向它真正所在的页。
+    seen: set[tuple[str, str, str]] = set()
+    deduped: list[dict[str, Any]] = []
+    duplicates = 0
+    for raw in raw_violations:
+        if not isinstance(raw, dict):
+            deduped.append({"type": "error", "rule": "UNKNOWN", "primitives": [], "_raw": raw})
+            continue
+        key = _sch_violation_key(raw)
+        if key in seen:
+            duplicates += 1
+            continue
+        seen.add(key)
+        deduped.append(raw)
+
+    if duplicates:
+        report.caveats.append(
+            f"逐页检查产生 {duplicates} 条重复计数，已去重（引擎每页返回整张原理图的违规）"
+        )
+
+    for raw in deduped:
+        finding = _sch_violation_to_finding(raw, report.caveats, designators or {})
+        if finding is not None:
+            report.findings.append(finding)
+
+    report.total_count = len(deduped)
+    report.failed_items = broken_sheets
+
+    if report.total_count > 0 or broken_sheets > 0:
+        report.state = STATE_FAILED
+
+    all_passed = payload.get("allPassed")
+    if all_passed is True and report.total_count > 0:
+        # 门禁说通过但详细模式报了违规，两者矛盾。信详细模式（它带条目），
+        # 但必须记下矛盾，否则读的人会以为一切正常。
+        report.caveats.append(
+            f"门禁返回通过，但详细模式报了 {report.total_count} 条违规；以详细模式为准"
+        )
+    if all_passed is False and report.total_count == 0:
+        # 只有 warning 时会出现这种情况：strict 模式下 warning 也算不通过
+        report.caveats.append(
+            "门禁返回不通过，但详细模式零违规——可能是仅有 warning 且未被详细模式收录"
+        )
+
+    return report
+
+
+def _sch_violation_key(raw: dict[str, Any]) -> tuple[str, str, str]:
+    """一条原理图违规的身份。用于跨页去重。
+
+    组成：规则 key + 涉及图元的 sheet 与 primitiveId。不用「页 uuid」——
+    同一条违规在每一页的返回里都带着它真正所在的 sheet，用那个才稳定。
+    """
+    rule = str(raw.get("rule", "") or "")
+    primitives = raw.get("primitives")
+    parts: list[str] = []
+    if isinstance(primitives, list):
+        for item in primitives:
+            if isinstance(item, dict):
+                parts.append(
+                    f"{item.get('sheet', '')}:{item.get('primitiveId', '')}:{item.get('name', '')}"
+                )
+            elif isinstance(item, str):
+                parts.append(item)
+    net = str(raw.get("net", "") or "")
+    return (rule, "|".join(sorted(parts)), net)
+
+
+def _sch_violation_to_finding(
+    raw: object,
+    caveats: list[str],
+    designators: dict[str, str],
+) -> Finding | None:
+    """一条 `ISCH_DrcError` -> Finding。"""
+    if not isinstance(raw, dict):
+        caveats.append(f"原理图违规项不是对象：{type(raw).__name__}")
+        return None
+
+    rule_key = str(raw.get("rule", "") or "").strip() or "UNKNOWN"
+    level = _SCH_LEVEL.get(str(raw.get("type", "")).strip(), "ERROR")
+
+    # 项名主体保留原规则 key；加 SCH_ 前缀与 PCB 侧区分，免得同名规则
+    # 在两个层面被合并成同一个东西。
+    item_name = f"SCH_{rule_key}".upper()
+
+    target, detail = _sch_target(raw, designators)
+
+    extras: list[str] = []
+    readable = SCH_RULE_NAMES.get(rule_key, "")
+    if readable:
+        extras.append(readable)
+    if detail:
+        extras.append(detail)
+    net = str(raw.get("net", "") or "").strip()
+    if net:
+        extras.append(f"网络 {safe_item_name(net)}")
+
+    return Finding(
+        rule=safe_item_name(item_name),
+        target=safe_item_name(target),
+        severity=level,
+        message="；".join(extras),
+    )
+
+
+def _sch_target(raw: dict[str, Any], designators: dict[str, str]) -> tuple[str, str]:
+    """从 `primitives` 里找出这条违规该记在谁头上。
+
+    返回 `(项名, 补充说明)`。
+
+    实测的真实形状（造一条 CHECKFLOATPIN 才看得到）：
+
+        {"type":"warn","rule":"CHECKFLOATPIN",
+         "primitives":[{"primitiveId":"026609ef8516fca0-gge7",
+                        "sheet":"ea6d0c40a1576515","name":"CN?.1"}]}
+
+    也就是说 key 是 `primitiveId` / `name` / `sheet`，**没有** `designator` / `uuid`。
+    早期按 `designator` / `uuid` 取值会全部落空，target 退回规则名——违规还在，
+    但"这条是谁的"丢了，视角就没法把它关联到器件上。
+
+    `primitiveId` 形如 `<图元id>-<局部id>`，按第一个连字符切开取前面当图元 id 去查位号。
+    """
+    primitives = raw.get("primitives")
+    if not isinstance(primitives, list) or not primitives:
+        return str(raw.get("rule", "") or "UNKNOWN"), ""
+
+    names: list[str] = []
+    for item in primitives:
+        if isinstance(item, str):
+            text = item.strip()
+            if not text:
+                continue
+            if _looks_like_uuid(text):
+                names.append(designators.get(text, f"ID_{text[:8]}"))
+            else:
+                names.append(text)
+        elif isinstance(item, dict):
+            for key in (
+                "designator",
+                "Designator",
+                "refdes",
+                "primitiveId",
+                "primitive_id",
+                "uuid",
+                "id",
+                "name",
+            ):
+                value = item.get(key)
+                if not value:
+                    continue
+                text = str(value).strip()
+                if not text:
+                    continue
+                names.append(_sch_primitive_name(text, designators))
+                break
+
+    unique = [n for n in dict.fromkeys(names) if n]
+    if not unique:
+        return str(raw.get("rule", "") or "UNKNOWN"), ""
+
+    head = safe_item_name(unique[0])
+    extra = f"涉及 {len(unique)} 个图元" if len(unique) > 1 else ""
+    return head, extra
+
+
+def _sch_primitive_name(text: str, designators: dict[str, str]) -> str:
+    """把一个 primitives 里的标识折成可读项名。
+
+    三种可能：
+    - 纯位号（`R1`、`CN?.1`）→ 原样
+    - 纯图元 id → 查位号表
+    - `<图元id>-<局部id>` → 切出图元 id 再查表
+    """
+    raw = text.strip()
+    if not raw:
+        return ""
+
+    # `<图元id>-<局部id>` 形态：切前缀查表
+    if "-" in raw:
+        head, _, tail = raw.partition("-")
+        if _looks_like_uuid(head):
+            hit = designators.get(head)
+            if hit:
+                return hit
+            # 查不到位号时保留 tail：`026609ef8516fca0-gge7` 里的 `gge7` 是
+            # 库里的唯一 id，比裸 hex 更有辨识度
+            return f"ID_{head[:8]}_{tail}" if tail else f"ID_{head[:8]}"
+
+    if _looks_like_uuid(raw):
+        return designators.get(raw, f"ID_{raw[:8]}")
+
+    return raw

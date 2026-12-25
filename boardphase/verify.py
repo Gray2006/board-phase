@@ -134,6 +134,13 @@ def verify_evidence(payload: dict[str, Any] | str | Path) -> VerifyResult:
         result.status = TAMPERED
         return result
 
+    worker_kind = str(config.get("worker", "rule"))
+
+    if worker_kind == "llm":
+        # 模型格子：不重跑模型，用落盘回答回放。模型输出不确定，重跑必然不同，
+        # 那样核验永远红——比对「落盘内容能否重放出同一份读数」才有意义。
+        return _verify_llm(payload, material, frames, max_rounds, result)
+
     report = run_hive_chain(
         material,
         [BoardRuleWorker(name="rule")],
@@ -212,6 +219,113 @@ def _frames_from(payload: dict[str, Any], result: VerifyResult) -> list[Frame] |
             return None
         frames.append(frame)
     return frames
+
+
+def _verify_llm(
+    payload: dict[str, Any],
+    material: str,
+    frames: list[Frame],
+    max_rounds: int,
+    result: VerifyResult,
+) -> VerifyResult:
+    """核验模型格子的证据包：用落盘回答回放，比对读数与结论。
+
+    这里**不调模型**。验的是「这份记录里的提示词与回答，能不能重放出包内那批读数」。
+    有人改了回答 → 重放出的读数变了 → 抓得到。有人改了读数 → 同样抓得到。
+
+    包里的 `llm_calls` 若缺失，说明这不是一份合法的 LLM 证据包，直接判篡改。
+    """
+    from .llm import LlmCall, LlmError, make_llm_arm
+
+    raw_calls = payload.get("llm_calls")
+    if not isinstance(raw_calls, list) or not raw_calls:
+        result.mismatches.append(Mismatch("llm_calls", "非空数组", type(raw_calls).__name__))
+        result.status = TAMPERED
+        return result
+
+    try:
+        calls = [LlmCall.from_dict(c) for c in raw_calls if isinstance(c, dict)]
+    except (TypeError, ValueError) as exc:
+        result.mismatches.append(Mismatch("llm_calls", "可解析", str(exc)))
+        result.status = TAMPERED
+        return result
+
+    if len(calls) != len(raw_calls):
+        result.mismatches.append(Mismatch("llm_calls", len(raw_calls), len(calls)))
+        result.status = TAMPERED
+
+    # 先校验每次调用的提示词哈希。这是回放拦不住的一类篡改：
+    # 只改提示词、保留回答，回放照样得到同一批读数（因为回答没变），但这份证据
+    # 记录的其实是「另一个问题」的答案。不校验提示词，这种改动能整包混过去。
+    for index, call in enumerate(calls):
+        actual = _sha256(call.prompt)
+        if call.prompt_sha256 != actual:
+            result.mismatches.append(
+                Mismatch(f"llm_calls[{index}].prompt_sha256", actual, call.prompt_sha256)
+            )
+            result.status = TAMPERED
+
+    if result.status == TAMPERED:
+        return result
+
+    workers, recorder = make_llm_arm(None, replay=calls)
+    try:
+        report = run_hive_chain(
+            material,
+            workers,
+            frames=frames,
+            cfg=HiveConfig(max_rounds=max_rounds),
+        )
+    except LlmError as exc:
+        # 回放错位（提示词对不上）或回答不够用，都说明包内记录不足以重现结果。
+        result.mismatches.append(Mismatch("llm_calls.replay", "可重放", str(exc)))
+        result.status = TAMPERED
+        return result
+
+    replay_readings = [_normalize(r.as_dict()) for rnd in report.rounds for r in rnd.readings]
+    stored_readings = payload.get("readings")
+    result.readings_replayed = len(replay_readings)
+
+    if not isinstance(stored_readings, list):
+        result.mismatches.append(Mismatch("readings", "数组", type(stored_readings).__name__))
+        result.status = TAMPERED
+        return result
+
+    if len(stored_readings) != len(replay_readings):
+        result.mismatches.append(
+            Mismatch("readings.length", len(replay_readings), len(stored_readings))
+        )
+        result.status = TAMPERED
+
+    for index, expected in enumerate(replay_readings):
+        if index >= len(stored_readings):
+            break
+        diff = _diff_reading(expected, stored_readings[index], index)
+        if diff is not None:
+            result.mismatches.append(diff)
+            result.status = TAMPERED
+
+    final = report.final
+    diagnosis = payload.get("diagnosis") or {}
+    for key, replayed in (
+        ("agreed_figure", list(final.agreed_figure)),
+        ("contested", list(final.contested)),
+        ("open_gaps", list(final.open_gaps)),
+        ("supported", list(final.supported)),
+    ):
+        stored = diagnosis.get(key)
+        if stored is not None and list(stored) != replayed:
+            result.mismatches.append(
+                Mismatch(f"diagnosis.{key}", sorted(replayed), sorted(stored))
+            )
+            result.status = TAMPERED
+
+    if result.status == VERIFIED:
+        result.notes.append(
+            f"用落盘的 {len(calls)} 次模型回答回放，未调用模型；"
+            "材料、逐格读数、合并结论三层都一致"
+        )
+    return result
 
 
 def _normalize(value: dict[str, Any]) -> dict[str, Any]:
