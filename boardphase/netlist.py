@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .eprj3 import safe_item_name
+from .report import read_json
 
 
 class NetlistError(RuntimeError):
@@ -445,7 +446,7 @@ def load_netlist(path: str | Any) -> Netlist:
         raise NetlistError(f"网表文件不存在：{target}")
 
     try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
+        payload = read_json(target)
     except json.JSONDecodeError as exc:
         raise NetlistError(f"网表文件不是合法 JSON：{exc}") from exc
 

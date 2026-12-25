@@ -38,6 +38,7 @@ from agh.hive import Frame, GestaltReading
 from agh.hive_llm import LlmHiveWorker
 
 from .frames import BOARD_FRAMES
+from .report import read_json
 
 # `Completion` 是 AGH 的协议：给一段提示词，回一段文本。
 Completion = Callable[[str], str]
@@ -59,6 +60,15 @@ class LlmCall:
     model: str = ""
     round_index: int = -1
     """第几轮。-1 表示还没归轮（采集时不知道）。"""
+    failed: bool = False
+    """这次调用最终失败了（重试耗尽）。
+
+    失败**也要落盘**。否则回放时队列比原运行短，`_next_replay` 会把后面的回答
+    错位吃掉——原运行第 3 次调用失败、第 4 次成功，回放会把第 4 次的回答当成
+    第 3 次的，整份证据就悄悄错位了。落盘失败记录，回放在同一位置同样失败，
+    两次运行的读数序列才对得齐。
+    """
+    error: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -69,6 +79,8 @@ class LlmCall:
             "response": self.response,
             "model": self.model,
             "round_index": self.round_index,
+            "failed": self.failed,
+            "error": self.error,
         }
 
     @classmethod
@@ -81,6 +93,8 @@ class LlmCall:
             response=str(raw.get("response", "")),
             model=str(raw.get("model", "")),
             round_index=int(raw.get("round_index", -1) or -1),
+            failed=bool(raw.get("failed", False)),
+            error=str(raw.get("error", "") or ""),
         )
 
 
@@ -100,10 +114,18 @@ class LlmRecorder:
         *,
         model: str = "",
         replay: Sequence[LlmCall] | None = None,
+        retries: int = 2,
+        retry_wait: float = 0.0,
     ) -> None:
         self._complete = complete
         self._model = model
+        self._retries = max(0, retries)
+        self._retry_wait = max(0.0, retry_wait)
         self.calls: list[LlmCall] = []
+        self.attempts: list[int] = []
+        """每次成功调用用了几次尝试。>1 说明这一格重试过，记下来便于观察网络质量。"""
+        self.failures: list[str] = []
+        """重试耗尽后放弃的调用。不抛异常——一格失败不该带走整轮。"""
         self._replay_queue: list[LlmCall] = list(replay or [])
         self._replay_index = 0
         self._material_hash = ""
@@ -116,32 +138,81 @@ class LlmRecorder:
         self._material_hash = _sha256(material)
 
     def complete(self, prompt: str) -> str:
-        """喂给 `LlmHiveWorker` 的 `Completion`。"""
+        """喂给 `LlmHiveWorker` 的 `Completion`。
+
+        真实调用带重试：网络抖一次不该让这一格永久丢失。重试耗尽后抛异常——
+        AGH 的 `run_hive_chain` 会捕获它、记进 `failures`、继续跑剩下的格子，
+        所以这里抛比吞掉更好：吞掉会产出一个空读数，那会被当成「这格什么都没看见」，
+        与「这格没跑成」混在一起。
+        """
         frame = _frame_from_prompt(prompt)
         prompt_hash = _sha256(prompt)
 
         if self.replaying:
             call = self._next_replay(prompt, prompt_hash, frame)
             self.calls.append(call)
+            if call.failed:
+                # 回放时也要重现失败：原运行这格失败了，回放同样失败，
+                # 两次运行的读数序列才一致
+                raise LlmError(f"回放的这次调用原本就失败：{call.error or '未记原因'}")
             return call.response
 
         if self._complete is None:
             raise LlmError("没有配置模型调用，也没有可回放的回答")
 
-        response = self._complete(prompt)
-        if not isinstance(response, str):
-            raise LlmError(f"模型返回不是字符串：{type(response).__name__}")
+        response, attempts, error = self._call_with_retry(prompt)
 
         call = LlmCall(
             frame=frame,
             material_sha256=self._material_hash,
             prompt_sha256=prompt_hash,
             prompt=prompt,
-            response=response,
+            response=response or "",
             model=self._model,
+            failed=response is None,
+            error=error,
         )
         self.calls.append(call)
+        self.attempts.append(attempts)
+
+        if response is None:
+            self.failures.append(f"{frame}: {error}")
+            raise LlmError(f"模型调用失败（已试 {attempts} 次）：{error}")
+
         return response
+
+    def _call_with_retry(self, prompt: str) -> tuple[str | None, int, str]:
+        """调用模型，失败重试。返回 `(回答或 None, 尝试次数, 最后错误)`。"""
+        import time
+
+        last_error = ""
+        total = self._retries + 1
+        for attempt in range(1, total + 1):
+            try:
+                response = self._complete(prompt)  # type: ignore[misc]
+            except Exception as exc:  # noqa: BLE001 - 供应商的异常类型不由我们控制
+                last_error = f"{type(exc).__name__}: {exc}"
+                if attempt < total and self._retry_wait:
+                    time.sleep(self._retry_wait * attempt)
+                continue
+
+            if not isinstance(response, str):
+                last_error = f"模型返回不是字符串：{type(response).__name__}"
+                if attempt < total and self._retry_wait:
+                    time.sleep(self._retry_wait * attempt)
+                continue
+
+            # 空回答当成失败：模型偶尔返回空串，那不是「什么都没看见」，
+            # 是这次没答上来。放过去会被解析成空读数，污染合并。
+            if not response.strip():
+                last_error = "模型返回空回答"
+                if attempt < total and self._retry_wait:
+                    time.sleep(self._retry_wait * attempt)
+                continue
+
+            return response, attempt, ""
+
+        return None, total, last_error
 
     def _next_replay(self, prompt: str, prompt_hash: str, frame: str) -> LlmCall:
         """取下一份落盘回答，并核对提示词是否一致。
@@ -171,6 +242,8 @@ class LlmRecorder:
         return {
             "model": self._model,
             "replaying": self.replaying,
+            "retries": self._retries,
+            "failures": self.failures,
             "calls": [call.as_dict() for call in self.calls],
         }
 
@@ -210,7 +283,7 @@ def load_calls(path: str | Path) -> list[LlmCall]:
     if not target.is_file():
         raise LlmError(f"LLM 记录不存在：{target}")
     try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
+        payload = read_json(target)
     except json.JSONDecodeError as exc:
         raise LlmError(f"LLM 记录不是合法 JSON：{exc}") from exc
     if not isinstance(payload, dict):
@@ -286,9 +359,13 @@ def make_llm_arm(
     model: str = "",
     replay: Sequence[LlmCall] | None = None,
     name: str = "llm",
+    retries: int = 2,
+    retry_wait: float = 0.0,
 ) -> tuple[list[BoardLlmWorker], LlmRecorder]:
     """造蜂巢臂：**一个** LLM worker + 它的记录器。"""
-    recorder = LlmRecorder(complete, model=model, replay=replay)
+    recorder = LlmRecorder(
+        complete, model=model, replay=replay, retries=retries, retry_wait=retry_wait
+    )
     return [BoardLlmWorker(recorder=recorder, name=name)], recorder
 
 

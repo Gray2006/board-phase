@@ -93,7 +93,23 @@ bs tamper evidence/MyBoard.bs.json --field readings
 ## 从引擎取权威数据
 
 板相直读磁盘能做出诊断，但有两类数据只有引擎自己知道：**DRC 判词**与**网表**。
-两个采集脚本在 `scripts/` 下，通过官方 `invoke` 在编辑器命令空间里跑：
+
+一条命令取齐：
+
+```bash
+bs collect --project path/to/MyBoard
+#   [ok] drc      PCB DRC 已落盘（failed，15 条）
+#   [ok] sch_drc  原理图 DRC 已落盘（3 页）
+#   [ok] netlist  网表已落盘
+#
+# 接着跑诊断：
+#   bs diagnose --project path/to/MyBoard --drc ... --drc ... --netlist ...
+```
+
+它自己开会话、等工程加载、切画布、原样落盘、回读校验。有同工程的活会话就复用，
+不重开；用完不关——关掉会让人正在看的窗口消失。
+
+要手工做的话，采集脚本在 `scripts/` 下，通过官方 `invoke` 在编辑器命令空间里跑：
 
 ```bash
 # 打开工程（注意：--path 要指到 .eprj3 清单文件，不是目录）
@@ -106,8 +122,22 @@ lceda-pro invoke --session <id> --code-file scripts/collect_drc.js > drc.json
 lceda-pro invoke --session <id> --code-file scripts/collect_netlist.js > netlist.json
 ```
 
-两个脚本都自己完成「激活对应画布」这一步——实测在错误的画布上调接口会**静默返回空**，
-不报错。这是最容易误判成「这个工程没有网表」的地方。
+脚本都自己完成「激活对应画布」这一步。三处实测坑（都写进了 `bs collect`）：
+
+- 在错误的画布上调接口会**静默返回空**，不报错
+- `open` 返回后可以立刻调用，但工程还没加载完（约 1 秒），此时所有 `dmt_*`
+  查询返回 null，采集脚本报 `NO_SCH`——看着像「没有原理图」，其实还没加载
+- `--path` 只认 `.eprj3` 清单文件，传目录报 `INVALID_ARGS`
+
+## 报错会带下一步
+
+```
+$ bs drc drc.json
+错误：DRC 结果文件不存在：drc.json
+  下一步：用 scripts/collect_drc.js 从编辑器取，或在 --drc 里换成已有文件
+```
+
+认不出的错误不编建议——编错建议比没建议更坏，人会照着做。
 
 ### DRC 结果不完整的语义
 

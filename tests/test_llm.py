@@ -276,3 +276,117 @@ def test_detects_conclusion_tamper_in_llm_package(project):
     payload = _llm_payload(project)
     payload["diagnosis"]["contested"] = ["FAKE"]
     assert verify_evidence(payload).status == TAMPERED
+
+# ---------- 通道稳定性：重试与失败落盘 ----------
+
+def test_retry_recovers_from_transient_failure():
+    """网络抖一次不该让这一格永久丢失。"""
+    state = {"n": 0}
+
+    def flaky(prompt: str) -> str:
+        state["n"] += 1
+        if state["n"] <= 2:
+            raise RuntimeError("网络抖动")
+        return _fake_completion(prompt)
+
+    workers, recorder = make_llm_arm(flaky, model="fake", retries=2)
+    reading = workers[0].read(MATERIAL, by_name("proximity"))
+    assert reading.summary == "proximity 读法"
+    assert recorder.attempts == [3]
+
+
+def test_retry_exhausted_records_failure(tmp_path):
+    """重试耗尽要落盘失败记录，否则回放会错位。"""
+
+    def always_fail(prompt: str) -> str:
+        raise RuntimeError("永久挂了")
+
+    workers, recorder = make_llm_arm(always_fail, model="fake", retries=1)
+    with pytest.raises(LlmError):
+        workers[0].read(MATERIAL, by_name("proximity"))
+
+    assert len(recorder.calls) == 1
+    assert recorder.calls[0].failed is True
+    assert recorder.failures
+
+
+def test_empty_response_treated_as_failure():
+    """空回答不是「什么都没看见」，是这次没答上来。放过去会污染合并。"""
+
+    def empty(prompt: str) -> str:
+        return "   "
+
+    workers, recorder = make_llm_arm(empty, model="fake", retries=0)
+    with pytest.raises(LlmError):
+        workers[0].read(MATERIAL, by_name("proximity"))
+    assert recorder.calls[0].failed is True
+
+
+def test_replay_reproduces_failure_position(tmp_path):
+    """最隐蔽的一条：原运行第 N 次调用失败，回放必须在同一位置同样失败。
+
+    不落盘失败记录的话，回放队列比原运行短，_next_replay 会把后面的回答
+    错位吃掉——原运行第 3 次失败、第 4 次成功，回放会把第 4 次的回答当成
+    第 3 次的，整份证据悄悄错位。
+    """
+    state = {"n": 0}
+
+    def fail_on_third(prompt: str) -> str:
+        state["n"] += 1
+        if state["n"] == 3:
+            raise RuntimeError("这一格永不通")
+        return _fake_completion(prompt)
+
+    workers, recorder = make_llm_arm(fail_on_third, model="fake", retries=0)
+    for index, frame in enumerate(BOARD_FRAMES):
+        try:
+            workers[0].read(MATERIAL, frame)
+        except LlmError:
+            assert index == 2, "应该正好第三次失败"
+
+    path = recorder.write(tmp_path / "llm.json")
+    calls = load_calls(path)
+    assert calls[2].failed is True
+
+    replay_workers, _ = make_llm_arm(None, replay=calls)
+    for index, frame in enumerate(BOARD_FRAMES):
+        try:
+            replay_workers[0].read(MATERIAL, frame)
+        except LlmError:
+            assert index == 2, "回放必须在同一位置失败"
+
+
+def test_failure_in_evidence_package(project):
+    """失败的格要进证据包，否则读的人不知道结论少了谁的意见。"""
+    state = {"n": 0}
+
+    def flaky(prompt: str) -> str:
+        state["n"] += 1
+        # 第 3 次之后**一直**失败：只失败一次会被默认的两次重试救回来
+        if state["n"] >= 3:
+            raise RuntimeError("永不通")
+        return _fake_completion(prompt)
+
+    diagnosis, evidence = diagnose(
+        project, llm_complete=flaky, llm_model="fake"
+    )
+    # 第 3 次之后一直挂，所以后面 3 格也都没跑成 —— 这是正确行为：
+    # 一格废了不代表后面能跑，如实记录失败的格数
+    assert diagnosis.llm_failed >= 1
+    assert evidence.llm_failures
+    assert "重试耗尽" in diagnosis.render()
+
+
+def test_retry_count_surfaced_in_render(project):
+    """重试次数要看得见：它反映这次跑的时候网络顺不顺。"""
+    state = {"n": 0}
+
+    def flaky(prompt: str) -> str:
+        state["n"] += 1
+        if state["n"] % 4 == 0:
+            raise RuntimeError("抖动")
+        return _fake_completion(prompt)
+
+    diagnosis, _ = diagnose(project, llm_complete=flaky, llm_model="fake")
+    assert diagnosis.llm_retries > 0
+    assert "重试" in diagnosis.render()

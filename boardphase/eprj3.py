@@ -224,7 +224,11 @@ def open_project(path: str | Path) -> Project:
                 )
 
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8", errors="replace"))
+        # 用 utf-8-sig：Windows 上的编辑器会往 UTF-8 文件头写 BOM，json.loads
+        # 遇到 BOM 直接抛错，用户会以为是工程坏了，其实只是编码标记。
+        manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8-sig", errors="replace")
+        )
     except json.JSONDecodeError as exc:
         raise ProjectError(f"工程清单不是合法 JSON：{exc}") from exc
     if not isinstance(manifest, dict):

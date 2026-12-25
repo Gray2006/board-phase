@@ -64,6 +64,10 @@ class Diagnosis:
     """这一份结果是谁读的：rule = 规则格子（纯函数），llm = 模型格子。"""
     llm_calls: int = 0
     """模型格子这一份结果用了几次调用。回放时等于原调用次数。"""
+    llm_retries: int = 0
+    """为了让调用成功而额外花的尝试次数。>0 说明这次跑的时候网络不顺。"""
+    llm_failed: int = 0
+    """重试耗尽后放弃的调用数。这些格没有读数，结论里少了它们的意见。"""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -87,6 +91,8 @@ class Diagnosis:
             "netlist": self.netlist,
             "worker": self.worker,
             "llm_calls": self.llm_calls,
+            "llm_retries": self.llm_retries,
+            "llm_failed": self.llm_failed,
         }
 
     def render(self) -> str:
@@ -100,7 +106,12 @@ class Diagnosis:
         )
         lines.append(f"读数：{self.reads} 次，{self.rounds_used} 轮，终止原因 {self.closed_reason}")
         if self.worker == "llm":
-            lines.append(f"读法：模型格子（{self.llm_calls} 次调用）")
+            extra = ""
+            if self.llm_retries:
+                extra += f"，其中 {self.llm_retries} 次是重试"
+            if self.llm_failed:
+                extra += f"，{self.llm_failed} 格重试耗尽未出读数"
+            lines.append(f"读法：模型格子（{self.llm_calls} 次调用{extra}）")
         else:
             lines.append("读法：规则格子（纯函数，零 token）")
         lines.append("")
@@ -183,6 +194,8 @@ class Evidence:
     落盘回答而不是「重跑模型」是 LLM 路径可核验的唯一做法：模型输出不确定，
     重跑必然不同。核验比对的是「落盘的提示词 + 回答能不能重放出同一份读数」。
     """
+    llm_failures: list[str] = field(default_factory=list)
+    """重试耗尽后放弃的调用。有内容说明这份结论少了那些格的意见。"""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -197,6 +210,7 @@ class Evidence:
             "diagnosis": self.diagnosis.as_dict(),
             "notes": self.notes,
             "llm_calls": self.llm_calls,
+            "llm_failures": self.llm_failures,
             "material": self.material,
         }
 
@@ -332,6 +346,12 @@ def diagnose(
         netlist=netlist.as_dict() if netlist is not None else None,
         worker=worker_kind,
         llm_calls=len(recorder.calls) if recorder is not None else 0,
+        llm_retries=(
+            sum(a - 1 for a in recorder.attempts) if recorder is not None else 0
+        ),
+        llm_failed=(
+            sum(1 for c in recorder.calls if c.failed) if recorder is not None else 0
+        ),
     )
 
     evidence = Evidence(
@@ -360,6 +380,7 @@ def diagnose(
         diagnosis=diagnosis,
         notes=list(mat.warnings),
         llm_calls=[c.as_dict() for c in recorder.calls] if recorder is not None else [],
+        llm_failures=list(recorder.failures) if recorder is not None else [],
     )
 
     return diagnosis, evidence

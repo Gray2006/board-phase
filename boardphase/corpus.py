@@ -25,6 +25,7 @@ from typing import Any
 
 from .eprj3 import ProjectError, open_project
 from .material import build_material
+from .report import read_json
 
 CORPUS_FORMAT = "boardphase.corpus/1"
 TARGET_SIZE = 30
@@ -109,7 +110,7 @@ def load_corpus(path: str | Path) -> Corpus:
     if not target.is_file():
         raise CorpusError(f"题库清单不存在：{target}")
     try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
+        payload = read_json(target)
     except json.JSONDecodeError as exc:
         raise CorpusError(f"题库清单不是合法 JSON：{exc}") from exc
 

@@ -94,7 +94,7 @@ def _sha256(text: str) -> str:
 def verify_evidence(payload: dict[str, Any] | str | Path) -> VerifyResult:
     """核验一个证据包。传 dict、JSON 字符串或文件路径都行。"""
     if isinstance(payload, Path):
-        payload = payload.read_text(encoding="utf-8")
+        payload = payload.read_text(encoding="utf-8-sig")
     if isinstance(payload, str):
         try:
             payload = json.loads(payload)

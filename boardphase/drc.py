@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .material import Finding, safe_item_name
+from .report import read_json
 
 # 状态里哪些算「有结论」
 STATE_PASSED = "passed"
@@ -330,7 +331,7 @@ def load_result(path: str | Path, designators: dict[str, str] | None = None) -> 
         raise DrcError(f"DRC 结果文件不存在：{target}")
 
     try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
+        payload = read_json(target)
     except json.JSONDecodeError as exc:
         raise DrcError(f"DRC 结果不是合法 JSON：{exc}") from exc
 
@@ -353,7 +354,7 @@ def load_any_result(
         raise DrcError(f"DRC 结果文件不存在：{target}")
 
     try:
-        payload = json.loads(target.read_text(encoding="utf-8"))
+        payload = read_json(target)
     except json.JSONDecodeError as exc:
         raise DrcError(f"DRC 结果不是合法 JSON：{exc}") from exc
 

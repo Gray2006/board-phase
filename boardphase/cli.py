@@ -33,6 +33,7 @@ from .diagnose import diagnose
 from .drc import DrcError, load_any_result, load_result
 from .eprj3 import ProjectError, open_project
 from .frames import BOARD_FRAMES
+from .report import fail, read_json
 from .material import Finding
 from .netlist import NetlistError, load_netlist
 from .verify import TAMPERED, UNSUPPORTED, verify_evidence
@@ -118,6 +119,21 @@ def build_parser() -> argparse.ArgumentParser:
     cor_collect.add_argument("--only", help="只采这一块（按 id）")
     cor_collect.add_argument("--json", action="store_true", help="以 JSON 输出")
 
+    coll = sub.add_parser("collect", help="从编辑器取 DRC 与网表（自己管理会话）")
+    coll.add_argument("--project", required=True, help=".eprj3 工程")
+    coll.add_argument("--out", default="evidence", help="输出目录（默认 evidence/）")
+    coll.add_argument(
+        "--what",
+        action="append",
+        choices=["drc", "sch_drc", "netlist"],
+        help="只取这几样（可重复）。默认三样都取",
+    )
+    coll.add_argument("--engine", help="lceda-pro 可执行文件路径")
+    coll.add_argument(
+        "--visible", action="store_true", help="打开可见窗口（默认 headless）"
+    )
+    coll.add_argument("--json", action="store_true", help="以 JSON 输出")
+
     return parser
 
 
@@ -125,8 +141,7 @@ def cmd_read(args: argparse.Namespace) -> int:
     try:
         project = open_project(args.project)
     except ProjectError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_ENV
+        return fail(str(exc))
 
     from .material import build_material
 
@@ -143,20 +158,17 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     try:
         project = open_project(args.project)
     except ProjectError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_ENV
+        return fail(str(exc))
 
     findings: list[Finding] = []
     if args.findings:
         path = Path(args.findings)
         if not path.is_file():
-            print(f"错误：判词文件不存在 {path}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(f"判词文件不存在 {path}")
         try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
+            raw = read_json(path)
         except json.JSONDecodeError as exc:
-            print(f"错误：判词文件不是合法 JSON：{exc}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(f"判词文件不是合法 JSON：{exc}")
         if not isinstance(raw, list):
             print("错误：判词文件顶层应为数组", file=sys.stderr)
             return EXIT_ENV
@@ -174,16 +186,14 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
             for path in args.drc:
                 drc_reports.append(load_any_result(path, designators))
         except DrcError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(str(exc))
 
     netlist = None
     if args.netlist:
         try:
             netlist = load_netlist(args.netlist)
         except NetlistError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(str(exc))
 
     llm_complete = None
     llm_model = ""
@@ -194,16 +204,14 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         try:
             llm_replay = load_calls(args.llm_replay)
         except LlmError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(str(exc))
     elif args.llm:
         from .llm import LlmError, build_completion
 
         try:
             llm_complete, llm_model = build_completion(args.llm, args.llm_model)
         except LlmError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(str(exc))
 
     diagnosis, evidence = diagnose(
         project,
@@ -242,14 +250,12 @@ def cmd_drc(args: argparse.Namespace) -> int:
 
             designators = designator_map(open_project(args.project))
         except ProjectError as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return EXIT_ENV
+            return fail(str(exc))
 
     try:
         report = load_result(args.result, designators)
     except DrcError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_ENV
+        return fail(str(exc))
 
     if args.json:
         print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
@@ -270,8 +276,7 @@ def cmd_drc(args: argparse.Namespace) -> int:
 def cmd_verify(args: argparse.Namespace) -> int:
     package = Path(args.package)
     if not package.is_file():
-        print(f"错误：证据包不存在 {package}", file=sys.stderr)
-        return EXIT_ENV
+        return fail(f"证据包不存在 {package}")
 
     result = verify_evidence(package)
     if args.json:
@@ -295,10 +300,9 @@ def cmd_tamper(args: argparse.Namespace) -> int:
 
     package = Path(args.package)
     if not package.is_file():
-        print(f"错误：证据包不存在 {package}", file=sys.stderr)
-        return EXIT_ENV
+        return fail(f"证据包不存在 {package}")
 
-    payload = json.loads(package.read_text(encoding="utf-8"))
+    payload = read_json(package)
 
     def flip():
         if args.field == "material":
@@ -341,6 +345,52 @@ def cmd_frames(_: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_collect(args: argparse.Namespace) -> int:
+    """从编辑器取数据。自己开会话、自己切画布、自己回读校验。"""
+    from .engine import EngineError, collect
+
+    project = Path(args.project)
+    if not project.exists():
+        return fail(f"路径不存在：{project.resolve()}")
+
+    try:
+        results = collect(
+            project,
+            Path(args.out),
+            what=args.what,
+            engine=args.engine,
+            headless=not args.visible,
+        )
+    except EngineError as exc:
+        return fail(str(exc))
+
+    failed = [r for r in results if not r.ok]
+
+    if args.json:
+        print(json.dumps([r.as_dict() for r in results], ensure_ascii=False, indent=2))
+    else:
+        for r in results:
+            mark = "ok" if r.ok else "失败"
+            print(f"  [{mark}] {r.kind:8s} {r.detail}")
+            if r.ok and r.path:
+                print(f"           -> {r.path}")
+        print()
+        if failed:
+            print(f"采集 {len(results)} 项，失败 {len(failed)} 项")
+        else:
+            print(f"采集 {len(results)} 项，全部成功")
+            print()
+            print("接着跑诊断：")
+            flags = " ".join(
+                f'--drc "{r.path}"' if r.kind.endswith("drc")
+                else f'--netlist "{r.path}"'
+                for r in results if r.ok and r.path
+            )
+            print(f'  bs diagnose --project "{project}" {flags}')
+
+    return EXIT_OK if not failed else EXIT_INCOMPLETE
+
+
 def cmd_corpus(args: argparse.Namespace) -> int:
     """题库：体检与批量采集。"""
     from .corpus import CorpusError, check_corpus, collect_board, load_corpus
@@ -348,8 +398,7 @@ def cmd_corpus(args: argparse.Namespace) -> int:
     try:
         corpus = load_corpus(args.manifest)
     except CorpusError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_ENV
+        return fail(str(exc))
 
     if args.corpus_action == "check":
         check = check_corpus(corpus)
@@ -361,8 +410,7 @@ def cmd_corpus(args: argparse.Namespace) -> int:
     if args.only:
         targets = [e for e in corpus.entries if e.id == args.only]
         if not targets:
-            print(f"错误：题库里没有 id 为 {args.only} 的板", file=sys.stderr)
-            return EXIT_USAGE
+            return fail(f"题库里没有 id 为 {args.only} 的板", EXIT_USAGE)
 
     results = [collect_board(corpus, entry) for entry in targets]
     failed = [r for r in results if not r.ok]
@@ -392,6 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         "verify": cmd_verify,
         "tamper": cmd_tamper,
         "frames": cmd_frames,
+        "collect": cmd_collect,
         "corpus": cmd_corpus,
     }
     handler = handlers.get(args.command)
