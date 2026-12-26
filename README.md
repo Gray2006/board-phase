@@ -1,6 +1,10 @@
 # 板相 · BoardPhase
 
-**把一块板同时交给五个互不相见的视角，回答「这块板整体缺什么」，而不是「哪条规则没过」。**
+**用五个视角审阅嘉立创 EDA 工程，找出值得优先复核的器件、网络和物理条件。**
+
+`v0.8.0`　[快速体验](#用示例工程验证安装) · [离线报告](#离线报告) · [开发与验证](#开发) · [更新记录](CHANGELOG.md)
+
+默认使用本地规则。一次诊断可同时生成交互式 HTML 和可离线重放的 JSON 证据包。
 
 `#嘉立创EDA AI生态热身赛` `#工具生态`
 
@@ -47,14 +51,14 @@ cd board-phase
 pip install -e .
 ```
 
-只需要 Python 3.10+。**不需要启动嘉立创EDA**就能做诊断与核验 —— 直读磁盘工程。
+只需要 Python 3.11+。**不需要启动嘉立创EDA**就能做诊断与核验 —— 直读磁盘工程。
 
 ## 用示例工程验证安装
 
 在仓库根目录运行以下命令，无需启动编辑器或配置模型密钥。
 
 ```bash
-bs diagnose --project tests/fixtures/eprj3-example
+bs diagnose --project tests/fixtures/eprj3-example --html evidence/demo.html
 bs verify evidence/eprj3-example.bs.json
 ```
 
@@ -65,6 +69,21 @@ bs verify evidence/eprj3-example.bs.json
 | 检查是否完整 | `bs drc 文件名 --json` 的 `complete`，退出码 5 表示不完整 |
 | 检查发现了哪些违规 | `bs drc 文件名` 的明细，退出码 0 也可能有违规 |
 | 诊断结果能否复现 | `bs verify` 的核验结论 |
+
+## 离线报告
+
+用浏览器打开 `evidence/demo.html`，无需启动服务或加载外部资源。报告和 JSON 都可能含有工程信息，分享前请检查内容。
+
+1. 先看顶部的 DRC 提示，区分未提供、数据不完整和数据完整。数据完整时也可能有违规。
+2. 在「优先复核」查看物理前提、共缺口和冲突项。展开少数视角的缺口，查看尚待确认的建议。
+3. 展开「五视角读数」查看每次读数的前景、背景和缺口。条形长度表示对象数量，不能用来比较风险高低。
+4. 在「证据索引」查找材料摘要，用 `bs verify` 重放同一次诊断的 JSON。HTML 本身不参与核验。
+
+```bash
+bs diagnose --project path/to/MyBoard --drc pcb.json --drc sch.json --html evidence/review.html --out evidence/review.bs.json
+```
+
+`--html` 可与 `--json` 一起使用，标准输出仍为 JSON。DRC 不完整时保留报告和证据，退出码为 5。
 
 ## 跑起来
 
@@ -451,7 +470,7 @@ $ bs corpus diagnose
 - **封装名与器件名**在工程文件里是库文档 uuid，可读名在库文档里，而库文档不在工程目录内。
   材料里不会把 uuid 当名字显示。
 - **一个焊盘挂两个网络**这类真实冲突会保留两条记录，不悄悄去重。
-- 引擎判词（L2 层）需要调用方自己取；本工具不连编辑器，也不复现 DRC 引擎的结论。
+- 可用 `bs collect` 连接编辑器采集判词。离线诊断只读取已导出的判词，不复现引擎检查。
 - **题库还没到 30 块**。当前 3 块（官方格式样例、官方 CLI 四层板、自有 555 呼吸灯），
   差 27 块。`bs corpus check` 会如实报差距，退出码 5。凑够之前不声称
   「在一批真实工程上验证过」。
@@ -485,10 +504,14 @@ $ bs corpus diagnose
 
 ```bash
 pip install -e ".[dev]"
-python -m pytest -q
+python scripts/verify_release.py
 ```
 
-288 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
+验证脚本会运行全部测试，再用示例工程生成 HTML、核验 JSON，并批量诊断题库。题库规模和标注进度由 `bs corpus check` 单独检查。
+
+GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同脚本。
+
+297 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
 
 ## 许可
