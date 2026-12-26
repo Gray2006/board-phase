@@ -15,7 +15,7 @@
     2  核验发现篡改
     3  环境或工程不可用（ENV_NOT_READY / BAD_PROJECT）
     4  参数错误
-    5  DRC 结果不完整（有规则检查失败，不能当通过）
+    5  检查、模型读数或评测数据不完整
 
 退出码是给 CI 用的，任何情况下不允许「失败了还退 0」。
 「这次没查完」与「板子有问题」必须是两个不同的退出码——混成一个，CI 会把
@@ -48,6 +48,15 @@ def build_parser() -> argparse.ArgumentParser:
         description="板相 · BoardPhase — 多视角板级诊断，回答这块板整体缺什么",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    demo = sub.add_parser("demo", help="离线跑通示例，生成 HTML 并核验")
+    demo.add_argument("--out", default="evidence/demo")
+    models = sub.add_parser("models", help="列出供应商和配置状态，不联网")
+    models.add_argument("--json", action="store_true")
+    compare = sub.add_parser("compare", help="同一工程用规则和多个模型各读一轮")
+    compare.add_argument("--project", required=True)
+    compare.add_argument("--model", action="append", required=True, help="供应商[:模型]，可重复")
+    compare.add_argument("--out", default="evidence/compare")
 
     read = sub.add_parser("read", help="读工程并打印四层材料")
     read.add_argument("--project", required=True, help=".eprj3 工程目录")
@@ -134,6 +143,13 @@ def build_parser() -> argparse.ArgumentParser:
         "stackup.json 就把它们一并收进题库（可选，不给就只采材料）",
     )
     cor_collect.add_argument("--json", action="store_true", help="以 JSON 输出")
+
+    evaluate = cor_sub.add_parser("evaluate", help="关键项或结构基准评测")
+    evaluate.add_argument("--manifest", default="corpus/corpus.json")
+    evaluate.add_argument("--task", choices=["human", "single-device", "review-list"], default="human")
+    evaluate.add_argument("--llm")
+    evaluate.add_argument("--llm-model")
+    evaluate.add_argument("--json", action="store_true")
 
     cor_diag = cor_sub.add_parser("diagnose", help="对题库逐块跑五视角（不开编辑器）")
     cor_diag.add_argument("--manifest", default="corpus/corpus.json", help="题库清单路径")
@@ -271,11 +287,18 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     llm_complete = None
     llm_model = ""
     llm_replay = None
+    if args.llm_replay and args.llm:
+        return fail("实时模型和回放只能选择一种", EXIT_USAGE)
+    if args.llm_model and not args.llm:
+        return fail("--llm-model 需要同时指定 --llm", EXIT_USAGE)
     if args.llm_replay:
         from .llm import LlmError, load_calls
 
         try:
             llm_replay = load_calls(args.llm_replay)
+            if not llm_replay:
+                raise LlmError("回放没有调用记录")
+            llm_model = llm_replay[0].model
         except LlmError as exc:
             return fail(str(exc))
     elif args.llm:
@@ -302,6 +325,8 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         out_path = Path(args.out)
     else:
         out_path = Path("evidence") / f"{project.name}.bs.json"
+    if args.llm_replay and Path(args.llm_replay).resolve() == out_path.resolve():
+        return fail("不能覆盖回放文件，请通过 --out 指定新证据路径", EXIT_USAGE)
     html_path = Path(args.html) if args.html else None
     if html_path and (html_path.suffix.lower() not in (".html", ".htm")
                       or html_path.resolve() == out_path.resolve()):
@@ -326,6 +351,12 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
             print(f"报告：{html_path}")
 
     # 引擎 DRC 不完整时不能退 0：那会把「没查完」当成「诊断成功」。
+    if diagnosis.worker == "llm" and (
+        diagnosis.llm_failed or diagnosis.failures or not diagnosis.reads
+        or (llm_replay and len(llm_replay) != diagnosis.llm_calls)
+    ):
+        print("模型读数不完整，请检查证据包和回放轮数", file=sys.stderr)
+        return EXIT_INCOMPLETE
     return EXIT_INCOMPLETE if not diagnosis.drc_complete else EXIT_OK
 
 
@@ -503,6 +534,24 @@ def cmd_corpus(args: argparse.Namespace) -> int:
         print(check.render())
         return EXIT_OK if check.ready else EXIT_INCOMPLETE
 
+    if args.corpus_action == "evaluate":
+        from .evaluation import evaluate
+        from .llm import LlmError
+
+        try:
+            data = evaluate(corpus, args.task, args.llm, args.llm_model)
+        except (OSError, ValueError, CorpusError, LlmError) as exc:
+            return fail(str(exc))
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(f"{args.task} · 有效 {data['evaluated']} 块，跳过 {len(data['skipped'])} 块")
+            if data["evaluated"]:
+                print(data["micro"])
+            else:
+                print("没有可评测的标签，请先填写 labeled_by 与 key_items")
+        return EXIT_OK if data["evaluated"] else EXIT_INCOMPLETE
+
     if args.corpus_action == "diagnose":
         from .corpus import diagnose_corpus
 
@@ -520,7 +569,7 @@ def cmd_corpus(args: argparse.Namespace) -> int:
         return EXIT_OK if not diagnosis.failed else EXIT_INCOMPLETE
 
     # collect
-    targets = corpus.entries
+    targets = [e for e in corpus.entries if e.project]
     if args.only:
         targets = [e for e in corpus.entries if e.id == args.only]
         if not targets:
@@ -579,6 +628,11 @@ def cmd_corpus(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command in ("demo", "models", "compare"):
+        from .quickstart import cmd_compare, cmd_models
+
+        return cmd_models(args) if args.command == "models" else cmd_compare(args)
 
     handlers = {
         "read": cmd_read,

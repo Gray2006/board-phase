@@ -18,7 +18,15 @@ def _list(items: Iterable[object]) -> str:
 
 
 def render_html(evidence: Evidence) -> str:
+    from .evaluation import single_device_nets
+    from .workers import parse
+
     d = evidence.diagnosis
+    single = single_device_nets(evidence.material)
+    origin = d.worker
+    if d.worker == "llm":
+        origin += " · " + str(evidence.config.get("llm_model") or "回放")
+
     drc = d.drc
     status = "未提供 DRC" if drc is None else (
         "DRC 数据完整" if d.drc_complete else "DRC 不完整 · 仅供参考"
@@ -34,6 +42,20 @@ def render_html(evidence: Evidence) -> str:
         status += f" · 违规记录 {drc['totalCount']} 条"
     if d.llm_failed or d.failures:
         warnings.insert(0, "部分读数失败，结论可能缺少视角")
+    if d.worker == "llm":
+        parsed = parse(evidence.material)
+        known = set(parsed.devices) | set(parsed.nets)
+        known.update(f"{ref}.{pad}" for ref, pad, _ in parsed.edges)
+        known.update(rule for _, rule, _, _ in parsed.findings)
+        unknown = {item for r in evidence.readings for k in ("figure", "ground")
+                   for item in r[k] if item not in known}
+        if unknown:
+            warnings.append("以下模型引用未匹配材料标识，请复核：" + "、".join(sorted(unknown)))
+        overlap = [(r["frame"], sorted(set(r["figure"]) & set(r["ground"])))
+                   for r in evidence.readings]
+        for frame, items in overlap:
+            if items:
+                warnings.append(f"同一视角前景与背景重叠（{frame}）：{'、'.join(items)}，请复核")
     attention = _list(warnings) if warnings else ""
     conflicts = []
     for item in d.contested:
@@ -63,12 +85,15 @@ def render_html(evidence: Evidence) -> str:
 <title>{_text(d.project)} · 板相</title><style>{_CSS}</style>
 <body><main><header><b>板相　/　BOARDPHASE　{_text(evidence.tool_version)}</b>
 <h1>{_text(d.project)}</h1>
-<p>{_text(d.worker)} · {d.rounds_used} 轮 · {len(readings)} 条读数</p>
+<p>{_text(origin)} · {d.rounds_used} 轮 · {len(readings)} 条读数</p>
 <div class="stats">{cards}</div></header>
 <section class="notice"><b>{_text(status)}</b>{attention}
 <p>数据完整性只说明检查资料是否齐全。请结合违规明细复核电路。</p></section>
 <nav><a href="#review">优先复核</a><a href="#frames">五视角</a><a href="#trace">证据索引</a></nav>
 <section id="review"><h2>01　优先复核</h2>
+<details><summary>单器件网络复核清单 · {len(single)} 条</summary>
+<p>按当前连接数据去重，包含电源网络。测试点和未布局器件也可能产生此现象，需对照原理图确认。</p>
+{_list(single)}</details>
 <h3>物理前提</h3>{_list(d.hard_gaps)}
 <h3>共缺口</h3>{_list(d.open_gaps)}
 <h3>冲突项 · 视角立场</h3>{_list(conflicts)}

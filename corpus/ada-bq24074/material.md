@@ -1,0 +1,138 @@
+# 板相材料 · Adafruit-BQ24074-PCB
+
+## L1 结构层 · 器件
+- 0.5A
+- 1.5A
+- 1A
+- BATT
+- C1
+- C2
+- C3
+- C4
+- C5
+- C6
+- C9
+- D1
+- D2
+- D3
+- D4
+- JP1
+- JP2
+- JP3
+- JP4
+- R1
+- R10
+- R11
+- R2
+- R3
+- R4
+- R5
+- R6
+- R7
+- R8
+- R9
+- SJ1
+- SJ2
+- SYSOUT
+- THERM
+- X2
+- X3
+- X4
+
+## L1 结构层 · 连接
+- 0.5A.1 -> GND
+- 0.5A.2 -> N$6
+- 1.5A.3 -> GND
+- 1.5A.4 -> N$5
+- 1A.5 -> GND
+- 1A.6 -> N$7
+- BATT.7 -> GND
+- BATT.8 -> VLIPO
+- C1.9 -> GND
+- C1.10 -> VBUS
+- C2.11 -> GND
+- C2.12 -> OUT
+- C3.13 -> GND
+- C3.14 -> OUT
+- C4.15 -> GND
+- C4.16 -> OUT
+- C5.17 -> GND
+- C5.18 -> VLIPO
+- C6.19 -> GND
+- C6.20 -> VLIPO
+- C9.21 -> GND
+- C9.22 -> VBUS
+- D1.23 -> N$1
+- D1.24 -> OUT
+- D2.25 -> VBUS
+- D2.26 -> VUSB
+- D3.27 -> N$3
+- D3.28 -> OUT
+- D4.29 -> N$2
+- D4.30 -> VBUS
+- JP1.31 -> D+
+- JP1.32 -> D-
+- JP2.33 -> GND
+- JP3.34 -> !CE
+- JP3.35 -> !CHG
+- JP3.36 -> !PGOOD
+- JP3.37 -> GND
+- JP3.38 -> ISET
+- JP3.39 -> OUT
+- JP3.40 -> THERM
+- JP3.41 -> VBUS
+- JP3.42 -> VLIPO
+- JP4.43 -> VBUS
+- R1.44 -> GND
+- R1.45 -> ILIM
+- R10.46 -> GND
+- R10.47 -> N$9
+- R11.48 -> !PGOOD
+- R11.49 -> N$1
+- R2.50 -> GND
+- R2.51 -> ITERM
+- R3.52 -> ISET
+- R3.53 -> N$5
+- R4.54 -> CC2
+- R4.55 -> GND
+- R5.56 -> ISET
+- R5.57 -> N$6
+- R6.58 -> CC1
+- R6.59 -> GND
+- R7.60 -> !CHG
+- R7.61 -> N$3
+- R8.62 -> !CE
+- R8.63 -> GND
+- R9.64 -> ISET
+- R9.65 -> N$7
+- SJ1.66 -> EN2
+- SJ1.67 -> GND
+- SJ1.68 -> OUT
+- SJ2.69 -> EN1
+- SJ2.70 -> GND
+- SJ2.71 -> OUT
+- SYSOUT.72 -> GND
+- SYSOUT.73 -> OUT
+- THERM.74 -> N$9
+- THERM.75 -> THERM
+- X2.76 -> CC1
+- X2.77 -> CC2
+- X2.78 -> D+
+- X2.79 -> D-
+- X2.80 -> GND
+- X2.81 -> VUSB
+- X3.82 -> GND
+- X3.83 -> N$2
+- X4.84 -> !CE
+- X4.85 -> !CHG
+- X4.86 -> !PGOOD
+- X4.87 -> EN1
+- X4.88 -> EN2
+- X4.89 -> GND
+- X4.90 -> ILIM
+- X4.91 -> ISET
+- X4.92 -> ITERM
+- X4.93 -> OUT
+- X4.94 -> THERM
+- X4.95 -> VBUS
+- X4.96 -> VLIPO

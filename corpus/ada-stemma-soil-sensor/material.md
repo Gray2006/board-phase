@@ -1,0 +1,81 @@
+# 板相材料 · Adafruit-STEMMA-Soil-Sensor-PCB
+
+## L1 结构层 · 器件
+- C3
+- C5
+- D1
+- IC1
+- Q3
+- R1
+- R2
+- R6
+- SJ8
+- SJ9
+- TP1
+- TP2
+- TP3
+- TP4
+- U2
+- X1
+
+## L1 结构层 · 连接
+- C3.1 -> 3.3V
+- C3.2 -> GND
+- C5.3 -> GND
+- C5.4 -> VIN
+- D1.5 -> ACT
+- D1.6 -> N$2
+- IC1.7 -> !RESET
+- IC1.8 -> 3.3V
+- IC1.9 -> ACT
+- IC1.10 -> ADDR0
+- IC1.11 -> ADDR1
+- IC1.12 -> D+
+- IC1.13 -> D-
+- IC1.14 -> GND
+- IC1.15 -> PA02
+- IC1.16 -> PA03
+- IC1.17 -> PA05
+- IC1.18 -> PA06
+- IC1.19 -> PA07
+- IC1.20 -> PA08
+- IC1.21 -> PA09
+- IC1.22 -> PA10
+- IC1.23 -> PA11
+- IC1.24 -> PA14
+- IC1.25 -> PA15
+- IC1.26 -> SCL_3V
+- IC1.27 -> SDA_3V
+- IC1.28 -> SENSOR
+- IC1.29 -> SWCLK
+- IC1.30 -> SWDIO
+- Q3.31 -> 3.3V
+- Q3.32 -> SCL
+- Q3.33 -> SCL_3V
+- Q3.34 -> SDA
+- Q3.35 -> SDA_3V
+- R1.36 -> 3.3V
+- R1.37 -> SWCLK
+- R2.38 -> GND
+- R2.39 -> N$2
+- R6.40 -> 3.3V
+- R6.41 -> SCL
+- R6.42 -> SCL_3V
+- R6.43 -> SDA
+- R6.44 -> SDA_3V
+- R6.45 -> VIN
+- SJ8.46 -> ADDR1
+- SJ8.47 -> GND
+- SJ9.48 -> ADDR0
+- SJ9.49 -> GND
+- TP1.50 -> SWCLK
+- TP2.51 -> SWDIO
+- TP3.52 -> SENSOR
+- TP4.53 -> !RESET
+- U2.54 -> 3.3V
+- U2.55 -> GND
+- U2.56 -> VIN
+- X1.57 -> GND
+- X1.58 -> SCL
+- X1.59 -> SDA
+- X1.60 -> VIN

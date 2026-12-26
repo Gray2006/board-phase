@@ -1,0 +1,76 @@
+# 板相材料 · Adafruit-Trinket-PCB
+
+## L1 结构层 · 器件
+- B1
+- BAT
+- C1
+- C8
+- CN1
+- CN3
+- CN4
+- D2
+- D3
+- IC2
+- IC3
+- JP1
+- JP2
+- PWR
+- Q1
+- R1
+- R2
+- R3
+- R4
+- R5
+
+## L1 结构层 · 连接
+- B1.1 -> GND
+- B1.2 -> N$1
+- BAT.3 -> GND
+- BAT.4 -> VBAT
+- C1.5 -> GND
+- C1.6 -> N$7
+- C8.7 -> +3V3
+- C8.8 -> GND
+- CN1.9 -> D+
+- CN1.10 -> D-
+- CN1.11 -> GND
+- CN1.12 -> VBUS
+- CN3.13 -> B3
+- CN3.14 -> B4
+- CN3.15 -> GND
+- CN3.16 -> RESET
+- CN4.17 -> +3V3
+- CN4.18 -> B0
+- CN4.19 -> B1
+- CN4.20 -> B2
+- D2.21 -> N$7
+- D2.22 -> VBUS
+- D3.23 -> N$7
+- D3.24 -> VBAT
+- IC2.25 -> +3V3
+- IC2.26 -> GND
+- IC2.27 -> N$7
+- IC3.28 -> +3V3
+- IC3.29 -> B0
+- IC3.30 -> B1
+- IC3.31 -> B2
+- IC3.32 -> B3
+- IC3.33 -> B4
+- IC3.34 -> GND
+- IC3.35 -> RESET
+- JP1.36 -> VBUS
+- JP2.37 -> VBAT
+- PWR.38 -> GND
+- PWR.39 -> N$6
+- Q1.40 -> GND
+- Q1.41 -> RESET
+- R1.42 -> B3
+- R1.43 -> D-
+- R2.44 -> B4
+- R2.45 -> D+
+- R3.46 -> +3V3
+- R3.47 -> D-
+- R4.48 -> +3V3
+- R4.49 -> N$6
+- R5.50 -> B1
+- R5.51 -> N$1

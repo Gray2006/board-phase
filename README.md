@@ -1,14 +1,38 @@
 # 板相 · BoardPhase
 
-**用五个视角审阅嘉立创 EDA 工程，找出值得优先复核的器件、网络和物理条件。**
+用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程。
 
-`v0.8.0`　[快速体验](#用示例工程验证安装) · [离线报告](#离线报告) · [开发与验证](#开发) · [更新记录](CHANGELOG.md)
+**v0.9.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
-默认使用本地规则。一次诊断可同时生成交互式 HTML 和可离线重放的 JSON 证据包。
+## 第一次使用
 
-`#嘉立创EDA AI生态热身赛` `#工具生态`
+安装 Git 和 Python 3.11 或更新版本，在终端依次执行。默认使用本机规则，无需密钥、模型或 EDA 编辑器。
 
----
+```bash
+git clone https://github.com/Gray2006/board-phase.git
+cd board-phase
+python -m pip install -e .
+bs demo
+```
+
+用浏览器打开终端打印的 `evidence/demo/0.html`。看到「核验通过」说明示例已完成诊断、生成报告，并成功重放 JSON。若找不到 `bs` 命令，试试 `python -m boardphase.cli demo`。Windows 若只有 `py` 命令，可用 `py -3.12` 代替 `python`。
+
+**接下来检查自己的板。** 将下方引号里的路径换成你的工程目录或清单文件。
+
+```bash
+bs diagnose --project "你的工程目录" --html evidence/review.html --out evidence/review.bs.json
+bs verify evidence/review.bs.json
+```
+
+先看报告顶部的检查状态，再展开「单器件网络复核清单」和「冲突项」。未传入 DRC 时，只能看到工程文件中可读的结构信息。请保留配套 JSON，分享前检查工程名称、位号、网络和提示词是否可公开。
+
+| 想做什么 | 命令 |
+|---|---|
+| 检查模型配置，不发请求 | `bs models` |
+| 批量诊断自带题库 | `bs corpus diagnose` |
+| 查看复核清单的结构评测 | `bs corpus evaluate --task review-list` |
+| 阅读命令选项 | `bs diagnose --help` |
+
 
 ## 它解决什么问题
 
@@ -43,36 +67,9 @@
 
 冲突对是这套方法最独特的地方：它不产生新告警，它产生的是**工程师应该亲眼看一眼的地方**。
 
-## 安装
-
-```bash
-git clone https://github.com/Gray2006/board-phase.git
-cd board-phase
-pip install -e .
-```
-
-只需要 Python 3.11+。**不需要启动嘉立创EDA**就能做诊断与核验 —— 直读磁盘工程。
-
-## 用示例工程验证安装
-
-在仓库根目录运行以下命令，无需启动编辑器或配置模型密钥。
-
-```bash
-bs diagnose --project tests/fixtures/eprj3-example --html evidence/demo.html
-bs verify evidence/eprj3-example.bs.json
-```
-
-看到 `VERIFIED` 表示材料、五路读数和合并结论均可重放。它只验证证据一致性，不能证明电路板通过了 DRC。
-
-| 想确认的问题 | 查看位置 |
-|---|---|
-| 检查是否完整 | `bs drc 文件名 --json` 的 `complete`，退出码 5 表示不完整 |
-| 检查发现了哪些违规 | `bs drc 文件名` 的明细，退出码 0 也可能有违规 |
-| 诊断结果能否复现 | `bs verify` 的核验结论 |
-
 ## 离线报告
 
-用浏览器打开 `evidence/demo.html`，无需启动服务或加载外部资源。报告和 JSON 都可能含有工程信息，分享前请检查内容。
+用浏览器打开 `evidence/demo/0.html`，无需启动服务或加载外部资源。报告和 JSON 都可能含有工程信息，分享前请检查内容。
 
 1. 先看顶部的 DRC 提示，区分未提供、数据不完整和数据完整。数据完整时也可能有违规。
 2. 在「优先复核」查看物理前提、共缺口和冲突项。展开少数视角的缺口，查看尚待确认的建议。
@@ -107,7 +104,7 @@ bs diagnose --project path/to/MyBoard \
 
 # 用模型格子读材料（每次调用落盘，可用 --llm-replay 离线回放）
 bs diagnose --project path/to/MyBoard --llm command-code
-bs diagnose --project path/to/MyBoard --llm-replay evidence/MyBoard.llm.json
+bs diagnose --project path/to/MyBoard --llm-replay evidence/MyBoard.bs.json --out evidence/replay.bs.json
 
 # 补上 L4 物理层（几层板、多厚、什么板材）
 bs diagnose --project path/to/MyBoard --stackup stackup.json
@@ -254,88 +251,66 @@ bs diagnose --project tests/fixtures/eprj3-example
 
 规则格子有个固有局限：它是纯函数，reframe 给它换视角，它照样按同一套字面判据算。
 所以没判词时第 1 轮就 `gaps_closed` 终止——它没有「换个角度重看」这个动作。
-模型格子会看到「上一轮打架的是这些项」，于是真的调整优先级，通常跑满 3 轮收敛。
+## 模型诊断与对比
 
-**模型输出不确定，重跑必然不同。** 所以模型格子每次调用都落盘（提示词、回答、两者哈希），
-核验时用落盘回答回放而不是重新问模型。声称「重跑模型得到同样结论」是骗人的。
+`bs models` 会根据安装的 AGH 版本列出供应商、默认模型和环境变量。配置状态只反映本机设置，不能证明服务在线、账户有余额或模型可用。默认诊断不调用模型。
 
-## 题库：为什么非要 30 块板
+### v0.9.0 实测记录
 
-单块板上跑出漂亮结论，可能只是这块板的巧合。「五视角合并比平铺告警更有用」
-这种主张，必须在一批来源不同的真实工程上都成立才算数。
+Qwen2.5-0.5B-Instruct 和 SmolLM2-360M-Instruct 两种 GGUF 模型已在示例工程各完成五视角真实 CPU 推理，10 次模型调用均成功，三个证据包（含规则基线）均通过离线核验。详见 [验证记录和可重放证据](docs/v0.9.0/VALIDATION.md)。模型可能在同一视角内给出相反立场，报告会提示复核。云端接口仅做契约测试，尚未实测云服务；人工标注仍为 0/30，因此没有 AI 诊断准确率成绩。
 
-`bs corpus` 管三件事，分开做：
+### 本地 GGUF
 
-1. **搬运** —— 材料落到 `corpus/<id>/`，不开编辑器，可批量离线重复
-2. **体检** —— 够不够 30 块、每块有没有许可、有没有被标过
-3. **标注** —— 这块板真正该看的关键项。**工具只给候选，`labeled_by` 必须有人填**
+先准备可信来源的指令模型 GGUF 文件。可选依赖可能需要 C++ 编译工具链。以下示例在仓库目录使用本地权重，路径请替换为实际文件。
 
-体检有硬门槛：
-
-```
-$ bs corpus check
-题库：3 / 30 块（还差 27 块）
-采集可用：3 块
-未标注 3 块：official-format-example, ...
-
-还不能对外这么说
+```bash
+python -m pip install -e ".[local]"
+bs diagnose --project tests/fixtures/eprj3-example --llm gguf --llm-model "models/qwen.gguf" --rounds 1 --out evidence/local.bs.json --html evidence/local.html
+bs verify evidence/local.bs.json
 ```
 
-`ready` 要三条同时满足：够 30 块、每块有许可、每块被标过。
-**「查得到工程」不等于「能拿来用」。** 差 27 块就是差 27 块，不粉饰
+也可用 `BOARDPHASE_GGUF` 指定文件。默认使用 2 个 CPU 线程，机器繁忙时可将环境变量 `BOARDPHASE_THREADS` 设为 1。进度输出到标准错误，不会干扰 JSON。本地后端通过结构化生成约束引用范围，使用 4096 token 上下文。过长输入会失败，请先尝试小工程。模型仍可能混淆前景和背景，或在摘要中作出错误解释。
 
-采集时网络数用去重后的网络名，不用 `len(material.nets)`——后者是连接点列表，
-295 器件板的 693 个焊盘连接会被报成 693 个网络，虚高十倍
+### 多模型比较
 
-### 题库自持，不依赖原始工程
+已有 Ollama 本地服务时可直接用 `--llm ollama`。使用云端模型前请按 `bs models` 的提示在本机配置环境变量。**选择云模型会把工程材料发给对应服务，可能产生费用。** 请确认你有权发送这些材料。
 
-题库存的是**材料快照**，不是工程本身。原始工程是来源证明，记在 `project` 与
-`source` 里备查，但它是不是还在本机磁盘上，与题库能不能用无关
-
-这条是踩坑换来的：上一版把「工程路径存在」当成必要条件，路径指向 `.tmp/`，
-我清了一次临时目录，题库就整体废了——三块板的材料快照一直好好的，却被全
-标成「工程找不到」
-
-现在每块板的 `meta.json` 带 `project_sha256`：把工程全部文件的路径与内容揉成
-一个哈希。快照因此能自证来历，原始工程哪天消失或被人改动，指纹还在
-
-### 题库诊断：看工具的表现，不看单块板的结论
-
-```
-$ bs corpus diagnose
-题库诊断：3 块
-  跑通 3 块，失败 0 块
-  读出冲突对 1 块
-  零冲突 2 块
-  带引擎判词 1 块
-  其中 2 块没有判词：零冲突是必然的，不是结论
+```bash
+bs compare --project tests/fixtures/eprj3-example --model ollama:qwen2.5:7b --model gguf:models/qwen.gguf --out evidence/compare
 ```
 
-最后一行是这个命令最要紧的地方。零冲突有两种，必须分开说：
-干净板子零冲突是对的；**没有判词的板子零冲突是必然结果**，不是结论。
-混在一起说等于自欺
+每个 `--model` 指定一组「供应商:模型」，也可以只填供应商，如 `--model deepseek`。规则基线编号 0，各模型按顺序编号。每组运行一轮、五个视角。失败可能触发重试。打开输出目录中的 `index.html` 比较各组读数。各组独立写入 HTML 与证据包，`summary.json` 列出相对基线的共同项、新增项、缺失项和回放结果。差异不能证明哪个模型更准确。某组失败会保留其他组的输出并返回 5。请为不同实验指定不同的输出目录。
 
-它不需要工程——`run_hive_chain` 只吃材料文本，材料已经在 `corpus/<id>/` 里
+证据包含提示词和模型回答。使用相同工程、输入和轮数即可离线回放，不需要再次加载权重或调用云服务。
 
-## 模型格子：现状与两个坑
+```bash
+bs diagnose --project tests/fixtures/eprj3-example --llm-replay evidence/local.bs.json --rounds 1 --out evidence/replay.bs.json
+```
 
-模型格子（`--llm`）**至今没有一次成功的真实读数**。原因不是代码，是当前凭据
-里的 key 余额不足（服务端返回 `insufficient credits`）。
+## 诊断评估
 
-真实调用跑通过程中撞到两个 bug，都只在真调用时暴露：
+题库共 30 块。3 块带有引擎判词，另 27 块是从不同 Adafruit EAGLE 设计提取的器件与网络邻接快照，均已固定来源版本。它们用于结构回归，不含引脚编号、几何信息或 EDA 判词。详见 [样本来源与许可](corpus/SOURCES.md)。
 
-1. **`client.complete(...)` 不存在**。AGH 的客户端是 `__call__` / `chat(messages)`。
-   测试用假 `Completion`，假对象接受任何方法名，所以这个 AttributeError 一直
-   没露头
-2. **默认 `Python-urllib` UA 会被 Cloudflare 403**（`error code: 1010`）。
-   同一个 key、同一个地址，UA 换成 `curl/8.0` 就 200。这个失败最坑的是长相——
-   403 看起来像「key 无效」，会让人去查错的地方
+| 评测对象 | 样本 | 命中 / 参考项 | 精确率 | 召回率 | F1 |
+|---|---:|---:|---:|---:|---:|
+| 闭合视角展示的单器件网络 | 27 | 13 / 21 | 100% | 61.90% | 76.47% |
+| HTML 完整复核清单 | 27 | 21 / 21 | 100% | 100% | 100% |
+| 工程师标注的关键项 | 0 | 暂无 | — | — | — |
 
-现在 transport 一律带 `boardphase/<版本>` 的 UA。修完之后错误变成
-`400 insufficient credits`，至少指向了真问题。
+参考项由原始 XML 中只连接一个独立器件的网络提取。闭合视角排除了 VIN 并最多展示六项，另有七项被截掉。复核清单单独展示所有匹配项，保留证据的原有五视角语义。以上结果仅衡量结构提取与参考数据是否一致。单器件网络可以是正常设计，**该分数不能表示 AI 诊断准确率或电气缺陷检出率**。
 
-**结论**：`--llm` 这条链路端到端跑通过（请求发得出去、错误解析得对），
-但没有产出过真实读数。规则格子那条（默认路径）是完整验证过的。
+```bash
+bs corpus diagnose
+bs corpus evaluate --task single-device --json
+bs corpus evaluate --task review-list --json
+bs corpus check
+bs corpus evaluate --task human
+```
+
+人工评测请在题库副本的 `corpus.json` 中独立填写 `labeled_by` 与非空 `key_items`，保留同目录下各板的材料文件。标注者应先看原理图和设计目标，避免直接照抄算法候选项。使用 `--manifest 路径/corpus.json` 切换题库。默认评估规则，也可给 `human` 加 `--llm gguf --llm-model 文件路径` 评估本地模型。
+
+评分以一轮中的一致图形和冲突项的并集为预测，逐板按名称精确匹配并去重，再汇总 TP、FP、FN 计算微平均。分母为零返回 null。未标注样本跳过，完全无标注时返回 5。用 `--json` 查看每块板的命中、多报、漏报及跳过清单。当前 `check` 和人工评测返回 5 属预期。
+
 
 ## 题库的许可边界
 
@@ -355,7 +330,7 @@ $ bs corpus diagnose
 
 想留网表原文得显式 `keep_raw=True`。`bs corpus check` 会报出库里残留的原文。
 
-题库 1053KB → 150KB，诊断能力一点没少——材料快照里本来就有完整连接关系。
+新增结构样本通过 `scripts/check_sources.py` 对照原始 XML。原始设计文件不随仓库分发。
 
 ## 可核验
 
@@ -471,12 +446,9 @@ $ bs corpus diagnose
   材料里不会把 uuid 当名字显示。
 - **一个焊盘挂两个网络**这类真实冲突会保留两条记录，不悄悄去重。
 - 可用 `bs collect` 连接编辑器采集判词。离线诊断只读取已导出的判词，不复现引擎检查。
-- **题库还没到 30 块**。当前 3 块（官方格式样例、官方 CLI 四层板、自有 555 呼吸灯），
-  差 27 块。`bs corpus check` 会如实报差距，退出码 5。凑够之前不声称
-  「在一批真实工程上验证过」。
 - **题库的关键项待人工复核**。工具给了候选（一致图形 / 冲突对 / 诊断线索），
   `labeled_by` 为空表示还没人确认过。
-- **模型格子需要密钥**。板相不管理密钥，只从环境变量读（如 `COMMAND_CODE_API_KEY`）。
+- **云端模型需要密钥**。板相不管理密钥，只从环境变量读（如 `COMMAND_CODE_API_KEY`）。
   没配密钥时用规则格子或 `--llm-replay` 回放落盘记录，都不需要联网。
 - **单页 DRC 会漏**。`sch_Drc.check` 只查当前激活页，所以采集脚本逐页跑；
   引擎每页返回**整张原理图**的违规，本工具按 `primitiveId + sheet` 去重，
@@ -490,8 +462,6 @@ $ bs corpus diagnose
 - **L4 不参与「谁当图形」的投票**。它进的是缺口与摘要，因为叠层描述的是
   前提，不是一个可当前景的项。想让板型影响结论，看 `hard_gaps` 与各视角
   的 `summary`。
-- **题库三块板都有判词了**（15 / 3 / 53），但三块都没被标注过关键项。
-  `labeled_by` 仍空着，所以 `check` 的 `ready` 仍是 false。
 - **未达门槛的缺口不是结论**。它只是「计票规则丢掉了什么」的透视窗。
   一块板报出 12 条落选缺口，不代表这 12 条都该改。
 - **空壳检测靠窗口标题**。标题里没有工程名才判空壳，这是启发式。若编辑器
@@ -511,9 +481,9 @@ python scripts/verify_release.py
 
 GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同脚本。
 
-297 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
+320 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
 
 ## 许可
 
-MIT
+项目代码采用 MIT。第三方材料保留各自许可，新增结构数据见 [来源与许可](corpus/SOURCES.md)。

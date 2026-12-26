@@ -1,0 +1,174 @@
+# 板相材料 · Adafruit-METRO-328-PCB
+
+## L1 结构层 · 器件
+- AD
+- AD1
+- C1
+- C10
+- C12
+- C2
+- C3
+- C4
+- C5
+- C6
+- C8
+- CONN1
+- D1
+- D4
+- D5
+- IOL
+- L
+- ON
+- POWER1
+- R1
+- R11
+- R2
+- R3
+- R5
+- R6
+- R8
+- RESET
+- U1
+- U2
+- U3
+- U4
+- VSELECT
+- X3
+- Y2
+
+## L1 结构层 · 连接
+- AD.1 -> AD0
+- AD.2 -> AD1
+- AD.3 -> AD2
+- AD.4 -> AD3
+- AD.5 -> AD4/SDA
+- AD.6 -> AD5/SCL
+- AD1.7 -> IO8
+- AD1.8 -> IO9
+- AD1.9 -> MISO
+- AD1.10 -> MOSI
+- AD1.11 -> SCK
+- AD1.12 -> SS
+- C1.13 -> GND
+- C1.14 -> N$12
+- C10.15 -> GND
+- C10.16 -> VCCIO
+- C12.17 -> GND
+- C12.18 -> VIN
+- C2.19 -> +5V
+- C2.20 -> GND
+- C3.21 -> 3.3V
+- C3.22 -> GND
+- C4.23 -> AREF
+- C4.24 -> GND
+- C5.25 -> DTR
+- C5.26 -> RESET
+- C6.27 -> GND
+- C6.28 -> VCCIO
+- C8.29 -> 3.3V
+- C8.30 -> GND
+- CONN1.31 -> AD4/SDA
+- CONN1.32 -> AD5/SCL
+- CONN1.33 -> GND
+- CONN1.34 -> VCCIO
+- D1.35 -> +5V
+- D1.36 -> VBUS
+- D4.37 -> +5V
+- D4.38 -> N$6
+- D5.39 -> +5V
+- D5.40 -> N$7
+- IOL.41 -> IO0
+- IOL.42 -> IO2
+- IOL.43 -> IO3
+- IOL.44 -> IO4
+- IOL.45 -> IO5
+- IOL.46 -> IO6
+- IOL.47 -> IO7
+- IOL.48 -> TXD
+- L.49 -> N$1
+- L.50 -> SCK
+- ON.51 -> +5V
+- ON.52 -> N$3
+- POWER1.53 -> +5V
+- POWER1.54 -> 3.3V
+- POWER1.55 -> AREF
+- POWER1.56 -> GND
+- POWER1.57 -> RESET
+- POWER1.58 -> VBUS
+- POWER1.59 -> VIN
+- R1.60 -> GND
+- R1.61 -> N$5
+- R11.62 -> IO0
+- R11.63 -> RXD
+- R2.64 -> GND
+- R2.65 -> N$1
+- R2.66 -> N$15
+- R2.67 -> N$3
+- R2.68 -> N$4
+- R2.69 -> N$6
+- R2.70 -> N$7
+- R3.71 -> GND
+- R3.72 -> VBUS_DETECT
+- R5.73 -> GND
+- R5.74 -> N$9
+- R6.75 -> VBUS
+- R6.76 -> VBUS_DETECT
+- R8.77 -> RESET
+- R8.78 -> VCCIO
+- RESET.79 -> GND
+- RESET.80 -> RESET
+- U1.81 -> +5V
+- U1.82 -> GND
+- U1.83 -> VIN
+- U2.84 -> AD0
+- U2.85 -> AD1
+- U2.86 -> AD2
+- U2.87 -> AD3
+- U2.88 -> AD4/SDA
+- U2.89 -> AD5/SCL
+- U2.90 -> AREF
+- U2.91 -> GND
+- U2.92 -> IO0
+- U2.93 -> IO2
+- U2.94 -> IO3
+- U2.95 -> IO4
+- U2.96 -> IO5
+- U2.97 -> IO6
+- U2.98 -> IO7
+- U2.99 -> IO8
+- U2.100 -> IO9
+- U2.101 -> MISO
+- U2.102 -> MOSI
+- U2.103 -> RESET
+- U2.104 -> SCK
+- U2.105 -> SS
+- U2.106 -> TXD
+- U2.107 -> VCCIO
+- U2.108 -> XTAL1
+- U2.109 -> XTAL2
+- U3.110 -> 3.3V
+- U3.111 -> D+
+- U3.112 -> D-
+- U3.113 -> DTR
+- U3.114 -> GND
+- U3.115 -> N$12
+- U3.116 -> N$15
+- U3.117 -> N$4
+- U3.118 -> RXD
+- U3.119 -> TXD
+- U3.120 -> VBUS_DETECT
+- U4.121 -> +5V
+- U4.122 -> 3.3V
+- U4.123 -> GND
+- VSELECT.124 -> +5V
+- VSELECT.125 -> 3.3V
+- VSELECT.126 -> VCCIO
+- X3.127 -> D+
+- X3.128 -> D-
+- X3.129 -> GND
+- X3.130 -> N$5
+- X3.131 -> N$9
+- X3.132 -> VBUS
+- Y2.133 -> GND
+- Y2.134 -> XTAL1
+- Y2.135 -> XTAL2
