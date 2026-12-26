@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -201,11 +202,11 @@ def test_script_dir_exists():
         assert (directory / name).is_file(), f"缺少采集脚本 {name}"
 
 
-def test_engine_run_rejects_empty_output(tmp_path: Path):
+def test_engine_run_rejects_empty_output():
     """编辑器没输出时不能当成空结果——那看起来像「一切正常」。"""
-    engine = Engine(exe="cmd")
-    with pytest.raises(EngineError):
-        engine.run("/c", "echo.", timeout=30)
+    engine = Engine(exe=sys.executable)
+    with pytest.raises(EngineError, match="编辑器没有输出"):
+        engine.run("-c", "print()", timeout=30)
 
 
 # ---------- 重试判据：什么错值得再试一次 ----------
