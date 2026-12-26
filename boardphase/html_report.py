@@ -51,6 +51,11 @@ def render_html(evidence: Evidence) -> str:
                    for item in r[k] if item not in known}
         if unknown:
             warnings.append("以下模型引用未匹配材料标识，请复核：" + "、".join(sorted(unknown)))
+        overlap = [(r["frame"], sorted(set(r["figure"]) & set(r["ground"])))
+                   for r in evidence.readings]
+        for frame, items in overlap:
+            if items:
+                warnings.append(f"同一视角前景与背景重叠（{frame}）：{'、'.join(items)}，请复核")
     attention = _list(warnings) if warnings else ""
     conflicts = []
     for item in d.contested:

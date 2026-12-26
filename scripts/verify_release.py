@@ -22,6 +22,8 @@ def main() -> None:
         if "五视角读数" not in html.read_text(encoding="utf-8"):
             raise RuntimeError("缺少 HTML 报告读数")
         run("boardphase.cli", "demo", "--out", str(Path(tmp) / "demo"))
+    for name in ("rule", "qwen", "smollm2"):
+        run("boardphase.cli", "verify", f"docs/v0.9.0/{name}.bs.json")
     run("boardphase.cli", "corpus", "diagnose")
     for task in ("single-device", "review-list"):
         run("boardphase.cli", "corpus", "evaluate", "--task", task)

@@ -1,0 +1,381 @@
+{
+  "config": {
+    "llm_model": "qwen.gguf",
+    "max_rounds": 1,
+    "netlist_source": "PAD_NET",
+    "worker": "llm"
+  },
+  "diagnosis": {
+    "agreed_figure": [
+      "C1.1",
+      "C1.2"
+    ],
+    "ambiguous": true,
+    "closed_reason": "max_rounds",
+    "consensus": 0.105263,
+    "contested": [
+      "C2.1",
+      "C2.2",
+      "GND",
+      "VCC"
+    ],
+    "converged": false,
+    "counts": {
+      "components": 14,
+      "documents": 7,
+      "findings": 0,
+      "nets": 2,
+      "pads": 24
+    },
+    "drc": null,
+    "drc_complete": true,
+    "entropy": 0.661688,
+    "failures": [],
+    "llm_calls": 5,
+    "llm_failed": 0,
+    "llm_retries": 0,
+    "netlist": null,
+    "notes": [
+      "4 项在不同格里同时当前景和背景：材料本身可能多义",
+      "9 项只有少数格看见、但从未被当背景：保留待确认",
+      "2 处缺口是多数格都报的，优先补",
+      "判为多义：先 reframe，不在这条读法上收敛"
+    ],
+    "open_gaps": [
+      "GND",
+      "VCC"
+    ],
+    "project": "eprj3-example",
+    "reads": 5,
+    "rounds_used": 1,
+    "supported": [
+      "C1",
+      "C2",
+      "C3",
+      "C3.1",
+      "C3.2",
+      "L1",
+      "L2",
+      "L3",
+      "U1"
+    ],
+    "worker": "llm"
+  },
+  "frames": [
+    {
+      "figure_hint": "物理或电气上挤在一起的器件与网络：共享回流、热耦合、串扰、同网络密集扇出",
+      "ground_hint": "孤立的、只有单一连接的、远离主群的器件",
+      "mode": "proximity",
+      "name": "proximity",
+      "principle": "邻近",
+      "question": "哪些器件或网络在空间与电气上紧紧挨着，构成一组？"
+    },
+    {
+      "figure_hint": "同类器件是否被一致对待：去耦电容是否处处到位、端接是否成对、同族器件数量是否失衡",
+      "ground_hint": "孤例，没有同类的器件",
+      "mode": "similarity",
+      "name": "similarity",
+      "principle": "相似",
+      "question": "哪些器件属于同一个家族，以至于可以只看代表？哪些该有同伴却没有？"
+    },
+    {
+      "figure_hint": "从源到负载的完整链路：电源树、信号链、中间是否有断点或不合理跳转",
+      "ground_hint": "链路上无关的分支",
+      "mode": "continuity",
+      "name": "continuity",
+      "principle": "连续",
+      "question": "信号与电源从源到负载是否完整，哪里断了或绕了？"
+    },
+    {
+      "figure_hint": "电源树与地回流是否闭合：悬空网络、单点接地、只出现在一端的网络",
+      "ground_hint": "已经两侧都接上的网络",
+      "mode": "closure",
+      "name": "closure",
+      "principle": "闭合",
+      "question": "哪些连接该闭合却没闭合，形成悬空？"
+    },
+    {
+      "figure_hint": "这块板的主体功能及其支撑：主体是什么、外围是否拖后腿",
+      "ground_hint": "辅助、测试、装饰性器件",
+      "mode": "figure-ground",
+      "name": "figure-ground",
+      "principle": "图形背景",
+      "question": "这块板的主体是什么，外围有没有反过来压过主体？"
+    }
+  ],
+  "llm_calls": [
+    {
+      "error": "",
+      "failed": false,
+      "frame": "proximity",
+      "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+      "model": "qwen.gguf",
+      "prompt": "你在做一次格式塔读法：不是回答问题，是报告你看见的形状。\n\n视角：邻近（proximity）\n- 优先当前景的：物理或电气上挤在一起的器件与网络：共享回流、热耦合、串扰、同网络密集扇出\n- 先退为背景的：孤立的、只有单一连接的、远离主群的器件\n- 这一眼要回答：哪些器件或网络在空间与电气上紧紧挨着，构成一组？\n\n材料：\n# 板相材料 · eprj3-example\n\n## 计数\n- components: 14\n- nets: 2\n- pads: 24\n- findings: 0\n- documents: 7\n\n## L1 结构层 · 器件\n- C1 [UMK105CG181JV-F]\n- C2 [UMK105CG181JV-F]\n- C3 [UMK105CG181JV-F]\n- L1 [SMMS0850-100M]\n- L2 [SMMS0850-100M]\n- L3 [SMMS0850-100M]\n- R1 [CR0201-FW-4701GLF]\n- R2 [CR0201-FW-4701GLF]\n- R3 [CR0201-FW-4701GLF]\n- R4 [CR0201-FW-4701GLF]\n- R5 [CR0201-FW-4701GLF]\n- R6 [CR0201-FW-4701GLF]\n- U1\n- U2 [74XX104_Sim_]\n\n## L1 结构层 · 连接\n- C1.1 -> GND\n- C1.2 -> VCC\n- C2.1 -> GND\n- C2.2 -> VCC\n- C3.1 -> GND\n- C3.2 -> VCC\n- L1.1 -> GND\n- L1.2 -> VCC\n- L2.1 -> GND\n- L2.2 -> VCC\n- L3.1 -> GND\n- L3.2 -> VCC\n- R1.1 -> GND\n- R1.2 -> VCC\n- R2.1 -> GND\n- R2.2 -> VCC\n- R3.1 -> GND\n- R3.2 -> VCC\n- R4.1 -> GND\n- R4.2 -> VCC\n- R5.1 -> GND\n- R5.2 -> VCC\n- R6.1 -> GND\n- R6.2 -> VCC\n\n## L1 结构层 · 网络清单\n- GND [power] 12\n- VCC [power] 12\n\n## L2 约束层 · 引擎判词\n- （无判词）\n\n## 材料告警\n- P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过\n- P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过\n- P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过\n- P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过\n- P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过\n- P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过\n- P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过\n- P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过\n- P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过\n- Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过\n- NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过\n- 连接关系来自 PAD_NET 反推，未使用引擎网表\n\n\n## 项名规范\n本材料的项名只有四种形状，引用时必须原样照抄：\n- 器件位号：`U1` `C5` `R12`（字母 + 数字，不带空格）\n- 网络名：`VBAT` `GND` `3V3` `NET_LED_A`\n- 规则名：`MFG_SILKSCREEN_OVERLAP`（全大写，可能带双下划线，如 `COMMON__NO_CONNECTION`）\n- 连接点：`C5.1`（位号 + 点 + 引脚号）\n\n不要写「去耦电容」「电源网络」这类描述性短语当项名——它们在材料里不是项，\n写进 figure/ground/gaps 会在合并时被当成不存在的项丢掉。\n\n\n规则：\n1. figure / ground / gaps 里的每一项都要是材料里**原样出现过**的短名（标识符、文件名、概念名），\n   不要改写、不要翻译、不要自造。合并时按字面比对，写错一个字符就等于没看见。\n2. 同一个项不要同时放进 figure 和 ground——除非你确实认为它两可，那就放 gaps 并说明。\n3. 只报告形状，不要下结论、不要给修复建议。\n4. 只输出 JSON 对象，不要代码围栏之外的解释。\n\n输出字段：\n- figure: 你认为当前景的项（字符串数组，3-6 项）\n- ground: 你认为退为背景的项（字符串数组，0-4 项）\n- gaps: 你认为还没闭合的地方（字符串数组，0-4 项）\n- closure: 这个整体你判断闭合了多少（0 到 1）\n- features: 可核对的结构标签，用已出现的项名拼，形如 \"a-b\" 或 \"a\"（字符串数组）\n- summary: 一句话说明你为什么这么划分图形与背景",
+      "prompt_sha256": "5c60382f3dccffc4df3602f0aa526d5764c67655e941bc088009a0d9e6234073",
+      "response": "{\"figure\": [\"C1.1\", \"C1.2\", \"C2.1\", \"C2.2\", \"C3.1\", \"C3.2\"], \"ground\": [\"GND\", \"VCC\", \"L1.1\", \"L1.2\"], \"gaps\": [\"GND\", \"VCC\", \"L1.1\", \"L1.2\"], \"features\": [\"C1\", \"C2\", \"C3\", \"L1\", \"L2\"], \"closure\": 1.0, \"summary\": \"当前景的器件和网络在空间与电气上紧紧挨着，构成一组。\"}",
+      "round_index": -1
+    },
+    {
+      "error": "",
+      "failed": false,
+      "frame": "similarity",
+      "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+      "model": "qwen.gguf",
+      "prompt": "你在做一次格式塔读法：不是回答问题，是报告你看见的形状。\n\n视角：相似（similarity）\n- 优先当前景的：同类器件是否被一致对待：去耦电容是否处处到位、端接是否成对、同族器件数量是否失衡\n- 先退为背景的：孤例，没有同类的器件\n- 这一眼要回答：哪些器件属于同一个家族，以至于可以只看代表？哪些该有同伴却没有？\n\n材料：\n# 板相材料 · eprj3-example\n\n## 计数\n- components: 14\n- nets: 2\n- pads: 24\n- findings: 0\n- documents: 7\n\n## L1 结构层 · 器件\n- C1 [UMK105CG181JV-F]\n- C2 [UMK105CG181JV-F]\n- C3 [UMK105CG181JV-F]\n- L1 [SMMS0850-100M]\n- L2 [SMMS0850-100M]\n- L3 [SMMS0850-100M]\n- R1 [CR0201-FW-4701GLF]\n- R2 [CR0201-FW-4701GLF]\n- R3 [CR0201-FW-4701GLF]\n- R4 [CR0201-FW-4701GLF]\n- R5 [CR0201-FW-4701GLF]\n- R6 [CR0201-FW-4701GLF]\n- U1\n- U2 [74XX104_Sim_]\n\n## L1 结构层 · 连接\n- C1.1 -> GND\n- C1.2 -> VCC\n- C2.1 -> GND\n- C2.2 -> VCC\n- C3.1 -> GND\n- C3.2 -> VCC\n- L1.1 -> GND\n- L1.2 -> VCC\n- L2.1 -> GND\n- L2.2 -> VCC\n- L3.1 -> GND\n- L3.2 -> VCC\n- R1.1 -> GND\n- R1.2 -> VCC\n- R2.1 -> GND\n- R2.2 -> VCC\n- R3.1 -> GND\n- R3.2 -> VCC\n- R4.1 -> GND\n- R4.2 -> VCC\n- R5.1 -> GND\n- R5.2 -> VCC\n- R6.1 -> GND\n- R6.2 -> VCC\n\n## L1 结构层 · 网络清单\n- GND [power] 12\n- VCC [power] 12\n\n## L2 约束层 · 引擎判词\n- （无判词）\n\n## 材料告警\n- P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过\n- P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过\n- P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过\n- P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过\n- P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过\n- P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过\n- P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过\n- P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过\n- P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过\n- Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过\n- NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过\n- 连接关系来自 PAD_NET 反推，未使用引擎网表\n\n\n## 项名规范\n本材料的项名只有四种形状，引用时必须原样照抄：\n- 器件位号：`U1` `C5` `R12`（字母 + 数字，不带空格）\n- 网络名：`VBAT` `GND` `3V3` `NET_LED_A`\n- 规则名：`MFG_SILKSCREEN_OVERLAP`（全大写，可能带双下划线，如 `COMMON__NO_CONNECTION`）\n- 连接点：`C5.1`（位号 + 点 + 引脚号）\n\n不要写「去耦电容」「电源网络」这类描述性短语当项名——它们在材料里不是项，\n写进 figure/ground/gaps 会在合并时被当成不存在的项丢掉。\n\n\n规则：\n1. figure / ground / gaps 里的每一项都要是材料里**原样出现过**的短名（标识符、文件名、概念名），\n   不要改写、不要翻译、不要自造。合并时按字面比对，写错一个字符就等于没看见。\n2. 同一个项不要同时放进 figure 和 ground——除非你确实认为它两可，那就放 gaps 并说明。\n3. 只报告形状，不要下结论、不要给修复建议。\n4. 只输出 JSON 对象，不要代码围栏之外的解释。\n\n输出字段：\n- figure: 你认为当前景的项（字符串数组，3-6 项）\n- ground: 你认为退为背景的项（字符串数组，0-4 项）\n- gaps: 你认为还没闭合的地方（字符串数组，0-4 项）\n- closure: 这个整体你判断闭合了多少（0 到 1）\n- features: 可核对的结构标签，用已出现的项名拼，形如 \"a-b\" 或 \"a\"（字符串数组）\n- summary: 一句话说明你为什么这么划分图形与背景",
+      "prompt_sha256": "907ab98209bbfd7ac14ab2dda7b92abe21037d2bba599ee4ceb1e137d67ce326",
+      "response": "{\"figure\": [\"C1\", \"C2\", \"C3\", \"L1\", \"L2\", \"L3\"], \"ground\": [\"VCC\", \"GND\", \"R1\", \"R2\"], \"gaps\": [\"C1.1\", \"C1.2\", \"C2.1\", \"C2.2\"], \"features\": [\"C1\", \"C2\", \"C3\", \"L1\", \"L2\"], \"closure\": 1.0, \"summary\": \"材料中显示了14个器件，这些器件属于同一个家族，但没有明确的同伴。这些器件的类别和数量都一致，因此可以认为材料\" }",
+      "round_index": -1
+    },
+    {
+      "error": "",
+      "failed": false,
+      "frame": "continuity",
+      "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+      "model": "qwen.gguf",
+      "prompt": "你在做一次格式塔读法：不是回答问题，是报告你看见的形状。\n\n视角：连续（continuity）\n- 优先当前景的：从源到负载的完整链路：电源树、信号链、中间是否有断点或不合理跳转\n- 先退为背景的：链路上无关的分支\n- 这一眼要回答：信号与电源从源到负载是否完整，哪里断了或绕了？\n\n材料：\n# 板相材料 · eprj3-example\n\n## 计数\n- components: 14\n- nets: 2\n- pads: 24\n- findings: 0\n- documents: 7\n\n## L1 结构层 · 器件\n- C1 [UMK105CG181JV-F]\n- C2 [UMK105CG181JV-F]\n- C3 [UMK105CG181JV-F]\n- L1 [SMMS0850-100M]\n- L2 [SMMS0850-100M]\n- L3 [SMMS0850-100M]\n- R1 [CR0201-FW-4701GLF]\n- R2 [CR0201-FW-4701GLF]\n- R3 [CR0201-FW-4701GLF]\n- R4 [CR0201-FW-4701GLF]\n- R5 [CR0201-FW-4701GLF]\n- R6 [CR0201-FW-4701GLF]\n- U1\n- U2 [74XX104_Sim_]\n\n## L1 结构层 · 连接\n- C1.1 -> GND\n- C1.2 -> VCC\n- C2.1 -> GND\n- C2.2 -> VCC\n- C3.1 -> GND\n- C3.2 -> VCC\n- L1.1 -> GND\n- L1.2 -> VCC\n- L2.1 -> GND\n- L2.2 -> VCC\n- L3.1 -> GND\n- L3.2 -> VCC\n- R1.1 -> GND\n- R1.2 -> VCC\n- R2.1 -> GND\n- R2.2 -> VCC\n- R3.1 -> GND\n- R3.2 -> VCC\n- R4.1 -> GND\n- R4.2 -> VCC\n- R5.1 -> GND\n- R5.2 -> VCC\n- R6.1 -> GND\n- R6.2 -> VCC\n\n## L1 结构层 · 网络清单\n- GND [power] 12\n- VCC [power] 12\n\n## L2 约束层 · 引擎判词\n- （无判词）\n\n## 材料告警\n- P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过\n- P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过\n- P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过\n- P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过\n- P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过\n- P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过\n- P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过\n- P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过\n- P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过\n- Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过\n- NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过\n- 连接关系来自 PAD_NET 反推，未使用引擎网表\n\n\n## 项名规范\n本材料的项名只有四种形状，引用时必须原样照抄：\n- 器件位号：`U1` `C5` `R12`（字母 + 数字，不带空格）\n- 网络名：`VBAT` `GND` `3V3` `NET_LED_A`\n- 规则名：`MFG_SILKSCREEN_OVERLAP`（全大写，可能带双下划线，如 `COMMON__NO_CONNECTION`）\n- 连接点：`C5.1`（位号 + 点 + 引脚号）\n\n不要写「去耦电容」「电源网络」这类描述性短语当项名——它们在材料里不是项，\n写进 figure/ground/gaps 会在合并时被当成不存在的项丢掉。\n\n\n规则：\n1. figure / ground / gaps 里的每一项都要是材料里**原样出现过**的短名（标识符、文件名、概念名），\n   不要改写、不要翻译、不要自造。合并时按字面比对，写错一个字符就等于没看见。\n2. 同一个项不要同时放进 figure 和 ground——除非你确实认为它两可，那就放 gaps 并说明。\n3. 只报告形状，不要下结论、不要给修复建议。\n4. 只输出 JSON 对象，不要代码围栏之外的解释。\n\n输出字段：\n- figure: 你认为当前景的项（字符串数组，3-6 项）\n- ground: 你认为退为背景的项（字符串数组，0-4 项）\n- gaps: 你认为还没闭合的地方（字符串数组，0-4 项）\n- closure: 这个整体你判断闭合了多少（0 到 1）\n- features: 可核对的结构标签，用已出现的项名拼，形如 \"a-b\" 或 \"a\"（字符串数组）\n- summary: 一句话说明你为什么这么划分图形与背景",
+      "prompt_sha256": "f9ed1e8301894751855a4a0dad130a48800c2c40d9670ac1143038b38d50a414",
+      "response": "{\"figure\": [\"GND\", \"VCC\", \"GND\", \"GND\", \"VCC\", \"VCC\"], \"ground\": [\"GND\", \"VCC\", \"GND\", \"GND\"], \"gaps\": [\"GND\", \"VCC\", \"GND\", \"GND\"], \"features\": [\"C1.1\", \"C1.2\", \"C2.1\", \"C2.2\", \"C3.1\"], \"closure\": 1.0, \"summary\": \"电源树、信号链、中间是否有断点或不合理跳转，以及信号与电源从源到负载是否完整，哪里断了或绕了。\"}",
+      "round_index": -1
+    },
+    {
+      "error": "",
+      "failed": false,
+      "frame": "closure",
+      "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+      "model": "qwen.gguf",
+      "prompt": "你在做一次格式塔读法：不是回答问题，是报告你看见的形状。\n\n视角：闭合（closure）\n- 优先当前景的：电源树与地回流是否闭合：悬空网络、单点接地、只出现在一端的网络\n- 先退为背景的：已经两侧都接上的网络\n- 这一眼要回答：哪些连接该闭合却没闭合，形成悬空？\n\n材料：\n# 板相材料 · eprj3-example\n\n## 计数\n- components: 14\n- nets: 2\n- pads: 24\n- findings: 0\n- documents: 7\n\n## L1 结构层 · 器件\n- C1 [UMK105CG181JV-F]\n- C2 [UMK105CG181JV-F]\n- C3 [UMK105CG181JV-F]\n- L1 [SMMS0850-100M]\n- L2 [SMMS0850-100M]\n- L3 [SMMS0850-100M]\n- R1 [CR0201-FW-4701GLF]\n- R2 [CR0201-FW-4701GLF]\n- R3 [CR0201-FW-4701GLF]\n- R4 [CR0201-FW-4701GLF]\n- R5 [CR0201-FW-4701GLF]\n- R6 [CR0201-FW-4701GLF]\n- U1\n- U2 [74XX104_Sim_]\n\n## L1 结构层 · 连接\n- C1.1 -> GND\n- C1.2 -> VCC\n- C2.1 -> GND\n- C2.2 -> VCC\n- C3.1 -> GND\n- C3.2 -> VCC\n- L1.1 -> GND\n- L1.2 -> VCC\n- L2.1 -> GND\n- L2.2 -> VCC\n- L3.1 -> GND\n- L3.2 -> VCC\n- R1.1 -> GND\n- R1.2 -> VCC\n- R2.1 -> GND\n- R2.2 -> VCC\n- R3.1 -> GND\n- R3.2 -> VCC\n- R4.1 -> GND\n- R4.2 -> VCC\n- R5.1 -> GND\n- R5.2 -> VCC\n- R6.1 -> GND\n- R6.2 -> VCC\n\n## L1 结构层 · 网络清单\n- GND [power] 12\n- VCC [power] 12\n\n## L2 约束层 · 引擎判词\n- （无判词）\n\n## 材料告警\n- P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过\n- P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过\n- P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过\n- P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过\n- P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过\n- P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过\n- P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过\n- P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过\n- P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过\n- Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过\n- NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过\n- 连接关系来自 PAD_NET 反推，未使用引擎网表\n\n\n## 项名规范\n本材料的项名只有四种形状，引用时必须原样照抄：\n- 器件位号：`U1` `C5` `R12`（字母 + 数字，不带空格）\n- 网络名：`VBAT` `GND` `3V3` `NET_LED_A`\n- 规则名：`MFG_SILKSCREEN_OVERLAP`（全大写，可能带双下划线，如 `COMMON__NO_CONNECTION`）\n- 连接点：`C5.1`（位号 + 点 + 引脚号）\n\n不要写「去耦电容」「电源网络」这类描述性短语当项名——它们在材料里不是项，\n写进 figure/ground/gaps 会在合并时被当成不存在的项丢掉。\n\n\n规则：\n1. figure / ground / gaps 里的每一项都要是材料里**原样出现过**的短名（标识符、文件名、概念名），\n   不要改写、不要翻译、不要自造。合并时按字面比对，写错一个字符就等于没看见。\n2. 同一个项不要同时放进 figure 和 ground——除非你确实认为它两可，那就放 gaps 并说明。\n3. 只报告形状，不要下结论、不要给修复建议。\n4. 只输出 JSON 对象，不要代码围栏之外的解释。\n\n输出字段：\n- figure: 你认为当前景的项（字符串数组，3-6 项）\n- ground: 你认为退为背景的项（字符串数组，0-4 项）\n- gaps: 你认为还没闭合的地方（字符串数组，0-4 项）\n- closure: 这个整体你判断闭合了多少（0 到 1）\n- features: 可核对的结构标签，用已出现的项名拼，形如 \"a-b\" 或 \"a\"（字符串数组）\n- summary: 一句话说明你为什么这么划分图形与背景",
+      "prompt_sha256": "41b224fc1ba856737b153fc9aa4fc00d35a3f3e11adca313de1cb8c7530b4c88",
+      "response": "{\"figure\": [\"GND\", \"VCC\", \"GND\", \"VCC\", \"C1.1\", \"C1.2\"], \"ground\": [\"GND\", \"VCC\", \"C2.1\", \"C2.2\"], \"gaps\": [\"C3.1\", \"C3.2\", \"L1.1\", \"L1.2\"], \"features\": [\"C1\", \"C2\", \"C3\", \"L1\", \"L2\"], \"closure\": 1.0, \"summary\": \"电源树与地回流、单点接地、只出现在一端的网络、悬空网络、单点接地、只出现在一端的网络、电源网络、电源网络、电源\"}",
+      "round_index": -1
+    },
+    {
+      "error": "",
+      "failed": false,
+      "frame": "figure-ground",
+      "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+      "model": "qwen.gguf",
+      "prompt": "你在做一次格式塔读法：不是回答问题，是报告你看见的形状。\n\n视角：图形背景（figure-ground）\n- 优先当前景的：这块板的主体功能及其支撑：主体是什么、外围是否拖后腿\n- 先退为背景的：辅助、测试、装饰性器件\n- 这一眼要回答：这块板的主体是什么，外围有没有反过来压过主体？\n\n材料：\n# 板相材料 · eprj3-example\n\n## 计数\n- components: 14\n- nets: 2\n- pads: 24\n- findings: 0\n- documents: 7\n\n## L1 结构层 · 器件\n- C1 [UMK105CG181JV-F]\n- C2 [UMK105CG181JV-F]\n- C3 [UMK105CG181JV-F]\n- L1 [SMMS0850-100M]\n- L2 [SMMS0850-100M]\n- L3 [SMMS0850-100M]\n- R1 [CR0201-FW-4701GLF]\n- R2 [CR0201-FW-4701GLF]\n- R3 [CR0201-FW-4701GLF]\n- R4 [CR0201-FW-4701GLF]\n- R5 [CR0201-FW-4701GLF]\n- R6 [CR0201-FW-4701GLF]\n- U1\n- U2 [74XX104_Sim_]\n\n## L1 结构层 · 连接\n- C1.1 -> GND\n- C1.2 -> VCC\n- C2.1 -> GND\n- C2.2 -> VCC\n- C3.1 -> GND\n- C3.2 -> VCC\n- L1.1 -> GND\n- L1.2 -> VCC\n- L2.1 -> GND\n- L2.2 -> VCC\n- L3.1 -> GND\n- L3.2 -> VCC\n- R1.1 -> GND\n- R1.2 -> VCC\n- R2.1 -> GND\n- R2.2 -> VCC\n- R3.1 -> GND\n- R3.2 -> VCC\n- R4.1 -> GND\n- R4.2 -> VCC\n- R5.1 -> GND\n- R5.2 -> VCC\n- R6.1 -> GND\n- R6.2 -> VCC\n\n## L1 结构层 · 网络清单\n- GND [power] 12\n- VCC [power] 12\n\n## L2 约束层 · 引擎判词\n- （无判词）\n\n## 材料告警\n- P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过\n- P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过\n- P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过\n- P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过\n- P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过\n- P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过\n- P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过\n- P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过\n- P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过\n- Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过\n- NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过\n- 连接关系来自 PAD_NET 反推，未使用引擎网表\n\n\n## 项名规范\n本材料的项名只有四种形状，引用时必须原样照抄：\n- 器件位号：`U1` `C5` `R12`（字母 + 数字，不带空格）\n- 网络名：`VBAT` `GND` `3V3` `NET_LED_A`\n- 规则名：`MFG_SILKSCREEN_OVERLAP`（全大写，可能带双下划线，如 `COMMON__NO_CONNECTION`）\n- 连接点：`C5.1`（位号 + 点 + 引脚号）\n\n不要写「去耦电容」「电源网络」这类描述性短语当项名——它们在材料里不是项，\n写进 figure/ground/gaps 会在合并时被当成不存在的项丢掉。\n\n\n规则：\n1. figure / ground / gaps 里的每一项都要是材料里**原样出现过**的短名（标识符、文件名、概念名），\n   不要改写、不要翻译、不要自造。合并时按字面比对，写错一个字符就等于没看见。\n2. 同一个项不要同时放进 figure 和 ground——除非你确实认为它两可，那就放 gaps 并说明。\n3. 只报告形状，不要下结论、不要给修复建议。\n4. 只输出 JSON 对象，不要代码围栏之外的解释。\n\n输出字段：\n- figure: 你认为当前景的项（字符串数组，3-6 项）\n- ground: 你认为退为背景的项（字符串数组，0-4 项）\n- gaps: 你认为还没闭合的地方（字符串数组，0-4 项）\n- closure: 这个整体你判断闭合了多少（0 到 1）\n- features: 可核对的结构标签，用已出现的项名拼，形如 \"a-b\" 或 \"a\"（字符串数组）\n- summary: 一句话说明你为什么这么划分图形与背景",
+      "prompt_sha256": "eacef1de38ea59888c6a31a57e05c81cecebb2d1f73f96f82e3851615e4e356a",
+      "response": "{\"figure\": [\"U1\", \"C1.1\", \"C1.2\", \"C2.1\", \"C2.2\", \"C3.1\"], \"ground\": [\"GND\", \"VCC\", \"GND\", \"GND\"], \"gaps\": [\"GND\", \"VCC\", \"GND\", \"GND\"], \"features\": [\"C1\", \"C2\", \"C3\", \"R1\", \"R2\"], \"closure\": 1.0, \"summary\": \"当前景的主体是板的主体，外围没有反过来压过主体。\"}",
+      "round_index": -1
+    }
+  ],
+  "llm_failures": [],
+  "material": "# 板相材料 · eprj3-example\n\n## 计数\n- components: 14\n- nets: 2\n- pads: 24\n- findings: 0\n- documents: 7\n\n## L1 结构层 · 器件\n- C1 [UMK105CG181JV-F]\n- C2 [UMK105CG181JV-F]\n- C3 [UMK105CG181JV-F]\n- L1 [SMMS0850-100M]\n- L2 [SMMS0850-100M]\n- L3 [SMMS0850-100M]\n- R1 [CR0201-FW-4701GLF]\n- R2 [CR0201-FW-4701GLF]\n- R3 [CR0201-FW-4701GLF]\n- R4 [CR0201-FW-4701GLF]\n- R5 [CR0201-FW-4701GLF]\n- R6 [CR0201-FW-4701GLF]\n- U1\n- U2 [74XX104_Sim_]\n\n## L1 结构层 · 连接\n- C1.1 -> GND\n- C1.2 -> VCC\n- C2.1 -> GND\n- C2.2 -> VCC\n- C3.1 -> GND\n- C3.2 -> VCC\n- L1.1 -> GND\n- L1.2 -> VCC\n- L2.1 -> GND\n- L2.2 -> VCC\n- L3.1 -> GND\n- L3.2 -> VCC\n- R1.1 -> GND\n- R1.2 -> VCC\n- R2.1 -> GND\n- R2.2 -> VCC\n- R3.1 -> GND\n- R3.2 -> VCC\n- R4.1 -> GND\n- R4.2 -> VCC\n- R5.1 -> GND\n- R5.2 -> VCC\n- R6.1 -> GND\n- R6.2 -> VCC\n\n## L1 结构层 · 网络清单\n- GND [power] 12\n- VCC [power] 12\n\n## L2 约束层 · 引擎判词\n- （无判词）\n\n## 材料告警\n- P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过\n- P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过\n- P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过\n- P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过\n- P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过\n- P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过\n- P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过\n- P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过\n- P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过\n- Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过\n- NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过\n- 连接关系来自 PAD_NET 反推，未使用引擎网表\n",
+  "material_sha256": "ca8efa02f7c578fcec0118d504a74091feb775fdd3d252f2e47a5fc0134ba05c",
+  "merges": [
+    {
+      "agreed_figure": [
+        "C1.1",
+        "C1.2"
+      ],
+      "ambiguous": true,
+      "consensus": 0.105263,
+      "contested": [
+        "C2.1",
+        "C2.2",
+        "GND",
+        "VCC"
+      ],
+      "entropy": 0.661688,
+      "n_cells": 5,
+      "notes": [
+        "4 项在不同格里同时当前景和背景：材料本身可能多义",
+        "9 项只有少数格看见、但从未被当背景：保留待确认",
+        "2 处缺口是多数格都报的，优先补",
+        "判为多义：先 reframe，不在这条读法上收敛"
+      ],
+      "open_gaps": [
+        "GND",
+        "VCC"
+      ],
+      "supported": [
+        "C1",
+        "C2",
+        "C3",
+        "C3.1",
+        "C3.2",
+        "L1",
+        "L2",
+        "L3",
+        "U1"
+      ]
+    }
+  ],
+  "notes": [
+    "P1.esch2: COMPONENT a792f4a55a9289c3 无有效位号，已跳过",
+    "P1.esch2: COMPONENT fd6cecd6cedf2593 无有效位号，已跳过",
+    "P1.esch2: COMPONENT 7cc95e83a8a3559f 无有效位号，已跳过",
+    "P2.esch2: COMPONENT 0087d297a0279528 无有效位号，已跳过",
+    "P2.esch2: COMPONENT 6615d7c74c8cc458 无有效位号，已跳过",
+    "P2.esch2: COMPONENT 6bbc9a8c474e1121 无有效位号，已跳过",
+    "P3.esch2: COMPONENT 9ad05b2794154b20 无有效位号，已跳过",
+    "P3.esch2: COMPONENT 6ff03130857d51a3 无有效位号，已跳过",
+    "P3.esch2: COMPONENT c39f1235eb5f93e7 无有效位号，已跳过",
+    "Simulide1.esch2: COMPONENT c608eb84b4e92802 无有效位号，已跳过",
+    "NGspice1.esch2: COMPONENT 75527bd60eeb4e2a 无有效位号，已跳过",
+    "连接关系来自 PAD_NET 反推，未使用引擎网表"
+  ],
+  "project": "eprj3-example",
+  "readings": [
+    {
+      "cell": "llm",
+      "closure": 1.0,
+      "features": [
+        "C1",
+        "C2",
+        "C3",
+        "L1",
+        "L2"
+      ],
+      "figure": [
+        "C1.1",
+        "C1.2",
+        "C2.1",
+        "C2.2",
+        "C3.1",
+        "C3.2"
+      ],
+      "frame": "proximity",
+      "gaps": [
+        "GND",
+        "VCC",
+        "L1.1",
+        "L1.2"
+      ],
+      "ground": [
+        "GND",
+        "VCC",
+        "L1.1",
+        "L1.2"
+      ],
+      "principle": "邻近",
+      "summary": "当前景的器件和网络在空间与电气上紧紧挨着，构成一组。"
+    },
+    {
+      "cell": "llm",
+      "closure": 1.0,
+      "features": [
+        "C1",
+        "C2",
+        "C3",
+        "L1",
+        "L2"
+      ],
+      "figure": [
+        "C1",
+        "C2",
+        "C3",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "frame": "similarity",
+      "gaps": [
+        "C1.1",
+        "C1.2",
+        "C2.1",
+        "C2.2"
+      ],
+      "ground": [
+        "VCC",
+        "GND",
+        "R1",
+        "R2"
+      ],
+      "principle": "相似",
+      "summary": "材料中显示了14个器件，这些器件属于同一个家族，但没有明确的同伴。这些器件的类别和数量都一致，因此可以认为材料"
+    },
+    {
+      "cell": "llm",
+      "closure": 1.0,
+      "features": [
+        "C1.1",
+        "C1.2",
+        "C2.1",
+        "C2.2",
+        "C3.1"
+      ],
+      "figure": [
+        "GND",
+        "VCC"
+      ],
+      "frame": "continuity",
+      "gaps": [
+        "GND",
+        "VCC"
+      ],
+      "ground": [
+        "GND",
+        "VCC"
+      ],
+      "principle": "连续",
+      "summary": "电源树、信号链、中间是否有断点或不合理跳转，以及信号与电源从源到负载是否完整，哪里断了或绕了。"
+    },
+    {
+      "cell": "llm",
+      "closure": 1.0,
+      "features": [
+        "C1",
+        "C2",
+        "C3",
+        "L1",
+        "L2"
+      ],
+      "figure": [
+        "GND",
+        "VCC",
+        "C1.1",
+        "C1.2"
+      ],
+      "frame": "closure",
+      "gaps": [
+        "C3.1",
+        "C3.2",
+        "L1.1",
+        "L1.2"
+      ],
+      "ground": [
+        "GND",
+        "VCC",
+        "C2.1",
+        "C2.2"
+      ],
+      "principle": "闭合",
+      "summary": "电源树与地回流、单点接地、只出现在一端的网络、悬空网络、单点接地、只出现在一端的网络、电源网络、电源网络、电源"
+    },
+    {
+      "cell": "llm",
+      "closure": 1.0,
+      "features": [
+        "C1",
+        "C2",
+        "C3",
+        "R1",
+        "R2"
+      ],
+      "figure": [
+        "U1",
+        "C1.1",
+        "C1.2",
+        "C2.1",
+        "C2.2",
+        "C3.1"
+      ],
+      "frame": "figure-ground",
+      "gaps": [
+        "GND",
+        "VCC"
+      ],
+      "ground": [
+        "GND",
+        "VCC"
+      ],
+      "principle": "图形背景",
+      "summary": "当前景的主体是板的主体，外围没有反过来压过主体。"
+    }
+  ],
+  "schema": "boardphase.evidence/1",
+  "stackup": null,
+  "tool_version": "0.9.0"
+}

@@ -56,3 +56,15 @@ def test_output_collision(tmp_path):
     assert main(["diagnose", "--project", str(PROJECT), "--html", str(path),
                  "--out", str(path)]) == 4
     assert not path.exists()
+
+
+def test_llm_same_frame_overlap_is_visible():
+    d, evidence = diagnose(open_project(PROJECT))
+    d.worker = "llm"
+    reading = evidence.readings[0]
+    reading["figure"] = ["C1", "<unsafe>"]
+    reading["ground"] = ["C1", "<unsafe>"]
+    page = render_html(evidence)
+    assert "同一视角前景与背景重叠" in page
+    assert "C1" in page and "&lt;unsafe&gt;" in page
+    assert "<unsafe>" not in page

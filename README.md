@@ -255,6 +255,10 @@ bs diagnose --project tests/fixtures/eprj3-example
 
 `bs models` 会根据安装的 AGH 版本列出供应商、默认模型和环境变量。配置状态只反映本机设置，不能证明服务在线、账户有余额或模型可用。默认诊断不调用模型。
 
+### v0.9.0 实测记录
+
+Qwen2.5-0.5B-Instruct 和 SmolLM2-360M-Instruct 两种 GGUF 模型已在示例工程各完成五视角真实 CPU 推理，10 次模型调用均成功，三个证据包（含规则基线）均通过离线核验。详见 [验证记录和可重放证据](docs/v0.9.0/VALIDATION.md)。模型可能在同一视角内给出相反立场，报告会提示复核。云端接口仅做契约测试，尚未实测云服务；人工标注仍为 0/30，因此没有 AI 诊断准确率成绩。
+
 ### 本地 GGUF
 
 先准备可信来源的指令模型 GGUF 文件。可选依赖可能需要 C++ 编译工具链。以下示例在仓库目录使用本地权重，路径请替换为实际文件。
@@ -477,7 +481,7 @@ python scripts/verify_release.py
 
 GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同脚本。
 
-319 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
+320 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
 
 ## 许可
