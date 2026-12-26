@@ -123,8 +123,15 @@ def load_corpus(path: str | Path) -> Corpus:
         if not isinstance(raw, dict):
             continue
         board_id = str(raw.get("id", "")).strip()
+        if board_id in (".", "..") or any(x in board_id for x in ("/", "\\", ":")):
+            raise CorpusError("样本 id 不能包含路径")
         if not board_id:
             raise CorpusError("有一条记录缺少 id")
+        keys = raw.get("key_items", [])
+        if not isinstance(keys, list) or not all(isinstance(x, str) and x.strip() for x in keys):
+            raise CorpusError(f"{board_id} 的 key_items 应为非空项名组成的数组")
+        if not isinstance(raw.get("labeled_by", ""), str):
+            raise CorpusError(f"{board_id} 的 labeled_by 必须是字符串")
         entries.append(
             BoardEntry(
                 id=board_id,
@@ -627,6 +634,7 @@ class CorpusCheck:
             and not self.missing_license
             and not self.missing_source
             and not self.unlabeled
+            and not self.problems and not self.not_collected and not self.raw_data
         )
 
     def render(self) -> str:
@@ -788,7 +796,7 @@ class CorpusDiagnosis:
             silent = [b for b in self.without_contested if b.findings == 0]
             if silent:
                 lines.append(
-                    f"  其中 {len(silent)} 块没有判词：零冲突是必然的，不是结论"
+                    f"  其中 {len(silent)} 块没有判词：仅可依据结构检查，仍需复核"
                 )
 
         if self.failed:

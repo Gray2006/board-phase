@@ -1,0 +1,91 @@
+# 板相材料 · Adafruit-NeoPixel-Ring
+
+## L1 结构层 · 器件
+- C10
+- C2
+- C4
+- C6
+- C9
+- JP1
+- JP2
+- JP3
+- JP4
+- LED1
+- LED10
+- LED11
+- LED12
+- LED2
+- LED3
+- LED4
+- LED5
+- LED6
+- LED7
+- LED8
+- LED9
+- R1
+
+## L1 结构层 · 连接
+- C10.1 -> GND
+- C10.2 -> VDD
+- C2.3 -> GND
+- C2.4 -> VDD
+- C4.5 -> GND
+- C4.6 -> VDD
+- C6.7 -> GND
+- C6.8 -> VDD
+- C9.9 -> GND
+- C9.10 -> VDD
+- JP1.11 -> N$13
+- JP2.12 -> N$14
+- JP3.13 -> VDD
+- JP4.14 -> GND
+- LED1.15 -> GND
+- LED1.16 -> N$1
+- LED1.17 -> N$12
+- LED1.18 -> VDD
+- LED10.19 -> GND
+- LED10.20 -> N$10
+- LED10.21 -> N$9
+- LED10.22 -> VDD
+- LED11.23 -> GND
+- LED11.24 -> N$10
+- LED11.25 -> N$11
+- LED11.26 -> VDD
+- LED12.27 -> GND
+- LED12.28 -> N$11
+- LED12.29 -> N$14
+- LED12.30 -> VDD
+- LED2.31 -> GND
+- LED2.32 -> N$1
+- LED2.33 -> N$2
+- LED2.34 -> VDD
+- LED3.35 -> GND
+- LED3.36 -> N$2
+- LED3.37 -> N$3
+- LED3.38 -> VDD
+- LED4.39 -> GND
+- LED4.40 -> N$3
+- LED4.41 -> N$4
+- LED4.42 -> VDD
+- LED5.43 -> GND
+- LED5.44 -> N$4
+- LED5.45 -> N$5
+- LED5.46 -> VDD
+- LED6.47 -> GND
+- LED6.48 -> N$5
+- LED6.49 -> N$6
+- LED6.50 -> VDD
+- LED7.51 -> GND
+- LED7.52 -> N$6
+- LED7.53 -> N$7
+- LED7.54 -> VDD
+- LED8.55 -> GND
+- LED8.56 -> N$7
+- LED8.57 -> N$8
+- LED8.58 -> VDD
+- LED9.59 -> GND
+- LED9.60 -> N$8
+- LED9.61 -> N$9
+- LED9.62 -> VDD
+- R1.63 -> N$12
+- R1.64 -> N$13

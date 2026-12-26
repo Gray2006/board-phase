@@ -1,0 +1,76 @@
+# 板相材料 · Adafruit_FTDI-Friend-PCB
+
+## L1 结构层 · 器件
+- C1
+- C2
+- C3
+- CN1
+- FTDI
+- IC1
+- R1
+- R2
+- R3
+- R5
+- RX
+- SJ1
+- SJ2
+- SJ3
+- SJ4
+- SJ5
+- SJ6
+- TX
+
+## L1 结构层 · 连接
+- C1.1 -> +5V
+- C1.2 -> GND
+- C2.3 -> +5V
+- C2.4 -> GND
+- C3.5 -> +3V3
+- C3.6 -> GND
+- CN1.7 -> +5V
+- CN1.8 -> GND
+- CN1.9 -> N$3
+- CN1.10 -> N$4
+- FTDI.11 -> CTS
+- FTDI.12 -> GND
+- FTDI.13 -> N$2
+- FTDI.14 -> RX
+- FTDI.15 -> TX
+- FTDI.16 -> VCCOUT
+- IC1.17 -> +3V3
+- IC1.18 -> +5V
+- IC1.19 -> CTS
+- IC1.20 -> DTR
+- IC1.21 -> GND
+- IC1.22 -> N$3
+- IC1.23 -> N$4
+- IC1.24 -> N$5
+- IC1.25 -> N$6
+- IC1.26 -> N$7
+- IC1.27 -> RTS
+- IC1.28 -> RX
+- IC1.29 -> VCCIO
+- R1.30 -> N$2
+- R1.31 -> RTSDTR
+- R2.32 -> +5V
+- R2.33 -> N$8
+- R3.34 -> +5V
+- R3.35 -> N$9
+- R5.36 -> N$5
+- R5.37 -> TX
+- RX.38 -> N$7
+- RX.39 -> N$8
+- SJ1.40 -> +5V
+- SJ1.41 -> VCCOUT
+- SJ2.42 -> +5V
+- SJ2.43 -> VCCIO
+- SJ3.44 -> RTS
+- SJ3.45 -> RTSDTR
+- SJ4.46 -> +3V3
+- SJ4.47 -> VCCOUT
+- SJ5.48 -> +3V3
+- SJ5.49 -> VCCIO
+- SJ6.50 -> DTR
+- SJ6.51 -> RTSDTR
+- TX.52 -> N$6
+- TX.53 -> N$9

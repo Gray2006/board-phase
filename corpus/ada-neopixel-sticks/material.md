@@ -1,0 +1,77 @@
+# 板相材料 · NeoPixel-Sticks
+
+## L1 结构层 · 器件
+- C1
+- C2
+- C3
+- C4
+- C5
+- C6
+- C7
+- CN1
+- CN2
+- LED1
+- LED2
+- LED3
+- LED4
+- LED5
+- LED6
+- LED7
+- LED8
+- R1
+
+## L1 结构层 · 连接
+- C1.1 -> +5V
+- C1.2 -> GND
+- C2.3 -> +5V
+- C2.4 -> GND
+- C3.5 -> +5V
+- C3.6 -> GND
+- C4.7 -> +5V
+- C4.8 -> GND
+- C5.9 -> +5V
+- C5.10 -> GND
+- C6.11 -> +5V
+- C6.12 -> GND
+- C7.13 -> +5V
+- C7.14 -> GND
+- CN1.15 -> +5V
+- CN1.16 -> GND
+- CN1.17 -> N$9
+- CN2.18 -> +5V
+- CN2.19 -> GND
+- CN2.20 -> N$8
+- LED1.21 -> +5V
+- LED1.22 -> GND
+- LED1.23 -> N$1
+- LED1.24 -> N$10
+- LED2.25 -> +5V
+- LED2.26 -> GND
+- LED2.27 -> N$1
+- LED2.28 -> N$2
+- LED3.29 -> +5V
+- LED3.30 -> GND
+- LED3.31 -> N$2
+- LED3.32 -> N$3
+- LED4.33 -> +5V
+- LED4.34 -> GND
+- LED4.35 -> N$3
+- LED4.36 -> N$4
+- LED5.37 -> +5V
+- LED5.38 -> GND
+- LED5.39 -> N$4
+- LED5.40 -> N$5
+- LED6.41 -> +5V
+- LED6.42 -> GND
+- LED6.43 -> N$5
+- LED6.44 -> N$6
+- LED7.45 -> +5V
+- LED7.46 -> GND
+- LED7.47 -> N$6
+- LED7.48 -> N$7
+- LED8.49 -> +5V
+- LED8.50 -> GND
+- LED8.51 -> N$7
+- LED8.52 -> N$9
+- R1.53 -> N$10
+- R1.54 -> N$8

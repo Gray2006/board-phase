@@ -35,3 +35,8 @@ evidence/*.bs.json
 *.eprj2
 *.bak
 evidence/*.html
+
+# 本地模型和对比结果
+*.gguf
+evidence/demo/
+evidence/compare/

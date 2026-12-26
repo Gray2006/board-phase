@@ -1,0 +1,97 @@
+# 板相材料 · Adafruit-BNO055-Breakout-PCB
+
+## L1 结构层 · 器件
+- C1
+- C2
+- C3
+- C7
+- C8
+- C9
+- CONN3
+- CONN4
+- D1
+- D2
+- JP2
+- JP3
+- Q3
+- R1
+- R3
+- R4
+- SJ1
+- U$2
+- U2
+- X2
+
+## L1 结构层 · 连接
+- C1.1 -> GND
+- C1.2 -> N$1
+- C2.3 -> GND
+- C2.4 -> N$2
+- C3.5 -> GND
+- C3.6 -> N$3
+- C7.7 -> GND
+- C7.8 -> VCC
+- C8.9 -> 3.3V
+- C8.10 -> GND
+- C9.11 -> 3.3V
+- C9.12 -> GND
+- CONN3.13 -> GND
+- CONN3.14 -> SCL
+- CONN3.15 -> SDA
+- CONN3.16 -> VCC
+- CONN4.17 -> GND
+- CONN4.18 -> SCL
+- CONN4.19 -> SDA
+- CONN4.20 -> VCC
+- D1.21 -> NRESET_3V
+- D1.22 -> RESET
+- D2.23 -> GND
+- D2.24 -> N$4
+- JP2.25 -> I2CADDR_3V
+- JP2.26 -> INT_3V
+- JP2.27 -> PS0_3V
+- JP2.28 -> PS1_3V
+- JP3.29 -> 3.3V
+- JP3.30 -> GND
+- JP3.31 -> RESET
+- JP3.32 -> SCL
+- JP3.33 -> SDA
+- JP3.34 -> VCC
+- Q3.35 -> 3.3V
+- Q3.36 -> SCL
+- Q3.37 -> SCL_3V
+- Q3.38 -> SDA
+- Q3.39 -> SDA_3V
+- R1.40 -> 3.3V
+- R1.41 -> SCL
+- R1.42 -> SCL_3V
+- R1.43 -> SDA
+- R1.44 -> SDA_3V
+- R1.45 -> VCC
+- R3.46 -> 3.3V
+- R3.47 -> GND
+- R3.48 -> I2CADDR_3V
+- R3.49 -> N$4
+- R3.50 -> PS0_3V
+- R3.51 -> PS1_3V
+- R4.52 -> 3.3V
+- R4.53 -> NRESET_3V
+- SJ1.54 -> 3.3V
+- SJ1.55 -> I2CADDR_3V
+- U$2.56 -> 3.3V
+- U$2.57 -> GND
+- U$2.58 -> I2CADDR_3V
+- U$2.59 -> INT_3V
+- U$2.60 -> N$1
+- U$2.61 -> N$2
+- U$2.62 -> N$3
+- U$2.63 -> NRESET_3V
+- U$2.64 -> PS0_3V
+- U$2.65 -> PS1_3V
+- U$2.66 -> SCL_3V
+- U$2.67 -> SDA_3V
+- U2.68 -> 3.3V
+- U2.69 -> GND
+- U2.70 -> VCC
+- X2.71 -> N$1
+- X2.72 -> N$2

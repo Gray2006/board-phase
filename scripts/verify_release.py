@@ -21,7 +21,10 @@ def main() -> None:
         run("boardphase.cli", "verify", evidence)
         if "五视角读数" not in html.read_text(encoding="utf-8"):
             raise RuntimeError("缺少 HTML 报告读数")
+        run("boardphase.cli", "demo", "--out", str(Path(tmp) / "demo"))
     run("boardphase.cli", "corpus", "diagnose")
+    for task in ("single-device", "review-list"):
+        run("boardphase.cli", "corpus", "evaluate", "--task", task)
 
 
 if __name__ == "__main__":

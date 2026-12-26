@@ -1,0 +1,96 @@
+# 板相材料 · Adafruit-RGB-LCD-shield-PCB
+
+## L1 结构层 · 器件
+- BLUE
+- DOWN
+- GRN
+- IC1
+- LEFT
+- R1
+- R2
+- RED
+- RESET
+- RIGHT
+- SELECT
+- SJ1
+- SJ2
+- SJ3
+- TM1
+- U$1
+- U1
+- UP
+
+## L1 结构层 · 连接
+- BLUE.1 -> GPB0
+- BLUE.2 -> N$2
+- DOWN.3 -> GND
+- DOWN.4 -> GPA2
+- GRN.5 -> GPA7
+- GRN.6 -> N$3
+- IC1.7 -> +5V
+- IC1.8 -> GND
+- IC1.9 -> GPA0
+- IC1.10 -> GPA1
+- IC1.11 -> GPA2
+- IC1.12 -> GPA3
+- IC1.13 -> GPA4
+- IC1.14 -> GPA6
+- IC1.15 -> GPA7
+- IC1.16 -> GPB0
+- IC1.17 -> GPB1
+- IC1.18 -> GPB2
+- IC1.19 -> GPB3
+- IC1.20 -> GPB4
+- IC1.21 -> GPB5
+- IC1.22 -> GPB6
+- IC1.23 -> GPB7
+- IC1.24 -> SCL
+- IC1.25 -> SDA
+- LEFT.26 -> GND
+- LEFT.27 -> GPA4
+- R1.28 -> SCL
+- R1.29 -> VDDIO
+- R2.30 -> SDA
+- R2.31 -> VDDIO
+- RED.32 -> GPA6
+- RED.33 -> N$4
+- RESET.34 -> GND
+- RESET.35 -> RESET
+- RIGHT.36 -> GND
+- RIGHT.37 -> GPA1
+- SELECT.38 -> GND
+- SELECT.39 -> GPA0
+- SJ1.40 -> +5V
+- SJ1.41 -> 3.3V
+- SJ1.42 -> VDDIO
+- SJ2.43 -> N$7
+- SJ2.44 -> SCL
+- SJ3.45 -> N$6
+- SJ3.46 -> SDA
+- TM1.47 -> +5V
+- TM1.48 -> GND
+- TM1.49 -> N$5
+- U$1.50 -> +5V
+- U$1.51 -> GND
+- U$1.52 -> GPB1
+- U$1.53 -> GPB2
+- U$1.54 -> GPB3
+- U$1.55 -> GPB4
+- U$1.56 -> GPB5
+- U$1.57 -> GPB6
+- U$1.58 -> GPB7
+- U$1.59 -> N$2
+- U$1.60 -> N$3
+- U$1.61 -> N$4
+- U$1.62 -> N$5
+- U1.63 -> +5V
+- U1.64 -> 3.3V
+- U1.65 -> GND
+- U1.66 -> N$6
+- U1.67 -> N$7
+- U1.68 -> RESET
+- U1.69 -> SCL
+- U1.70 -> SDA
+- U1.71 -> VIN
+- UP.72 -> GND
+- UP.73 -> GPA3

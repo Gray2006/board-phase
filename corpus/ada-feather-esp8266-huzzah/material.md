@@ -1,0 +1,146 @@
+# 板相材料 · Adafruit-Feather-ESP8266-HUZZAH-PCB
+
+## L1 结构层 · 器件
+- C2
+- C3
+- C6
+- C7
+- C8
+- CHG
+- D3
+- D4
+- IC1
+- JP1
+- JP3
+- Q1
+- Q2
+- R1
+- R10
+- R11
+- R2
+- R3
+- R4
+- R5
+- R6
+- R7
+- R8
+- R9
+- SJ1
+- SW2
+- U2
+- U3
+- X1
+- X2
+- X4
+
+## L1 结构层 · 连接
+- C2.1 -> 3.3V
+- C2.2 -> GND
+- C3.3 -> GND
+- C3.4 -> VBAT
+- C6.5 -> GND
+- C6.6 -> VBUS
+- C7.7 -> GND
+- C7.8 -> N$8
+- C8.9 -> 3.3V
+- C8.10 -> GND
+- CHG.11 -> N$1
+- CHG.12 -> VBUS
+- D3.13 -> 3.3V
+- D3.14 -> N$5
+- D4.15 -> VBAT
+- D4.16 -> VBUS
+- IC1.17 -> DTR
+- IC1.18 -> GND
+- IC1.19 -> N$2
+- IC1.20 -> N$6
+- IC1.21 -> N$8
+- IC1.22 -> RTS
+- IC1.23 -> TXD
+- IC1.24 -> USB_RX
+- IC1.25 -> VBUS
+- JP1.26 -> 3.3V
+- JP1.27 -> ADC
+- JP1.28 -> CH_PD
+- JP1.29 -> GND
+- JP1.30 -> GPIO12/MISO
+- JP1.31 -> GPIO13/MOSI
+- JP1.32 -> GPIO14/SCK
+- JP1.33 -> RESET
+- JP1.34 -> RXD
+- JP1.35 -> TXD
+- JP3.36 -> EN
+- JP3.37 -> GPIO0
+- JP3.38 -> GPIO12/MISO
+- JP3.39 -> GPIO13/MOSI
+- JP3.40 -> GPIO14/SCK
+- JP3.41 -> GPIO15
+- JP3.42 -> GPIO16
+- JP3.43 -> GPIO2
+- JP3.44 -> GPIO4/SDA
+- JP3.45 -> GPIO5/SCL
+- JP3.46 -> VBAT
+- JP3.47 -> VBUS
+- Q1.48 -> N$12
+- Q1.49 -> RESET
+- Q1.50 -> RTS
+- Q2.51 -> DTR
+- Q2.52 -> GPIO0
+- Q2.53 -> N$13
+- R1.54 -> 3.3V
+- R1.55 -> CH_PD
+- R10.56 -> GPIO0
+- R10.57 -> N$5
+- R11.58 -> RXD
+- R11.59 -> USB_RX
+- R2.60 -> N$1
+- R2.61 -> N$3
+- R3.62 -> 3.3V
+- R3.63 -> RESET
+- R4.64 -> DTR
+- R4.65 -> N$12
+- R5.66 -> N$13
+- R5.67 -> RTS
+- R6.68 -> GND
+- R6.69 -> GPIO15
+- R7.70 -> EN
+- R7.71 -> VBUS
+- R8.72 -> GND
+- R8.73 -> N$4
+- R9.74 -> 3.3V
+- R9.75 -> GPIO2
+- SJ1.76 -> N$7
+- SJ1.77 -> VBAT
+- SW2.78 -> GND
+- SW2.79 -> RESET
+- U2.80 -> 3.3V
+- U2.81 -> EN
+- U2.82 -> GND
+- U2.83 -> VBUS
+- U3.84 -> GND
+- U3.85 -> N$3
+- U3.86 -> N$4
+- U3.87 -> N$7
+- U3.88 -> VBUS
+- X1.89 -> GND
+- X1.90 -> VBAT
+- X2.91 -> 3.3V
+- X2.92 -> ADC
+- X2.93 -> CH_PD
+- X2.94 -> GND
+- X2.95 -> GPIO0
+- X2.96 -> GPIO12/MISO
+- X2.97 -> GPIO13/MOSI
+- X2.98 -> GPIO14/SCK
+- X2.99 -> GPIO15
+- X2.100 -> GPIO16
+- X2.101 -> GPIO2
+- X2.102 -> GPIO4/SDA
+- X2.103 -> GPIO5/SCL
+- X2.104 -> RESET
+- X2.105 -> RXD
+- X2.106 -> TXD
+- X4.107 -> GND
+- X4.108 -> N$2
+- X4.109 -> N$6
+- X4.110 -> VBUS

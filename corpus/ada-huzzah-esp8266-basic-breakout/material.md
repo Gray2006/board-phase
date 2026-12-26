@@ -1,0 +1,99 @@
+# 板相材料 · Adafruit-Huzzah-ESP8266-Basic-Breakout-PCB
+
+## L1 结构层 · 器件
+- C1
+- C2
+- D1
+- D2
+- D3
+- D5
+- D6
+- JP1
+- JP4
+- JP5
+- R1
+- R2
+- R3
+- R4
+- R6
+- R7
+- SW1
+- SW2
+- U1
+- X1
+
+## L1 结构层 · 连接
+- C1.1 -> 3.3V
+- C1.2 -> GND
+- C2.3 -> GND
+- C2.4 -> N$2
+- D1.5 -> RESET
+- D1.6 -> RESET_5V
+- D2.7 -> RXD
+- D2.8 -> RXD_5V
+- D3.9 -> 3.3V
+- D3.10 -> N$1
+- D5.11 -> N$2
+- D5.12 -> VIN
+- D6.13 -> N$2
+- D6.14 -> VBAT
+- JP1.15 -> GND
+- JP1.16 -> RXD_5V
+- JP1.17 -> TXD
+- JP1.18 -> VIN
+- JP4.19 -> ADC
+- JP4.20 -> CH_PD
+- JP4.21 -> GND
+- JP4.22 -> GPIO12
+- JP4.23 -> GPIO13
+- JP4.24 -> GPIO14
+- JP4.25 -> GPIO16
+- JP4.26 -> RESET_5V
+- JP4.27 -> VBAT
+- JP4.28 -> VIN
+- JP5.29 -> 3.3V
+- JP5.30 -> GND
+- JP5.31 -> GPIO0
+- JP5.32 -> GPIO15
+- JP5.33 -> GPIO2
+- JP5.34 -> GPIO4
+- JP5.35 -> GPIO5
+- JP5.36 -> LDO_EN
+- JP5.37 -> RXD_5V
+- JP5.38 -> TXD
+- R1.39 -> 3.3V
+- R1.40 -> CH_PD
+- R2.41 -> GPIO0
+- R2.42 -> N$1
+- R3.43 -> LDO_EN
+- R3.44 -> N$2
+- R4.45 -> 3.3V
+- R4.46 -> RESET
+- R6.47 -> GND
+- R6.48 -> GPIO15
+- R7.49 -> 3.3V
+- R7.50 -> GPIO2
+- SW1.51 -> GND
+- SW1.52 -> RESET
+- SW2.53 -> GND
+- SW2.54 -> GPIO0
+- U1.55 -> 3.3V
+- U1.56 -> GND
+- U1.57 -> LDO_EN
+- U1.58 -> N$2
+- X1.59 -> 3.3V
+- X1.60 -> ADC
+- X1.61 -> CH_PD
+- X1.62 -> GND
+- X1.63 -> GPIO0
+- X1.64 -> GPIO12
+- X1.65 -> GPIO13
+- X1.66 -> GPIO14
+- X1.67 -> GPIO15
+- X1.68 -> GPIO16
+- X1.69 -> GPIO2
+- X1.70 -> GPIO4
+- X1.71 -> GPIO5
+- X1.72 -> RESET
+- X1.73 -> RXD
+- X1.74 -> TXD

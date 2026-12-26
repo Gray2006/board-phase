@@ -14,7 +14,7 @@
 ----------
 模型输出不确定，重跑一次必然不同。所以：
 
-- **调用**：每次 `(材料哈希, 视角, 提示词, 原始回答)` 全部写进 `evidence/*.llm.json`
+- **调用**：每次 `(材料哈希, 视角, 提示词, 原始回答)` 全部写进 `evidence/*.bs.json`
 - **回放**：从落盘文件按顺序取回答，**不调模型**
 - **核验**：比对的是「落盘的回答能不能重放出同一份读数」，不是「重新问模型会不会一样」
 
@@ -289,10 +289,15 @@ def load_calls(path: str | Path) -> list[LlmCall]:
         raise LlmError(f"LLM 记录不是合法 JSON：{exc}") from exc
     if not isinstance(payload, dict):
         raise LlmError("LLM 记录顶层不是对象")
-    calls = payload.get("calls")
+    calls = payload.get("calls", payload.get("llm_calls"))
     if not isinstance(calls, list):
         raise LlmError("LLM 记录里没有 calls 数组")
-    return [LlmCall.from_dict(c) for c in calls if isinstance(c, dict)]
+    if any(not isinstance(c, dict) for c in calls):
+        raise LlmError("调用记录包含无效条目")
+    try:
+        return [LlmCall.from_dict(c) for c in calls]
+    except (ValueError, TypeError) as exc:
+        raise LlmError("模型调用记录格式错误") from exc
 
 
 # ---- 板级提示词的补充说明 ----
@@ -412,6 +417,11 @@ def build_completion(provider: str, model: str | None = None) -> tuple[Completio
 
     from agh.providers_multi import PRESETS, make_client
 
+    from .models import checked, local_completion
+
+    if provider == "gguf":
+        complete, chosen = local_completion(model)
+        return checked(complete), chosen
     preset = PRESETS.get(provider)
     if preset is None:
         known = "、".join(sorted(PRESETS))
@@ -425,6 +435,20 @@ def build_completion(provider: str, model: str | None = None) -> tuple[Completio
         )
 
     chosen = model or preset.get("model", "")
+    if provider in {"ollama", "vllm"}:
+        # AGH 的通用客户端拒绝无密钥请求。本机预设直接使用兼容接口。
+        transport = _ua_transport()
+        url = preset["base_url"].rstrip("/") + "/chat/completions"
+
+        def local(prompt: str) -> str:
+            result = transport(url, {"Content-Type": "application/json"}, {
+                "model": chosen, "stream": False, "temperature": 0,
+                "messages": [{"role": "user", "content": prompt}],
+            })
+            return result["choices"][0]["message"]["content"]
+
+        return checked(local), chosen
+
     client = make_client(provider, model=chosen, transport=_ua_transport())
 
     def complete(prompt: str) -> str:
@@ -434,4 +458,4 @@ def build_completion(provider: str, model: str | None = None) -> tuple[Completio
         # 真实调用第一次跑就炸在这里。
         return client(prompt)
 
-    return complete, chosen
+    return checked(complete), chosen

@@ -1,0 +1,55 @@
+{
+  "ada-ds1307-breakout-board": [],
+  "ada-powerboost-1000c": [],
+  "ada-neopixel-ring": [],
+  "ada-huzzah32-esp32-feather": [
+    "GPIO2"
+  ],
+  "ada-ftdi-friend": [],
+  "ada-16-channel-pwm-servo-driver": [],
+  "ada-trellis": [],
+  "ada-ft232h-breakout": [],
+  "ada-bno055-breakout": [],
+  "ada-huzzah-esp8266-basic-breakout": [],
+  "ada-microlipo": [],
+  "ada-metro-328": [],
+  "ada-feather-esp8266-huzzah": [],
+  "ada-trinket": [],
+  "ada-rgb-lcd-shield": [
+    "VIN"
+  ],
+  "ada-neopixel-sticks": [],
+  "ada-macropad-rp2040": [
+    "MISO"
+  ],
+  "ada-led-backpacks": [],
+  "ada-4-channel-level-shifter": [],
+  "ada-kb2040": [],
+  "ada-mintyboost": [],
+  "ada-qt-py-esp32-c3": [],
+  "ada-bq24074": [],
+  "ada-mcp73833": [],
+  "ada-tfp401-hdmi-to-40pin-tft": [
+    "CTL1",
+    "CTL2",
+    "CTL3",
+    "PWRDN",
+    "PWRDN_O"
+  ],
+  "ada-stemma-soil-sensor": [
+    "D+",
+    "D-",
+    "PA02",
+    "PA03",
+    "PA05",
+    "PA06",
+    "PA07",
+    "PA08",
+    "PA09",
+    "PA10",
+    "PA11",
+    "PA14",
+    "PA15"
+  ],
+  "ada-neopixel-8x8-matrix": []
+}
