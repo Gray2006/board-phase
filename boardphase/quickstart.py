@@ -58,10 +58,13 @@ def cmd_compare(args):
                              missing=sorted(baseline - keys)))
         except (LlmError, OSError, ValueError, RuntimeError) as exc:
             rows.append(dict(provider=provider, ok=False, error=str(exc)))
+    review = cross_review(rows)
     summary = dest / "summary.json"
     try:
         summary.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
         if not demo:
+            (dest / "review.json").write_text(json.dumps(review, ensure_ascii=False, indent=2),
+                                              encoding="utf-8")
             (dest / "index.html").write_text(comparison_page(rows), encoding="utf-8")
     except OSError as exc:
         return fail(str(exc))
@@ -76,12 +79,34 @@ def cmd_compare(args):
     return 0 if all(row["ok"] for row in rows) else 5
 
 
+def cross_review(rows):
+    """每个成功模型只计一票；基线不参与投票。"""
+    from collections import Counter
+
+    voters = {}
+    for row in rows[1:]:
+        if row["ok"]:
+            voters.setdefault((row["provider"], row["model"]),
+                              set(row["shared"]) | set(row["added"]))
+    votes = Counter(item for keys in voters.values() for item in keys)
+    n = len(voters)
+    return dict(models=n, available=n >= 2, votes=dict(sorted(votes.items())),
+                majority=sorted(k for k,v in votes.items() if n >= 2 and v * 2 > n),
+                disputed=sorted(k for k,v in votes.items() if v < n))
+
+
 def comparison_page(rows: list[dict]) -> str:
     from html import escape
 
     from .html_report import _CSS
 
+    review = cross_review(rows)
     cards = []
+    if review["available"]:
+        majority = escape("、".join(review["majority"]) or "无")
+        disputed = escape("、".join(review["disputed"]) or "无")
+        cards.append(f"<section><h2>模型交叉复核</h2>过半支持　{majority}"
+                     f"<p>未获全票　{disputed}</p>投票仅用于筛选待复核项。</section>")
     for row in rows:
         name = escape(row["provider"] + " " + row.get("model", ""))
         title = "核验通过" if row["ok"] else "失败或不完整"

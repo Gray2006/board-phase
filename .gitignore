@@ -40,3 +40,4 @@ evidence/*.html
 *.gguf
 evidence/demo/
 evidence/compare/
+evidence/benchmark/
