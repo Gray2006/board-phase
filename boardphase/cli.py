@@ -29,14 +29,11 @@ import json
 import sys
 from pathlib import Path
 
-from .diagnose import diagnose
-from .drc import DrcError, load_any_result, load_result
+from .drc import DrcError, load_any_result
 from .eprj3 import ProjectError, open_project
-from .frames import BOARD_FRAMES
 from .report import fail, read_json
 from .material import Finding
 from .netlist import NetlistError, load_netlist
-from .verify import TAMPERED, UNSUPPORTED, verify_evidence
 
 EXIT_OK = 0
 EXIT_TAMPERED = 2
@@ -212,6 +209,8 @@ def cmd_check_layout(args: argparse.Namespace) -> int:
 
 
 def cmd_diagnose(args: argparse.Namespace) -> int:
+    from .diagnose import diagnose
+
     try:
         project = open_project(args.project)
     except ProjectError as exc:
@@ -327,7 +326,7 @@ def cmd_drc(args: argparse.Namespace) -> int:
             return fail(str(exc))
 
     try:
-        report = load_result(args.result, designators)
+        report = load_any_result(args.result, designators)
     except DrcError as exc:
         return fail(str(exc))
 
@@ -348,6 +347,8 @@ def cmd_drc(args: argparse.Namespace) -> int:
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
+    from .verify import TAMPERED, UNSUPPORTED, verify_evidence
+
     package = Path(args.package)
     if not package.is_file():
         return fail(f"证据包不存在 {package}")
@@ -366,6 +367,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
 
 
 def cmd_tamper(args: argparse.Namespace) -> int:
+    from .verify import TAMPERED, verify_evidence
+
     """故意改一处再验，用来证明核验不是摆设。
 
     改动不落回原文件：读进来、在内存里改、写临时文件、验临时文件。
@@ -410,6 +413,8 @@ def cmd_tamper(args: argparse.Namespace) -> int:
 
 
 def cmd_frames(_: argparse.Namespace) -> int:
+    from .frames import BOARD_FRAMES
+
     for frame in BOARD_FRAMES:
         print(f"{frame.name}（{frame.principle}）")
         print(f"  看什么：{frame.figure_hint}")

@@ -73,10 +73,12 @@ class DrcReport:
     checked_at: int | None = None
     caveats: list[str] = field(default_factory=list)
 
+    details_complete: bool = True
+
     @property
     def complete(self) -> bool:
         """结果是否完整。incomplete 或 failedItems>0 都不完整。"""
-        if self.state == STATE_INCOMPLETE:
+        if not self.details_complete or self.state == STATE_INCOMPLETE:
             return False
         if self.failed_items > 0:
             return False
@@ -129,12 +131,14 @@ def parse_result(
     else:
         report.caveats.append("结果里没有 state 字段，按未检查处理")
 
-    report.total_count = _as_int(payload.get("totalCount"), report.caveats, "totalCount")
-    report.failed_items = _as_int(payload.get("failedItems"), report.caveats, "failedItems")
-
-    raw_checked = payload.get("checkedAt")
-    if isinstance(raw_checked, (int, float)):
-        report.checked_at = int(raw_checked)
+    total = _count(payload.get("totalCount"))
+    failed = _count(payload.get("failedItems"))
+    if total is None:
+        report.caveats.append("totalCount 缺失或不是非负整数，无法核对违规总数")
+    if failed is None:
+        report.caveats.append("failedItems 缺失或不是非负整数，无法确认检查完成")
+    report.failed_items = failed or 0
+    report.checked_at = _count(payload.get("checkedAt"))
 
     raw_groups = payload.get("groups")
     if isinstance(raw_groups, list):
@@ -142,8 +146,11 @@ def parse_result(
 
     violations = payload.get("violations")
     if isinstance(violations, list):
+        if any(isinstance(v, dict) and not v for v in violations):
+            report.details_complete = False
+            report.caveats.append("PCB 违规明细包含空对象，已跳过")
         report.findings = [
-            _violation_to_finding(v, report.caveats, designators) for v in violations
+            _violation_to_finding(v, report.caveats, designators) for v in violations if v != {}
         ]
         report.findings = [f for f in report.findings if f is not None]  # type: ignore[misc]
     elif violations is None:
@@ -151,29 +158,34 @@ def parse_result(
     else:
         report.caveats.append(f"violations 字段类型异常：{type(violations).__name__}")
 
+    report.total_count = total if total is not None else len(report.findings)
+    mismatch = total is not None and total != len(report.findings)
+    if mismatch:
+        report.caveats.append(f"totalCount 为 {total}，可读违规明细为 {len(report.findings)} 条")
+
     if report.state == STATE_INCOMPLETE:
-        report.caveats.append("引擎报 in_complete：有规则检查失败，本次结果不完整")
+        report.caveats.append("引擎报 incomplete：有规则检查失败，本次结果不完整")
     if report.state == STATE_CHECKING:
         report.caveats.append("引擎报 checking：检查仍在进行，结果会变")
     if report.state == STATE_PASSED and report.findings:
         report.caveats.append(
             f"状态为 passed 但带了 {len(report.findings)} 条违规，以违规明细为准"
         )
-
+    if report.state in (STATE_PASSED, STATE_FAILED) and (
+        total is None or failed is None or mismatch or not isinstance(violations, list)
+        or len(violations) != len(report.findings)
+    ):
+        report.details_complete = False
     return report
 
 
-def _as_int(value: object, caveats: list[str], name: str) -> int:
-    if isinstance(value, bool):  # bool 是 int 子类，先挡住
-        caveats.append(f"{name} 是布尔值，非计数")
-        return 0
-    if isinstance(value, (int, float)):
-        return int(value)
-    if value is None:
-        caveats.append(f"结果里没有 {name} 字段")
-        return 0
-    caveats.append(f"{name} 类型异常：{type(value).__name__}")
-    return 0
+def _count(value: object) -> int | None:
+    """计数允许整数形式的浮点数，不截断小数，也不把布尔值当作数字。"""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return value if isinstance(value, int) and value >= 0 else None
 
 
 def _violation_to_finding(
@@ -454,9 +466,7 @@ def parse_sch_result(
 ) -> DrcReport:
     """把 `collect_sch_drc.js` 的返回折成 DrcReport。
 
-    逐页检查的结果合成一份报告。`failed_items` 记**有违规的页数**——原理图侧
-    没有「没查完」这种状态（要么查了要么报错），语义与 PCB 侧不同，写在这里
-    免得误用。
+    failed_items 只统计检查失败的页数。有违规的页面仍可完成检查。
 
     `designators` 用来把 `primitives` 里的图元 id 折成位号。
     """
@@ -476,20 +486,28 @@ def parse_sch_result(
         report.caveats.append("返回里没有 sheets 字段，无法确认检查覆盖了哪些页")
         return report
 
-    sheet_count = int(payload.get("sheetCount", len(sheets)) or len(sheets))
-    if len(sheets) < sheet_count:
-        report.caveats.append(
-            f"只检查了 {len(sheets)} / {sheet_count} 页原理图，未覆盖全部页面"
-        )
+    sheet_count = _count(payload.get("sheetCount"))
+    incomplete = sheet_count != len(sheets) or bool(report.caveats)
+    if sheet_count is None:
+        report.caveats.append("sheetCount 缺失或无效，无法确认原理图覆盖范围")
+    elif len(sheets) < sheet_count:
+        report.caveats.append(f"只检查了 {len(sheets)} / {sheet_count} 页原理图，未覆盖全部页面")
+    elif incomplete:
+        report.caveats.append(f"检查记录 {len(sheets)} / {sheet_count} 页，无法确认覆盖全部页面")
 
     # 注意：`passed:false` 不能当成「这一页有问题」。引擎每页返回整张原理图的违规，
     # 所以**任何一页有违规，所有页的布尔门禁都是 false**（实测 1 条悬空引脚
     # 让 3 页全部 passed:false）。这里只统计「检查本身失败」的页数，
     # 有问题的页数从去重后的违规的 `sheet` 字段反推。
     broken_sheets = 0
+    seen_pages: set[str] = set()
     for sheet in sheets:
-        if not isinstance(sheet, dict):
+        uuid = sheet.get("uuid") if isinstance(sheet, dict) else None
+        if not isinstance(uuid, str) or not uuid.strip() or uuid in seen_pages:
+            incomplete = True
+            report.caveats.append("原理图页 uuid 缺失或重复，无法确认覆盖全部页面")
             continue
+        seen_pages.add(uuid)
         if sheet.get("error"):
             broken_sheets += 1
             report.caveats.append(
@@ -498,8 +516,27 @@ def parse_sch_result(
 
     raw_violations = payload.get("violations")
     if not isinstance(raw_violations, list):
-        report.caveats.append("返回里没有 violations 数组，按零违规处理——需人工复核")
+        incomplete = True
+        report.caveats.append("返回里没有 violations 数组，无法判断有没有违规")
         raw_violations = []
+
+    # 采集脚本按页追加原始记录。核对须在跨页去重前进行。
+    page_counts = [
+        _count(page.get("violations")) if "violations" in page else None
+        for page in sheets if isinstance(page, dict)
+    ]
+    if any(isinstance(page, dict) and "violations" in page
+           and _count(page["violations"]) is None for page in sheets):
+        incomplete = True
+        report.caveats.append("原理图页违规计数无效")
+    declared = sum(n for n in page_counts if n is not None)
+    if declared > len(raw_violations) or (
+        None not in page_counts and declared != len(raw_violations)
+    ):
+        incomplete = True
+        report.caveats.append(
+            f"各页声明违规共 {declared} 条，去重前明细为 {len(raw_violations)} 条"
+        )
 
     # 去重：`sch_Drc.check` 虽然只针对当前页，但返回的违规列表是**整个原理图**的。
     # 逐页跑就会把同一条违规报 N 次（实测：1 条悬空引脚 × 3 页 = 3 条）。
@@ -509,8 +546,9 @@ def parse_sch_result(
     deduped: list[dict[str, Any]] = []
     duplicates = 0
     for raw in raw_violations:
-        if not isinstance(raw, dict):
-            deduped.append({"type": "error", "rule": "UNKNOWN", "primitives": [], "_raw": raw})
+        if not isinstance(raw, dict) or not raw:
+            incomplete = True
+            report.caveats.append("原理图违规明细为空或不是对象，已跳过")
             continue
         key = _sch_violation_key(raw)
         if key in seen:
@@ -532,7 +570,9 @@ def parse_sch_result(
     report.total_count = len(deduped)
     report.failed_items = broken_sheets
 
-    if report.total_count > 0 or broken_sheets > 0:
+    if incomplete or broken_sheets:
+        report.state = STATE_INCOMPLETE
+    elif report.total_count > 0 or payload.get("allPassed") is False:
         report.state = STATE_FAILED
 
     all_passed = payload.get("allPassed")

@@ -42,13 +42,29 @@
 ## 安装
 
 ```bash
-pip install agh-gestalt>=5.14
 git clone https://github.com/Gray2006/board-phase.git
 cd board-phase
 pip install -e .
 ```
 
 只需要 Python 3.10+。**不需要启动嘉立创EDA**就能做诊断与核验 —— 直读磁盘工程。
+
+## 用示例工程验证安装
+
+在仓库根目录运行以下命令，无需启动编辑器或配置模型密钥。
+
+```bash
+bs diagnose --project tests/fixtures/eprj3-example
+bs verify evidence/eprj3-example.bs.json
+```
+
+看到 `VERIFIED` 表示材料、五路读数和合并结论均可重放。它只验证证据一致性，不能证明电路板通过了 DRC。
+
+| 想确认的问题 | 查看位置 |
+|---|---|
+| 检查是否完整 | `bs drc 文件名 --json` 的 `complete`，退出码 5 表示不完整 |
+| 检查发现了哪些违规 | `bs drc 文件名` 的明细，退出码 0 也可能有违规 |
+| 诊断结果能否复现 | `bs verify` 的核验结论 |
 
 ## 跑起来
 
@@ -92,6 +108,7 @@ bs corpus collect --engine-dir .tmp/engine
 
 # 单独检查一份 DRC 结果（结果不完整时退出码为 5）
 bs drc drc.json --project path/to/MyBoard
+bs drc sch-drc.json --json
 
 # 离线核验：不联网、不开EDA，重放一遍并逐位比对
 bs verify evidence/MyBoard.bs.json
@@ -156,7 +173,10 @@ $ bs drc drc.json
 引擎在「有规则检查失败」时会把 `state` 置为 `incomplete`、`failedItems` 大于 0。
 此时**不能当成检查通过**，也不能当成板子有问题——是「这次没查完」。
 
-板相把它当成独立状态：
+板相也会检查数据是否齐全。PCB 结果缺少有效计数、违规明细缺失或条数不符时，
+即使引擎返回 `passed`，也会标记 `complete: false`。原理图结果需要提供
+`sheetCount`、各页唯一的 `uuid` 和 `violations` 数组。缺页、重复页或采集报错
+都会影响完整性。CI 应检查退出码和 `complete` 字段。
 
 - `bs drc` 与 `bs diagnose` 遇到不完整结果时**退出码为 5**
 - 诊断输出里明确写「判词只作线索，不能当结论」
@@ -468,7 +488,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-261 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
+288 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
 
 ## 许可
