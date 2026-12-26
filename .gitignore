@@ -34,3 +34,4 @@ evidence/*.bs.json
 # 嘉立创EDA 本地缓存（工程本身要提交，缓存不要）
 *.eprj2
 *.bak
+evidence/*.html

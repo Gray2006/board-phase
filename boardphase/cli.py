@@ -92,6 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="JSON",
         help="从落盘记录回放模型格子，不调用模型",
     )
+    diag.add_argument("--html", metavar="FILE", help="同时写入独立离线 HTML 报告")
     diag.add_argument("--out", help="证据包输出路径（默认 evidence/<工程名>.bs.json）")
     diag.add_argument("--json", action="store_true", help="以 JSON 输出诊断结果")
 
@@ -301,7 +302,18 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         out_path = Path(args.out)
     else:
         out_path = Path("evidence") / f"{project.name}.bs.json"
-    written = evidence.write(out_path)
+    html_path = Path(args.html) if args.html else None
+    if html_path and (html_path.suffix.lower() not in (".html", ".htm")
+                      or html_path.resolve() == out_path.resolve()):
+        return fail("报告须使用 .html 或 .htm，且不能与证据包同名", EXIT_USAGE)
+    try:
+        written = evidence.write(out_path)
+        if html_path:
+            from .html_report import write_html
+
+            write_html(evidence, html_path)
+    except OSError as exc:
+        return fail(f"无法写入诊断文件：{exc}")
 
     if args.json:
         print(json.dumps(diagnosis.as_dict(), ensure_ascii=False, indent=2))
@@ -310,6 +322,8 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
         print()
         print(f"证据包：{written}")
         print(f"核验：bs verify {written}")
+        if html_path:
+            print(f"报告：{html_path}")
 
     # 引擎 DRC 不完整时不能退 0：那会把「没查完」当成「诊断成功」。
     return EXIT_INCOMPLETE if not diagnosis.drc_complete else EXIT_OK

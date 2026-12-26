@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boardphase"
-version = "0.7.0"
+version = "0.8.0"
 description = "多视角板级诊断：把一块板交给五个互不相见的视角，按立场合并出共缺口与冲突对"
 readme = "README.md"
 requires-python = ">=3.10"
