@@ -135,3 +135,14 @@ def test_gguf_identifier_constraints(tmp_path, monkeypatch):
     path.touch()
     complete, _ = build_completion("gguf", str(path))
     assert complete("材料：\n- C1\n- R2\n- C1.1 -> GND\n## 项名规范\n- U1") == GOOD
+
+
+def test_invalid_thread_setting(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    monkeypatch.setitem(sys.modules, "llama_cpp", SimpleNamespace(Llama=None))
+    path = tmp_path / "test.gguf"
+    path.touch()
+    monkeypatch.setenv("BOARDPHASE_THREADS", "0")
+    with pytest.raises(LlmError, match="BOARDPHASE_THREADS"):
+        build_completion("gguf", str(path))

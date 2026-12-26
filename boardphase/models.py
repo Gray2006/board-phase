@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from agh.providers_multi import PRESETS
@@ -31,7 +32,14 @@ def local_completion(model: str | None):
     except ImportError as exc:
         raise LlmError('请安装本地推理依赖：python -m pip install -e ".[local]"') from exc
     try:
-        engine = Llama(model_path=str(path), n_ctx=4096, n_threads=4, verbose=False)
+        threads = int(os.getenv("BOARDPHASE_THREADS", "2"))
+        if not 1 <= threads <= 64:
+            raise ValueError
+    except ValueError:
+        raise LlmError("BOARDPHASE_THREADS 须为 1 至 64 的整数") from None
+    try:
+        engine = Llama(model_path=str(path), n_ctx=4096, n_threads=threads,
+                       n_threads_batch=threads, verbose=False)
     except Exception as exc:
         raise LlmError(f"GGUF 加载失败：{path.name}，请确认模型格式和内存") from exc
 
@@ -58,6 +66,9 @@ def local_completion(model: str | None):
         for key in ("figure", "ground", "gaps", "features"):
             properties[key]["items"] = {"enum": ids}
         properties["figure"]["minItems"] = 1
+        from .llm import _frame_from_prompt
+
+        print(f"本地推理 · {path.name} · {_frame_from_prompt(prompt)}", file=sys.stderr, flush=True)
         result = engine.create_chat_completion(
             messages=[{"role": "user", "content": prompt}], temperature=0,
             max_tokens=512, response_format={"type": "json_object", "schema": schema},

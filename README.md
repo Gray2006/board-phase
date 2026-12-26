@@ -265,7 +265,7 @@ bs diagnose --project tests/fixtures/eprj3-example --llm gguf --llm-model "model
 bs verify evidence/local.bs.json
 ```
 
-也可用 `BOARDPHASE_GGUF` 指定文件。本地后端通过结构化生成约束引用范围，使用 4096 token 上下文。过长输入会失败，请先尝试小工程。模型仍可能混淆前景和背景，或在摘要中作出错误解释。
+也可用 `BOARDPHASE_GGUF` 指定文件。默认使用 2 个 CPU 线程，机器繁忙时可将环境变量 `BOARDPHASE_THREADS` 设为 1。进度输出到标准错误，不会干扰 JSON。本地后端通过结构化生成约束引用范围，使用 4096 token 上下文。过长输入会失败，请先尝试小工程。模型仍可能混淆前景和背景，或在摘要中作出错误解释。
 
 ### 多模型比较
 
@@ -477,7 +477,7 @@ python scripts/verify_release.py
 
 GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同脚本。
 
-318 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
+319 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
 
 ## 许可
