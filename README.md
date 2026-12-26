@@ -2,7 +2,9 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程。
 
-**v0.9.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v0.10.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+
+版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
 ## 第一次使用
 
@@ -29,6 +31,7 @@ bs verify evidence/review.bs.json
 | 想做什么 | 命令 |
 |---|---|
 | 检查模型配置，不发请求 | `bs models` |
+| 自动注入故障并生成评测报告 | `bs benchmark` |
 | 批量诊断自带题库 | `bs corpus diagnose` |
 | 查看复核清单的结构评测 | `bs corpus evaluate --task review-list` |
 | 阅读命令选项 | `bs diagnose --help` |
@@ -287,6 +290,33 @@ bs compare --project tests/fixtures/eprj3-example --model ollama:qwen2.5:7b --mo
 bs diagnose --project tests/fixtures/eprj3-example --llm-replay evidence/local.bs.json --rounds 1 --out evidence/replay.bs.json
 ```
 
+## 无需标注的结构变化评测
+
+在仓库根目录运行 `bs benchmark`，浏览器打开 `evidence/benchmark/index.html`。默认离线执行，每块板每类最多 10 个场景，可用 `--limit` 调整。JSON 保存变化位置、五视角响应和各策略判断，SQLite 在同一输出目录保留历次得分和策略切换记录。原始工程保持不变。
+
+本次共生成 2,017 个场景。信号断开 290、器件断连 299、改接网络 300、电源断开 254、地线断开 274、保持度数的交叉误接 300、顺序扰动对照 300。电源及地线按名称识别，每次变异均检查能否逆向还原原连接。对照只改变记录顺序，输入经过排序，不能据此推断真实工程误报率。
+
+按原板 ID 稳定分组，18 块训练、6 块验证、6 块留出。仅使用器件和连接，排除原始判词和故障标签。每个视角分别比较前景、背景与缺口。训练集从四种固定策略中选择候选，验证集 F1 提升且误报不增加才替换当前策略。留出集只计分。本轮开发中曾检查过该留出集，结果属于回归基准，仍需要全新工程做独立验证。
+
+| 留出集策略 | 检出 / 变化 | 误报 / 对照 | F1 |
+|---|---:|---:|---:|
+| 至少两个视角变化 | 146 / 346 | 0 / 60 | 59.35% |
+| 任一视角变化 | 249 / 346 | 0 / 60 | 83.70% |
+| 器件或网络连接数量变化 | 286 / 346 | 0 / 60 | 90.51% |
+| 任一视角或连接数量变化 | 296 / 346 | 0 / 60 | 92.21% |
+
+选中策略的召回率为 85.55%。漏掉的 50 个场景均为交叉误接。评测目标是检测与已知基线的差异，不能证明原设计正确、单板缺陷检出率或 AI 准确率。题库中 6 份历史 DRC 的完整性和判词总数会单独与 3 份材料核对。
+
+```bash
+bs benchmark
+bs benchmark --before baseline/material.md --after revised/material.md
+bs benchmark --rollback
+```
+
+第二条命令使用同一输出目录最近一次的策略，并同时列出增删连接。即使 alert 为 false 也应检查明细。回滚时请保持相同 manifest、limit 和 out。自动选择仅用于差异复核，不修改模型权重、原有单板诊断或历史证据。每次运行覆盖最新 HTML 和 JSON，历史汇总保存在 history.sqlite。跨项目请使用不同的 `--out` 目录。
+
+`bs compare` 另生成 `review.json`。相同供应商和模型名只计一次，规则基线与失败组不投票。至少两个成功模型才统计过半支持与未获全票项，模型票数不能充当人工标签。使用不同本地模型时请确保文件名不同。
+
 ## 诊断评估
 
 题库共 30 块。3 块带有引擎判词，另 27 块是从不同 Adafruit EAGLE 设计提取的器件与网络邻接快照，均已固定来源版本。它们用于结构回归，不含引脚编号、几何信息或 EDA 判词。详见 [样本来源与许可](corpus/SOURCES.md)。
@@ -481,7 +511,7 @@ python scripts/verify_release.py
 
 GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同脚本。
 
-320 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
+326 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
 
 ## 许可

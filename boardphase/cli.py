@@ -49,6 +49,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    bench = sub.add_parser("benchmark", help="离线故障注入、策略评测与回滚")
+    bench.add_argument("--manifest", default="corpus/corpus.json")
+    bench.add_argument("--limit", type=int, default=10)
+    bench.add_argument("--out", default="evidence/benchmark")
+    bench.add_argument("--before", help="基线 material.md")
+    bench.add_argument("--after", help="待复核 material.md")
+    bench.add_argument("--rollback", action="store_true")
+
     demo = sub.add_parser("demo", help="离线跑通示例，生成 HTML 并核验")
     demo.add_argument("--out", default="evidence/demo")
     models = sub.add_parser("models", help="列出供应商和配置状态，不联网")
@@ -628,6 +636,10 @@ def cmd_corpus(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "benchmark":
+        from .benchmark import command
+        return command(args)
 
     if args.command in ("demo", "models", "compare"):
         from .quickstart import cmd_compare, cmd_models
