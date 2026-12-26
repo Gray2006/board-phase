@@ -51,7 +51,7 @@ cd board-phase
 pip install -e .
 ```
 
-只需要 Python 3.10+。**不需要启动嘉立创EDA**就能做诊断与核验 —— 直读磁盘工程。
+只需要 Python 3.11+。**不需要启动嘉立创EDA**就能做诊断与核验 —— 直读磁盘工程。
 
 ## 用示例工程验证安装
 
@@ -508,6 +508,8 @@ python scripts/verify_release.py
 ```
 
 验证脚本会运行全部测试，再用示例工程生成 HTML、核验 JSON，并批量诊断题库。题库规模和标注进度由 `bs corpus check` 单独检查。
+
+GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同脚本。
 
 297 个测试，覆盖解析层、材料层、五视角、诊断、核验、题库与三类篡改检测。
 测试用真实的官方 eprj3 工程作为输入，见 [tests/fixtures/README.md](tests/fixtures/README.md)。
