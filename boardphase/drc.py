@@ -146,8 +146,11 @@ def parse_result(
 
     violations = payload.get("violations")
     if isinstance(violations, list):
+        if any(isinstance(v, dict) and not v for v in violations):
+            report.details_complete = False
+            report.caveats.append("PCB 违规明细包含空对象，已跳过")
         report.findings = [
-            _violation_to_finding(v, report.caveats, designators) for v in violations
+            _violation_to_finding(v, report.caveats, designators) for v in violations if v != {}
         ]
         report.findings = [f for f in report.findings if f is not None]  # type: ignore[misc]
     elif violations is None:
@@ -517,6 +520,24 @@ def parse_sch_result(
         report.caveats.append("返回里没有 violations 数组，无法判断有没有违规")
         raw_violations = []
 
+    # 采集脚本按页追加原始记录。核对须在跨页去重前进行。
+    page_counts = [
+        _count(page.get("violations")) if "violations" in page else None
+        for page in sheets if isinstance(page, dict)
+    ]
+    if any(isinstance(page, dict) and "violations" in page
+           and _count(page["violations"]) is None for page in sheets):
+        incomplete = True
+        report.caveats.append("原理图页违规计数无效")
+    declared = sum(n for n in page_counts if n is not None)
+    if declared > len(raw_violations) or (
+        None not in page_counts and declared != len(raw_violations)
+    ):
+        incomplete = True
+        report.caveats.append(
+            f"各页声明违规共 {declared} 条，去重前明细为 {len(raw_violations)} 条"
+        )
+
     # 去重：`sch_Drc.check` 虽然只针对当前页，但返回的违规列表是**整个原理图**的。
     # 逐页跑就会把同一条违规报 N 次（实测：1 条悬空引脚 × 3 页 = 3 条）。
     # 判据用 `primitives[].sheet + primitiveId` 而不是「页 uuid」，因为同一条违规
@@ -525,9 +546,9 @@ def parse_sch_result(
     deduped: list[dict[str, Any]] = []
     duplicates = 0
     for raw in raw_violations:
-        if not isinstance(raw, dict):
+        if not isinstance(raw, dict) or not raw:
             incomplete = True
-            report.caveats.append("原理图违规明细不是对象，已跳过")
+            report.caveats.append("原理图违规明细为空或不是对象，已跳过")
             continue
         key = _sch_violation_key(raw)
         if key in seen:

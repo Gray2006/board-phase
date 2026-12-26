@@ -43,3 +43,28 @@ def test_drc_json_exit(tmp_path, capsys, payload, code):
     path.write_text(json.dumps({"ok": True, "value": payload}), encoding="utf-8")
     assert main(["drc", str(path), "--json"]) == code
     assert json.loads(capsys.readouterr().out)["complete"] is (code == 0)
+
+
+@pytest.mark.parametrize("payload", [
+    dict(state="failed", totalCount=1, failedItems=0, violations=[{}]),
+    dict(sheets=[{"uuid": "a", "violations": 1}], sheetCount=1,
+         allPassed=False, violations=[]),
+    dict(sheets=[{"uuid": "a", "violations": False}], sheetCount=1, violations=[]),
+])
+def test_missing_details_exit(tmp_path, capsys, payload):
+    path = tmp_path / "broken.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["drc", str(path), "--json"]) == 5
+    result = json.loads(capsys.readouterr().out)
+    assert not result["complete"]
+    assert result["caveats"]
+
+
+def test_count_before_cross_page_deduplication():
+    item = {"rule": "pin", "primitives": [{"sheet": "a", "primitiveId": "R1"}]}
+    report = parse_sch_result(dict(
+        sheets=[{"uuid": name, "violations": 1} for name in ("a", "b")],
+        sheetCount=2, violations=[item, item], allPassed=False,
+    ))
+    assert report.complete
+    assert report.total_count == 1
