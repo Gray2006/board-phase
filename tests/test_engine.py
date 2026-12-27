@@ -307,3 +307,34 @@ def test_shell_check_silent_when_session_unknown(monkeypatch, tmp_path: Path):
     engine = _engine_with_sessions(monkeypatch, [])
     monkeypatch.setattr("time.sleep", lambda _: None)
     assert engine.shell_check(project) == ""
+
+
+def test_ready_session_not_rejected_for_generic_title(monkeypatch, tmp_path: Path):
+    project = tmp_path / "board.eprj3"
+    project.touch()
+    engine = _engine_with_sessions(monkeypatch, [
+        {"sessionId": "sid", "path": str(project), "title": "JLCEDA Pro - V4.1.140"},
+    ])
+    monkeypatch.setattr(engine, "wait_ready", lambda sid: sid == "sid")
+    monkeypatch.setattr(engine, "shell_check", lambda _p: pytest.fail("title must not gate ready API"))
+    assert engine.wait_project_ready("sid", project) is True
+
+
+def test_ready_session_rejects_different_project(monkeypatch, tmp_path: Path):
+    project = tmp_path / "board.eprj3"
+    engine = _engine_with_sessions(monkeypatch, [
+        {"sessionId": "sid", "path": str(tmp_path / "other.eprj3")},
+    ])
+    monkeypatch.setattr(engine, "wait_ready", lambda _: True)
+    with pytest.raises(EngineError, match="路径"):
+        engine.wait_project_ready("sid", project)
+
+
+def test_loading_error_keeps_title_as_advisory(monkeypatch, tmp_path: Path):
+    engine = Engine(exe="lceda-pro")
+    def fail_probe(_):
+        raise EngineError("actual readiness failed")
+    monkeypatch.setattr(engine, "wait_ready", fail_probe)
+    monkeypatch.setattr(engine, "shell_check", lambda _p: "疑似空壳")
+    with pytest.raises(EngineError, match="(?s)actual readiness failed.*辅助线索"):
+        engine.wait_project_ready("sid", tmp_path / "board.eprj3")
