@@ -120,3 +120,12 @@ python -m boardphase.cli diagnose --project "$project" \
   --out "$out/live.bs.json" --html "$out/live.html" --rounds 1 --json > "$out/diagnose.json"
 python -m boardphase.cli verify "$out/live.bs.json" --json | tee "$out/verify.json"
 python -m boardphase.cli review "$out/live.bs.json" --json > "$out/review.json"
+# Perturb one unlocked routed line in the disposable project copy, obtain native
+# width violation data, then restore it. No original sources are edited.
+timeout 240 "$wrapper" invoke --session "$session" --code-file "$PWD/scripts/probe_native_repair.js" --timeout 210000 > "$out/repair-probe.json" 2>"$out/repair-probe.stderr"
+python - "$out/repair-probe.json" <<'PY'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+print(json.dumps(x,ensure_ascii=False))
+assert x["ok"] and x["value"]["ok"]
+PY
