@@ -616,5 +616,45 @@
       }
     ],
     "control": []
+  },
+  "later_positive_native_run": {
+    "commit": "43e4b5aaf1921db42742824b477b88aebb8ebf5b",
+    "run": 52054799569,
+    "repair": {
+      "schema": "boardphase.easyeda-repair/1",
+      "candidate": "candidate/prompt-badge-4layer.eprj3",
+      "attempts": [
+        {
+          "uuid": "00098704fda1815c",
+          "rule": "copperThickness1oz",
+          "beforeMil": 0.1,
+          "afterMil": 5,
+          "minMm": 0.127,
+          "status": "accepted_candidate"
+        }
+      ],
+      "accepted_count": 1,
+      "rolled_back_count": 0,
+      "source_unchanged": true,
+      "reopened_verified": true,
+      "source_files_sha256": {
+        "prompt-badge-4layer.eprj3": "7ebbf17a19a06173982e77fb182be5215d6a523e57df50b9b77ff6f7a58916cd",
+        "panel/Panel1.epan2": "f92103c51948700b235ffbeaa6ade9ad94c019cb0a7483291b55acb31bc70a88",
+        "pcb/PCB1.epcb2": "f53dab603f5828abb3e53b55d553b60120d8a99dea9ee11d8e08b2ecc148ef07",
+        "sch/Schematic1/P1.esch2": "0c718e85bf852c3bbc1a85151d45428a8e1d5aeb25afb103c7c3e02baaf72d62",
+        "sch/Schematic1/Schematic1.ecfg": "8c368a1c5d5e299d6002368ae8c33f7dd6f5db066a7a97331b17e41029152b13"
+      },
+      "candidate_files_sha256": {
+        "prompt-badge-4layer.eprj3": "90df72e4c5e4997478538f165c2396526c7cc0d1149bd24cf8adc5183a95c6ce",
+        "panel/Panel1.epan2": "f92103c51948700b235ffbeaa6ade9ad94c019cb0a7483291b55acb31bc70a88",
+        "pcb/PCB1.epcb2": "0b8dd5cd96672b5987754bd97b98a321d8bdb586d1140d339caa228aacaf2cc1",
+        "sch/Schematic1/P1.esch2": "0c718e85bf852c3bbc1a85151d45428a8e1d5aeb25afb103c7c3e02baaf72d62",
+        "sch/Schematic1/Schematic1.ecfg": "8c368a1c5d5e299d6002368ae8c33f7dd6f5db066a7a97331b17e41029152b13"
+      },
+      "pcb_observations_before": 2,
+      "pcb_observations_after": 1,
+      "limits": "仅支持明确规则的未锁定顶层直线最小线宽试修；未改变网络、路径、原理图、规则或原工程。候选仍需工程师复核。"
+    },
+    "workflow": "positive repair and reopen verified; extra challenge setup initial ready:false before any challenge edit"
   }
 }

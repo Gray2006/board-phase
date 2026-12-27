@@ -169,10 +169,15 @@ x=json.load(open(sys.argv[1],encoding="utf-8")); assert x["ok"] and x["value"]["
 print(x["value"]["sessionId"])
 PY2
 )
-timeout 240 "$wrapper" invoke --session "$challenge_session" --code 'return {ready:await eda.dmt_Project.waitForReady()};' --timeout 180000 > "$out/challenge-ready.json"
-python - "$out/challenge-ready.json" <<'PY2'
+# A first native probe can return ready:false while the project is loading.
+# Use the same production polling and exact-path guard that repairs use.
+python - "$wrapper" "$challenge_session" "$project" > "$out/challenge-ready.json" <<'PY2'
 import json,sys
-x=json.load(open(sys.argv[1],encoding="utf-8"));assert x["ok"] and x["value"]["ready"] is True
+from pathlib import Path
+from boardphase.engine import Engine
+ready=Engine(sys.argv[1]).wait_project_ready(sys.argv[2],Path(sys.argv[3]))
+assert ready is True
+print(json.dumps({"ready":ready}))
 PY2
 timeout 360 "$wrapper" invoke --session "$challenge_session" --code-file "$PWD/scripts/inject_native_rollback_challenge.js" --timeout 330000 > "$out/challenge.json"
 challenge=$(python - "$out/challenge.json" <<'PY2'
