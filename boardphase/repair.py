@@ -75,9 +75,25 @@ def _scalar(fields: dict, key: str) -> Atom | None:
     return row[0] if isinstance(row, list) and len(row) == 1 and isinstance(row[0], Atom) else None
 
 
+def _unique_target(root, target):
+    """Reject UUID collisions even across different object types."""
+    pending = [root]
+    seen = 0
+    while pending:
+        row = pending.pop()
+        if _kind(row) in ("uuid", "tstamp") and len(row) > 1 and isinstance(row[1], Atom):
+            if row[1].value.lower() == target.lower():
+                seen += 1
+        pending.extend(x for x in row if isinstance(x, list))
+    if not target.strip() or seen != 1:
+        raise KiCadError("目标 UUID 无法唯一定位")
+
+
 def _route(text: str, uuid: str) -> tuple[Atom, Decimal]:
     found = []
-    for row in _atoms(text)[1:]:
+    root = _atoms(text)
+    _unique_target(root, uuid)
+    for row in root[1:]:
         if not isinstance(row, list) or _kind(row) not in ("segment", "arc"):
             continue
         fields: dict = {}
@@ -224,6 +240,7 @@ def patch_text(original: bytes, plan: dict) -> bytes:
     text = original.decode("utf-8")
     records = []
     root = _atoms(text)
+    _unique_target(root, plan["uuid"])
     for row in root[1:]:
         if not isinstance(row, list) or _kind(row) != "gr_text":
             continue

@@ -1,0 +1,72 @@
+{
+  "schema": "boardphase.physical-diff/1",
+  "engine": "kicad",
+  "before_sha256": "37ee1abe06caa2423c87a80a427200857489e95b97ff28e1080dc904e72eab9e",
+  "after_sha256": "7e9889cf15ce001e4c65a5a19087aa4a9e26bfdae3e1452e44be7c356137bea3",
+  "copper_order_changed": false,
+  "stack_records_changed": false,
+  "board_thickness_record_changed": false,
+  "identity_conflicts": 0,
+  "missing_id_before": 0,
+  "missing_id_after": 0,
+  "untracked_before": 0,
+  "untracked_after": 0,
+  "counts": {
+    "changed": 1
+  },
+  "total": 1,
+  "offset": 0,
+  "limit": 32,
+  "next_offset": null,
+  "items": [
+    {
+      "id": "18223476-7007-4663-b74f-b3fa175852c6",
+      "change": "changed",
+      "changed_fields": [
+        "width_mm"
+      ],
+      "before": {
+        "kind": "trace",
+        "subtype": "segment",
+        "id": "18223476-7007-4663-b74f-b3fa175852c6",
+        "record_key": "45",
+        "net": "/SDO{slash}ADR",
+        "copper_layers": [
+          "F.Cu"
+        ],
+        "start_mm": [
+          "147.9325",
+          "106.0955"
+        ],
+        "end_mm": [
+          "147.9325",
+          "105.8"
+        ],
+        "mid_mm": null,
+        "width_mm": "0.0001"
+      },
+      "after": {
+        "kind": "trace",
+        "subtype": "segment",
+        "id": "18223476-7007-4663-b74f-b3fa175852c6",
+        "record_key": "45",
+        "net": "/SDO{slash}ADR",
+        "copper_layers": [
+          "F.Cu"
+        ],
+        "start_mm": [
+          "147.9325",
+          "106.0955"
+        ],
+        "end_mm": [
+          "147.9325",
+          "105.8"
+        ],
+        "mid_mm": null,
+        "width_mm": "0.15"
+      }
+    }
+  ],
+  "scope": "selected_matched_source_fields_not_complete_geometry_or_verified_revision_identity_or_electrical_connectivity",
+  "data_not_instruction": true
+}

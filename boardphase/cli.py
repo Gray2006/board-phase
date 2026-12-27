@@ -140,6 +140,16 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
+    design = sub.add_parser("design", help="KiCad 设计意图、手册检索与 PCB 对照")
+    design.add_argument("--board", required=True, type=Path)
+    design.add_argument("--after", type=Path)
+    design.add_argument("--evidence", type=Path)
+    design.add_argument("--after-evidence", type=Path)
+    design.add_argument("--intent", default="复核供电和接口", help="预期用途、接口和约束")
+    design.add_argument("--manuals", type=Path, help="本地手册目录，文件名为大写型号.pdf")
+    design.add_argument("--fetch", action="store_true", help="允许下载已固定版本的厂商手册")
+    design.add_argument("--gguf", type=Path, help="可选本地模型文件")
+    design.add_argument("--out", required=True, type=Path, help="新建离线 HTML")
     ph=sub.add_parser("physical",help="只读多层 PCB 与对象精细定位报告")
     ph.add_argument("--engine",choices=["kicad","easyeda"],required=True)
     ph.add_argument("--project",required=True)
@@ -787,6 +797,15 @@ def main(argv: list[str] | None = None) -> int:
                       "limits": "不将失败、缺失数据或未完成候选视为通过"}
             print(json.dumps(result, ensure_ascii=False))
             return EXIT_INCOMPLETE
+
+    if args.command == "design":
+        from .design import run_design
+        try:
+            run_design(args)
+        except (ValueError, OSError, RuntimeError, KeyError, TypeError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+        print(args.out)
+        return EXIT_OK
 
     if args.command == "physical":
         from .physical import Physical,render_markdown
