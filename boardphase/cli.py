@@ -140,6 +140,18 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
+    ef = sub.add_parser("eda-repair", help="在嘉立创离线副本上执行受约束线宽试修并重开复检")
+    ef.add_argument("--project", required=True)
+    ef.add_argument("--out", required=True, help="工程目录外的新目录")
+    ef.add_argument("--engine")
+    ef.add_argument("--max-attempts", type=int, default=4)
+
+    fix = sub.add_parser("kicad-repair", help="在独立副本上自动试修线宽及独立丝印文字违规，真实引擎复检失败则回滚")
+    fix.add_argument("--board", required=True)
+    fix.add_argument("--out", required=True, help="工程目录外的新目录")
+    fix.add_argument("--engine", default="kicad-cli")
+    fix.add_argument("--max-attempts", type=int, default=16)
+
     kr = sub.add_parser("kicad-recheck", help="对比两次实际 KiCad 检查证据")
     kr.add_argument("--before", required=True)
     kr.add_argument("--after", required=True)
@@ -706,6 +718,29 @@ def main(argv: list[str] | None = None) -> int:
             print(f"导入判词不再出现 {len(result['no_longer_reported'])} 条，"
                   f"新增 {len(result['newly_reported'])} 条；不认证修复生效")
         except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+        return EXIT_OK
+
+    if args.command == "eda-repair":
+        from .eda_repair import easyeda_repair
+
+        try:
+            result = easyeda_repair(Path(args.project), Path(args.out), args.engine, args.max_attempts)
+            print(f"离线试修副本：{result['candidate']}；候选接受 {result['accepted_count']}，"
+                  f"回滚 {result['rolled_back_count']}，保存重开复检通过。原工程未修改。")
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+        return EXIT_OK
+
+    if args.command == "kicad-repair":
+        from .repair import repair
+
+        try:
+            result = repair(Path(args.board), Path(args.out), args.engine, args.max_attempts)
+            print(f"试修副本：{result['candidate']}；候选接受 {result['accepted_count']}，"
+                  f"回滚 {result['rolled_back_count']}，剩余观察 {result['remaining_engine_observations']} 条")
+            print("原工程未修改。请人工确认副本与设计意图。")
+        except (OSError, ValueError, TypeError, KeyError) as exc:
             return fail(str(exc), EXIT_INCOMPLETE)
         return EXIT_OK
 
