@@ -1,0 +1,618 @@
+{
+  "engine": "10.0.8",
+  "board_sha256": "7e34efa6460ae16022d0628b97f27bcc94e2c2ef95a33c72d772c2d1a9acf4e7",
+  "baseline_rules": [
+    [
+      "drc",
+      "lib_footprint_mismatch",
+      false
+    ],
+    [
+      "drc",
+      "lib_footprint_mismatch",
+      false
+    ],
+    [
+      "drc",
+      "lib_footprint_mismatch",
+      false
+    ],
+    [
+      "drc",
+      "lib_footprint_mismatch",
+      false
+    ],
+    [
+      "drc",
+      "lib_footprint_mismatch",
+      false
+    ],
+    [
+      "drc",
+      "silk_edge_clearance",
+      true
+    ],
+    [
+      "drc",
+      "silk_edge_clearance",
+      true
+    ],
+    [
+      "erc",
+      "lib_symbol_mismatch",
+      false
+    ],
+    [
+      "erc",
+      "lib_symbol_mismatch",
+      false
+    ]
+  ],
+  "policy": {
+    "drc": {
+      "ignored_rules": [
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "npth_inside_courtyard",
+        "pth_inside_courtyard",
+        "track_not_centered_on_via",
+        "tuning_profile_track_geometries"
+      ],
+      "included_severities": [
+        "error",
+        "exclusion",
+        "warning"
+      ]
+    },
+    "erc": {
+      "ignored_rules": [
+        "footprint_filter",
+        "four_way_junction",
+        "simulation_model_issue",
+        "single_global_label"
+      ],
+      "included_severities": [
+        "error",
+        "exclusion",
+        "warning"
+      ]
+    }
+  },
+  "net_count": 8,
+  "routing_records": 68,
+  "cases": {
+    "disconnect": {
+      "detected": true,
+      "new_engine_observations": [
+        {
+          "side": "drc",
+          "group": "unconnected_items",
+          "sheet": "",
+          "sheet_id": "",
+          "rule": "unconnected_items",
+          "severity": "error",
+          "excluded": false,
+          "message": "Missing connection between items",
+          "objects": [
+            {
+              "uuid": "91eea2a9-c69e-4cdd-a11d-b5ca969482d8",
+              "description": "Track [/32KHZ] on F.Cu, length 2.2500 mm",
+              "position": {
+                "x": 152.3,
+                "y": 111.4,
+                "unit": "mm"
+              }
+            },
+            {
+              "uuid": "380d1007-52d7-4cb6-95ab-75e14f8f9e8b",
+              "description": "Track [/32KHZ] on F.Cu, length 0.0124 mm",
+              "position": {
+                "x": 152.7247,
+                "y": 108.7253,
+                "unit": "mm"
+              }
+            }
+          ],
+          "identity": "66e3e6a001878638a286fd68aea3a910bf3f2f2f2b564449fc537cd31f345d3a",
+          "category": "连接复核",
+          "action": "对照原理图、意图网表和引擎当前位置；排除有意未连接后处理，并重跑对应 DRC。"
+        },
+        {
+          "side": "drc",
+          "group": "violations",
+          "sheet": "",
+          "sheet_id": "",
+          "rule": "track_dangling",
+          "severity": "warning",
+          "excluded": false,
+          "message": "Track has unconnected end",
+          "objects": [
+            {
+              "uuid": "380d1007-52d7-4cb6-95ab-75e14f8f9e8b",
+              "description": "Track [/32KHZ] on F.Cu, length 0.0124 mm",
+              "position": {
+                "x": 152.7247,
+                "y": 108.7253,
+                "unit": "mm"
+              }
+            }
+          ],
+          "identity": "ac53f18bd2a9a7f7d46a1cf06e2082d8dd6af5807b9a47fb75e75d4707508f50",
+          "category": "连接复核",
+          "action": "对照原理图、意图网表和引擎当前位置；排除有意未连接后处理，并重跑对应 DRC。"
+        },
+        {
+          "side": "drc",
+          "group": "violations",
+          "sheet": "",
+          "sheet_id": "",
+          "rule": "track_dangling",
+          "severity": "warning",
+          "excluded": false,
+          "message": "Track has unconnected end",
+          "objects": [
+            {
+              "uuid": "91eea2a9-c69e-4cdd-a11d-b5ca969482d8",
+              "description": "Track [/32KHZ] on F.Cu, length 2.2500 mm",
+              "position": {
+                "x": 152.3,
+                "y": 111.4,
+                "unit": "mm"
+              }
+            }
+          ],
+          "identity": "bdcd3adf3abe1f6a4d47bd5b4c2a7756384a3b557b4a4db4671da15e1ba27877",
+          "category": "连接复核",
+          "action": "对照原理图、意图网表和引擎当前位置；排除有意未连接后处理，并重跑对应 DRC。"
+        }
+      ],
+      "source_changes": {
+        "changed_assignments": [],
+        "removed": [
+          "2ff86aa9-27c7-4889-95ea-a9e4ce14563d"
+        ],
+        "added": []
+      },
+      "closed": true,
+      "cleared": 3,
+      "new_after_restore": 0,
+      "control_stable": true
+    },
+    "narrow": {
+      "detected": true,
+      "new_engine_observations": [
+        {
+          "side": "drc",
+          "group": "violations",
+          "sheet": "",
+          "sheet_id": "",
+          "rule": "track_width",
+          "severity": "error",
+          "excluded": false,
+          "message": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)",
+          "objects": [
+            {
+              "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+              "description": "Track [/32KHZ] on F.Cu, length 0.6006 mm",
+              "position": {
+                "x": 152.3,
+                "y": 109.15,
+                "unit": "mm"
+              }
+            }
+          ],
+          "identity": "b6cdeebc78f223e2ec8beb56992462a970522149a9141aba6a18eac9b0f9cdd3",
+          "category": "制造线宽复核",
+          "action": "定位该走线，对照原始规则阈值与制造约束；确认后调整并重跑相同检查。"
+        }
+      ],
+      "source_changes": {
+        "changed_assignments": [],
+        "removed": [],
+        "added": []
+      },
+      "closed": true,
+      "cleared": 1,
+      "new_after_restore": 0,
+      "control_stable": true
+    },
+    "wrong-net-record": {
+      "detected": true,
+      "new_engine_observations": [],
+      "source_changes": {
+        "changed_assignments": [
+          {
+            "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+            "before": {
+              "type": "segment",
+              "net": "/32KHZ"
+            },
+            "after": {
+              "type": "segment",
+              "net": "GND"
+            }
+          }
+        ],
+        "removed": [],
+        "added": []
+      },
+      "closed": true,
+      "cleared": 0,
+      "new_after_restore": 0,
+      "control_stable": true
+    }
+  },
+  "expanded": {
+    "cases": [
+      {
+        "case": "expanded-00-width",
+        "kind": "width",
+        "net": "/32KHZ",
+        "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-01-disconnect",
+        "kind": "disconnect",
+        "net": "/32KHZ",
+        "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 3,
+        "cleared_after_restore": 3,
+        "new_after_restore": 0,
+        "rules": [
+          "track_dangling",
+          "unconnected_items"
+        ],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-02-assignment",
+        "kind": "assignment",
+        "net": "/32KHZ",
+        "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-03-width",
+        "kind": "width",
+        "net": "/SCL",
+        "uuid": "b0835ae5-0dca-4acc-a3cf-54380dd60eb9",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-04-disconnect",
+        "kind": "disconnect",
+        "net": "/SCL",
+        "uuid": "b0835ae5-0dca-4acc-a3cf-54380dd60eb9",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 2,
+        "cleared_after_restore": 2,
+        "new_after_restore": 0,
+        "rules": [
+          "track_dangling",
+          "unconnected_items"
+        ],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-05-assignment",
+        "kind": "assignment",
+        "net": "/SCL",
+        "uuid": "b0835ae5-0dca-4acc-a3cf-54380dd60eb9",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-06-width",
+        "kind": "width",
+        "net": "/SDA",
+        "uuid": "007538f0-2cf8-4343-935f-996e4b42e3a7",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-07-disconnect",
+        "kind": "disconnect",
+        "net": "/SDA",
+        "uuid": "007538f0-2cf8-4343-935f-996e4b42e3a7",
+        "target_hit": false,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-08-assignment",
+        "kind": "assignment",
+        "net": "/SDA",
+        "uuid": "007538f0-2cf8-4343-935f-996e4b42e3a7",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-09-width",
+        "kind": "width",
+        "net": "/SQW",
+        "uuid": "09304aa2-b8ef-404f-a761-071cd18ae908",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-10-disconnect",
+        "kind": "disconnect",
+        "net": "/SQW",
+        "uuid": "09304aa2-b8ef-404f-a761-071cd18ae908",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 2,
+        "cleared_after_restore": 2,
+        "new_after_restore": 0,
+        "rules": [
+          "track_dangling",
+          "unconnected_items"
+        ],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-11-assignment",
+        "kind": "assignment",
+        "net": "/SQW",
+        "uuid": "09304aa2-b8ef-404f-a761-071cd18ae908",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-12-width",
+        "kind": "width",
+        "net": "/VBAT",
+        "uuid": "0a57557a-c918-47b4-8788-2f971f8924f9",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-13-disconnect",
+        "kind": "disconnect",
+        "net": "/VBAT",
+        "uuid": "0a57557a-c918-47b4-8788-2f971f8924f9",
+        "target_hit": false,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-14-assignment",
+        "kind": "assignment",
+        "net": "/VBAT",
+        "uuid": "0a57557a-c918-47b4-8788-2f971f8924f9",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-15-width",
+        "kind": "width",
+        "net": "/~{RTC_RST}",
+        "uuid": "08ed6ca5-bd02-4dae-b391-5061437f6c75",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-16-disconnect",
+        "kind": "disconnect",
+        "net": "/~{RTC_RST}",
+        "uuid": "08ed6ca5-bd02-4dae-b391-5061437f6c75",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 2,
+        "cleared_after_restore": 2,
+        "new_after_restore": 0,
+        "rules": [
+          "track_dangling",
+          "unconnected_items"
+        ],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-17-assignment",
+        "kind": "assignment",
+        "net": "/~{RTC_RST}",
+        "uuid": "08ed6ca5-bd02-4dae-b391-5061437f6c75",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-18-width",
+        "kind": "width",
+        "net": "3.3V",
+        "uuid": "0beee6a7-ffe6-4e2c-8031-b8f59014ddd6",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-19-disconnect",
+        "kind": "disconnect",
+        "net": "3.3V",
+        "uuid": "0beee6a7-ffe6-4e2c-8031-b8f59014ddd6",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 2,
+        "cleared_after_restore": 2,
+        "new_after_restore": 0,
+        "rules": [
+          "track_dangling",
+          "unconnected_items"
+        ],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-20-assignment",
+        "kind": "assignment",
+        "net": "3.3V",
+        "uuid": "0beee6a7-ffe6-4e2c-8031-b8f59014ddd6",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      },
+      {
+        "case": "expanded-21-width",
+        "kind": "width",
+        "net": "GND",
+        "uuid": "54d8f1d1-dac4-4365-8d92-bd041d714865",
+        "target_hit": true,
+        "engine_new_observation": true,
+        "new_count": 1,
+        "cleared_after_restore": 1,
+        "new_after_restore": 0,
+        "rules": [
+          "track_width"
+        ],
+        "source_removed": false,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-22-disconnect",
+        "kind": "disconnect",
+        "net": "GND",
+        "uuid": "54d8f1d1-dac4-4365-8d92-bd041d714865",
+        "target_hit": false,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": true,
+        "source_assignment_changed": false
+      },
+      {
+        "case": "expanded-23-assignment",
+        "kind": "assignment",
+        "net": "GND",
+        "uuid": "54d8f1d1-dac4-4365-8d92-bd041d714865",
+        "target_hit": true,
+        "engine_new_observation": false,
+        "new_count": 0,
+        "cleared_after_restore": 0,
+        "new_after_restore": 0,
+        "rules": [],
+        "source_removed": false,
+        "source_assignment_changed": true
+      }
+    ],
+    "control_stable": true
+  }
+}

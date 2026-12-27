@@ -1,8 +1,8 @@
 # 板相 · BoardPhase
 
-用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程。
+用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程，并可直接调用 KiCad 10 原生检查。
 
-**v0.11.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v0.12.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
@@ -38,6 +38,29 @@ bs review evidence/review.bs.json
 | 查看复核清单的结构评测 | `bs corpus evaluate --task review-list` |
 | 阅读命令选项 | `bs diagnose --help` |
 
+
+## 修改前后复检
+
+**KiCad 10（已实际运行原生引擎）**：安装 KiCad，确保 `kicad-cli` 可执行，PCB、原理图与工程设置文件同名。对同一工程的副本，在相同规则及库环境中检查、修改、再检查：
+
+```bash
+bs kicad-check --board "board.kicad_pcb" --out evidence/before.json
+bs verify evidence/before.json
+bs review evidence/before.json
+# 在编辑器中确认问题并修改副本，再运行：
+bs kicad-check --board "board.kicad_pcb" --out evidence/after.json
+bs kicad-recheck --before evidence/before.json --after evidence/after.json --out evidence/delta.json
+```
+
+输出原生 DRC、ERC、原理图一致性检查、实际导出的原理图网表、逐条坐标与对象 UUID、独立走线网络记录差异，以及前后新增、消失、仍存在和无法跟踪的判词。原始报告包含库、项目及路径信息，分享前请确认。不会自动改板，不调用云模型。不相同的规则配置或库表会拒绝直接比较；外部库完整性、叠层和设计意图尚未验证。退出码 0 只表示命令完成。
+
+**嘉立创 EDA**：先按 [实时采集说明](docs/EDA_LIVE_VALIDATION.md) 分别采集修改前后的 DRC、网表和叠层，使用 `bs diagnose` 得到两份证据，然后：
+
+```bash
+bs recheck --before evidence/before.bs.json --after evidence/after.bs.json --out evidence/delta.json
+```
+
+此路径仅比较完整导入判词；相同报告可能是旧数据。当前云环境仍无法启动嘉立创 EDA 桌面桥，因此尚未完成其实时联调，不将 KiCad 结果冒充嘉立创结果。详见 [真实工程验证](docs/v0.12.0/VALIDATION.md)。
 
 ## 能准确检测哪些问题？
 
