@@ -1,0 +1,7 @@
+{
+  "proximity": {"figure":["GND","VCC","C1","L1","R1"],"ground":["U1","U2"],"gaps":[],"closure":0.67,"features":["C1.1-GND","C1.2-VCC","L1.1-GND","R1.2-VCC","GND","VCC"],"summary":"GND 与 VCC 各连接十二个器件，形成共同的电气邻接群，U1、U2 没有可见连接；材料不提供距离或布线，不能确认物理邻近、回流或串扰。"},
+  "similarity": {"figure":["C1","C2","L1","L2","R1","R2"],"ground":["U1","U2"],"gaps":[],"closure":0.82,"features":["C1-C2-C3","L1-L2-L3","R1-R2-R3-R4-R5-R6"],"summary":"三组器件型号分别相同，各组都有重复的 GND/VCC 两端连接；U1 与 U2 的型号信息不足以划入同类，不能从数量判断设计是否缺器件。"},
+  "continuity": {"figure":["GND","VCC","C1.1","C1.2","R1.1","R1.2"],"ground":["L2","L3"],"gaps":["U1","U2"],"closure":0.48,"features":["C1.1-GND","C1.2-VCC","R1.1-GND","R1.2-VCC"],"summary":"所列连接只呈现多条两端网络关联，不含电源源端或负载方向，且 U1、U2 没有列出的连接，不能判定完整电源树或断点。"},
+  "closure": {"figure":["GND","VCC","C1","L1","R1"],"ground":[],"gaps":["U1","U2"],"closure":0.61,"features":["C1.1-GND","C1.2-VCC","L1.1-GND","L1.2-VCC","R1.1-GND","R1.2-VCC"],"summary":"两张可见网络各有十二个连接点，未见只出现一次的网络；U1、U2 没有记录的连接，且无引擎网表或布线信息，不能确认电气回流闭合。"},
+  "figure-ground": {"figure":["GND","VCC","C1","L1","R1"],"ground":["C2","L2","R2"],"gaps":["U1","U2"],"closure":0.52,"features":["C1.1-GND","L1.2-VCC","R1.1-GND","U1","U2"],"summary":"重复的两端连接构成可见主体形状，其他同族器件可暂作背景；U1、U2 的连接未展示，无法判断真实主体功能或外围作用。"}
+}
