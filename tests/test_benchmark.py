@@ -43,6 +43,8 @@ def test_history_and_split(tmp_path):
     assert sum(r["files"] for r in result["drc"].values()) == 6
     assert {x["split"] for x in result["cases"]} == {"train","test","validation"}
     assert all(result["splits"][x["board"]] == x["split"] for x in result["cases"])
+    assert all(row["flags"]["edge-identity"] == (row["kind"] != "control")
+               for row in result["cases"])
     assert (tmp_path/"index.html").is_file()
     assert json.loads((tmp_path/"results.json").read_text())["dataset"] == result["dataset"]
     repeat = benchmark(corpus, 1, tmp_path)
@@ -67,3 +69,65 @@ def test_cross_review_ignores_duplicates_and_failures():
 def test_no_history(tmp_path):
     with pytest.raises(ValueError):
         compare_files(None,None,tmp_path)
+
+
+def test_equal_degree_swap_and_pin_changes_are_not_equal_edges():
+    from boardphase.benchmark import observe, signals
+
+    devices = ["R1", "R2", "R3", "R4"]
+    original = [("R1", "1", "A"), ("R2", "1", "B"),
+                ("R3", "1", "A"), ("R4", "1", "B")]
+    swapped = [("R1", "1", "B"), ("R2", "1", "A"), *original[2:]]
+    before = observe(devices, original)
+    _, swap = signals(before, observe(devices, swapped))
+    assert not swap["degree"] and swap["edge-identity"]
+    pin = [("R1", "2", "A"), *original[1:]]
+    assert signals(before, observe(devices, pin))[1]["edge-identity"]
+    assert not signals(before, observe(devices, original[::-1]))[1]["edge-identity"]
+
+
+def test_edge_identity_preserves_connection_multiplicity():
+    from boardphase.benchmark import observe, signals
+
+    before = [("R1", "1", "A"), ("R1", "1", "A"), ("R2", "1", "B")]
+    after = [("R1", "1", "A"), ("R2", "1", "B"), ("R2", "1", "B")]
+    assert set(before) == set(after)
+    assert signals(observe([], before), observe([], after))[1]["edge-identity"]
+
+
+def test_compare_reports_exact_change_even_under_legacy_policy(tmp_path):
+    import sqlite3
+
+    with sqlite3.connect(tmp_path / "history.sqlite") as db:
+        db.execute("CREATE TABLE runs(id INTEGER PRIMARY KEY, active TEXT)")
+        db.execute("INSERT INTO runs(active) VALUES ('degree')")
+    before, after = tmp_path / "before.md", tmp_path / "after.md"
+    before.write_text("- R1.1 -> A\n- R2.1 -> B\n", encoding="utf-8")
+    after.write_text("- R1.1 -> B\n- R2.1 -> A\n", encoding="utf-8")
+    result = compare_files(before, after, tmp_path)
+    assert result["policy"] == "degree" and not result["alert"]
+    assert result["structural_change"] and len(result["removed"]) == len(result["added"]) == 2
+    assert not compare_files(before, before, tmp_path)["structural_change"]
+    with sqlite3.connect(tmp_path / "history.sqlite") as db:
+        db.execute("INSERT INTO runs(active) VALUES ('edge-identity')")
+    assert compare_files(before, after, tmp_path)["alert"]
+
+
+def test_upgrade_history_retains_legacy_policy_and_rollback(tmp_path):
+    import sqlite3
+
+    from boardphase.benchmark import record
+
+    fingerprint = "unchanged-dataset"
+    old = dict(policy="views+degree", f1=.8, fp=0)
+    old_groups = {"train": [old, dict(old, policy="two-views", f1=.5)],
+                  "validation": [old, dict(old, policy="two-views", f1=.5)]}
+    assert record(tmp_path, fingerprint, old_groups)["active"] == "views+degree"
+    new = dict(policy="edge-identity", f1=1., fp=0)
+    groups = {key: [*rows, new] for key, rows in old_groups.items()}
+    result = record(tmp_path, fingerprint, groups)
+    assert result == dict(previous="views+degree", candidate="edge-identity",
+                          active="edge-identity", action="promote")
+    assert record(tmp_path, fingerprint, groups, rollback=True)["active"] == "views+degree"
+    with sqlite3.connect(tmp_path / "history.sqlite") as db:
+        assert db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 3
