@@ -339,8 +339,8 @@ class Agent:
             if not 1<=tries<=8:raise AgentError("AI 自主试修最多 8 次")
             if a["engine"]=="kicad":
                 from .repair import repair
-                rules=self.journal.strategy()["priorities"] if self.journal else []
-                priority={(r["engine_version"],r["rule"],r["kind"]):r["priority_weight"] for r in rules}
+                rules=self.journal.strategy()["contextual_priorities"] if self.journal else []
+                priority={(r["engine_version"],r["rule"],r["kind"],r["context"]):r["priority_weight"] for r in rules}
                 fixed=repair(p,out,self.kicad_engine,tries,priority=priority)
             elif a["engine"]=="easyeda":
                 from .eda_repair import easyeda_repair

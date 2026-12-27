@@ -47,6 +47,8 @@ class LearningJournal:
             # Additive migration for existing 1.1 journals. No changes to old
             # repair samples or CGK receipts, and no raw board content stored.
             db.executescript("""
+            CREATE TABLE IF NOT EXISTS bp_trial_context(
+                case_id TEXT PRIMARY KEY,context TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS bp_board_snapshots(
                 board_key TEXT NOT NULL,snapshot_id TEXT NOT NULL,
                 first_artifact TEXT NOT NULL,receipt TEXT NOT NULL,
@@ -126,7 +128,7 @@ class LearningJournal:
             run_key=hash_json([design,"EasyEDA",[(a["kind"],a["rule"],a["uuid"],a["parameters"],a["status"])
                                               for a in attempts]])
             source_sha=None
-        added,conflicts,ignored=0,0,0
+        added,conflicts,ignored,context_added=0,0,0,0
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT OR IGNORE INTO bp_runs VALUES(?,?,?,?,?,?)",
                        (run_key,report["engine"],"independent_trials_available" if report["engine"]=="KiCad"
@@ -161,6 +163,20 @@ class LearningJournal:
                         raise JournalError("试修前证据链发生变化")
                     case=hash_json([pre["project_files"],pre["engine_version"],pre["result"]["policy"],
                                     a["kind"],a["rule"],a["uuid"],params])
+                    from .repair import priority_context
+                    # Parameter context is reconstructed only from an already
+                    # verified plan in the original evidence chain. Historical
+                    # rows can be upgraded by re-ingesting the saved transaction.
+                    plan={"kind":a["kind"]}
+                    if a["kind"]=="minimum_width":
+                        plan["min_width_mm"]=params["trial_mm"]
+                    else:
+                        plan.update(dx_mm=params["delta_x_mm"],dy_mm=params["delta_y_mm"])
+                    context=priority_context(plan)
+                    existing_context=db.execute("SELECT context FROM bp_trial_context WHERE case_id=?",(case,)).fetchone()
+                    if existing_context and existing_context[0]!=context:
+                        raise JournalError("已有案例的参数上下文发生冲突")
+                    context_added+=db.execute("INSERT OR IGNORE INTO bp_trial_context VALUES(?,?)",(case,context)).rowcount
                     outcome=a["status"]
                     existed=db.execute("SELECT outcome,conflict FROM bp_trials WHERE case_id=?",(case,)).fetchone()
                     if existed:
@@ -181,6 +197,7 @@ class LearningJournal:
                 ignored=len(attempts)
         return {"schema":SCHEMA,"run_id":run_key,"added_verified_trials":added,
                 "conflicting_cases":conflicts,"ignored_or_duplicate_trials":ignored,
+                "added_verified_contexts":context_added,
                 "aggregate_feedback_recorded":True,"network_calls":0,
                 "scope":"artifact_consistency_not_electrical_truth","report_counts":report["counts"]}
 
@@ -195,10 +212,19 @@ class LearningJournal:
               FROM bp_trials WHERE engine=? GROUP BY engine,engine_version,rule,kind
               ORDER BY engine_version,rule,kind
             """,(engine,)).fetchall()
+            contextual=db.execute("""
+              SELECT t.engine,t.engine_version,t.rule,t.kind,c.context,
+                SUM(CASE WHEN t.outcome='accepted_candidate' AND t.conflict=0 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN t.outcome='rolled_back' AND t.conflict=0 THEN 1 ELSE 0 END),
+                COUNT(DISTINCT CASE WHEN t.conflict=0 THEN t.design_key END), SUM(t.conflict)
+              FROM bp_trials t JOIN bp_trial_context c ON t.case_id=c.case_id
+              WHERE t.engine=? GROUP BY t.engine,t.engine_version,t.rule,t.kind,c.context
+              ORDER BY t.engine_version,t.rule,t.kind,c.context
+            """,(engine,)).fetchall()
+            legacy=db.execute("SELECT COUNT(*) FROM bp_trials t LEFT JOIN bp_trial_context c ON t.case_id=c.case_id WHERE t.engine=? AND c.case_id IS NULL",(engine,)).fetchone()[0]
             native=db.execute("SELECT COUNT(*),COALESCE(SUM(accepted),0),COALESCE(SUM(rolled_back),0) FROM bp_runs WHERE scope='aggregate_native_recheck_only'").fetchone()
         priorities=[]
         for e,v,rule,kind,a,b,boards,conflicts in rows:
-            total=a+b
             # Only order existing supported candidates, never change thresholds,
             # permitted rules, rollback requirements, or make success estimates.
             caution=bool(b or conflicts)
@@ -206,10 +232,21 @@ class LearningJournal:
             priorities.append({"engine":e,"engine_version":v,"rule":rule,"kind":kind,
                                "accepted_observations":a,"rollback_observations":b,
                                "distinct_source_design_digests":boards,"conflicting_cases":conflicts,
-                               "priority_weight":preference,
+                               "priority_weight":preference,"scope":"aggregate_review_only_not_agent_ordering",
                                "advice":"prioritize_manual_review" if caution else
                                "prefer_existing_repair_order" if preference<0 else "insufficient_history"})
-        return {"schema":SCHEMA,"priorities":priorities,
+        detailed=[]
+        for e,v,rule,kind,context,a,b,boards,conflicts in contextual:
+            caution=bool(b or conflicts)
+            weight=1 if caution else -1 if a>=3 and boards>=2 else 0
+            detailed.append({"engine":e,"engine_version":v,"rule":rule,"kind":kind,"context":context,
+                             "accepted_observations":a,"rollback_observations":b,
+                             "distinct_source_design_digests":boards,"conflicting_cases":conflicts,
+                             "priority_weight":weight,"scope":"exact_action_magnitude_ordering_only","advice":"prioritize_manual_review" if caution else
+                             "prefer_existing_repair_order" if weight<0 else "insufficient_history"})
+        return {"schema":SCHEMA,"priorities":priorities,"contextual_priorities":detailed,
+                "legacy_trials_without_context":legacy,
+                "ordering_policy":"exact_engine_rule_kind_action_magnitude_only; broad_statistics_for_review; unmatched_neutral",
                 "native_aggregate":{"runs":native[0],"accepted":native[1],"rolled_back":native[2],
                                     "scope":"not_per_trial_training"},
                 "safety":"排序参考；不会增加修复权限或降低任何规则、网表、回滚门槛"}

@@ -344,15 +344,40 @@ def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int 
         raise
 
 
+def priority_context(plan: dict) -> str:
+    """Exact bounded action magnitude, not a learned electrical rule."""
+    if plan["kind"]=="minimum_width":
+        target=Decimal(str(plan["min_width_mm"]))
+        if not target.is_finite() or not Decimal("0")<target<=_MAX_WIDTH:
+            raise KiCadError("无效的线宽排序上下文")
+        return "width_target_mm="+format(target.normalize(),"f")
+    if plan["kind"]=="move_silk_text":
+        x,y=plan["dx_mm"],plan["dy_mm"]
+        if type(x) is not int or type(y) is not int or (x,y) not in ((1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,2),(0,-2)):
+            raise KiCadError("无效的丝印排序上下文")
+        return f"silk_offset_mm={x},{y}"
+    raise KiCadError("未知排序上下文")
+
+
+def _priority_weight(plan: dict, version: str, priority: dict | None) -> int:
+    if not priority:
+        return 0
+    base=(version,plan["rule"],plan["kind"])
+    # Backward compatibility for direct callers using three-field priorities.
+    # The journal-backed Agent supplies ONLY exact context keys.
+    try:
+        context_key=(*base,priority_context(plan))
+        weight=priority.get(context_key,priority.get(base,0))
+    except (KeyError,KiCadError,InvalidOperation,TypeError,ValueError):
+        weight=priority.get(base,0)
+    return weight if type(weight) is int and weight in (-1,0,1) else 0
+
+
 def order_plans(pending: list[dict], version: str, priority: dict | None) -> list[dict]:
     """Reorder only already-permitted proposals; history cannot create a plan."""
     if not priority:
         return list(pending)
-    def key(plan):
-        weight=priority.get((version,plan["rule"],plan["kind"]),0)
-        return weight if type(weight) is int and weight in (-1,0,1) else 0
-    return sorted(pending,key=key)
-
+    return sorted(pending,key=lambda plan:_priority_weight(plan,version,priority))
 
 def _transaction(board: Path, out: Path, engine: str, max_attempts: int, priority: dict | None = None) -> dict:
     source_manifest = _manifest(board)
@@ -379,7 +404,11 @@ def _transaction(board: Path, out: Path, engine: str, max_attempts: int, priorit
         plan = order_plans(pending,current["engine_version"],priority)[0]
         attempted.add(_plan_key(plan))
         original = draft.read_bytes()
-        attempt = {"plan": plan, "status": "skipped", "before_sha256": current["sha256"]}
+        attempt = {"plan": plan, "status": "skipped", "before_sha256": current["sha256"],
+                   "ordering":{"context":priority_context(plan),
+                               "history_weight":_priority_weight(plan,current["engine_version"],priority),
+                               "baseline_index":pending.index(plan),"eligible_count":len(pending),
+                               "scope":"recorded_order_only_not_acceptance_evidence"}}
         attempts.append(attempt)
         try:
             modified = patch_width(original, plan) if plan["kind"] == "minimum_width" else patch_text(original, plan)
