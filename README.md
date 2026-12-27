@@ -2,7 +2,7 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v1.1.0（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v1.2.0（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
@@ -49,9 +49,11 @@ bs agent --workspace "/path/to/workspace" --request request.json --journal board
 bs repair-report repair-kicad
 ```
 
+新增 `review_cycle` 一次完成原生检查、拓扑理解、持久结构指纹、按需试修、复检与报告；默认只检查，明确选择才试修。支持精确位号/网络查找、原理图引脚类型、I²C/SPI 接口假设、前后连接差异和历史检索。CGK 可在显式预算内自动学习 PCB 焊盘记录与原理图网表一致的连接事实。
+
 自动修复结束后生成 `repair-report.md` 和 `repair-report.json`，记录错误定位、修改参数、验收或回滚依据、剩余问题及优化建议。功能理解报告严格区分实际器件/连接记录与功能假设。可选 AGH-CGK 接入支持核验后本地学习与治理下的只读工具调用；不自动放宽修复规则、修改模型权重或覆盖原工程。
 
-[AI 接入与学习指南](docs/v1.1.0/AGENT_GUIDE.md) · [修复报告样例](docs/v1.1.0/examples/rtc-repair-report.md) · [板级功能查询样例](docs/v1.1.0/examples/badge-context.json)
+[自主复核与板级记忆](docs/v1.2.0/AUTONOMOUS_REVIEW.md) · [AI 接入与学习指南](docs/v1.1.0/AGENT_GUIDE.md) · [修复报告样例](docs/v1.1.0/examples/rtc-repair-report.md) · [板级功能查询样例](docs/v1.1.0/examples/badge-context.json)
 
 ## 自动修复闭环（1.0）
 

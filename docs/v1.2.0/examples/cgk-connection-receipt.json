@@ -1,0 +1,36 @@
+{
+  "claim": "板级记录一致性：U1 的引脚 21 在源 PCB 文档 ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478 和原理图网表 85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525 中均记录于网络 SCL2",
+  "ref": "U1",
+  "source_hashes": [
+    "ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478",
+    "85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525"
+  ],
+  "sheet_uuid": "4eb6b3069cd84399",
+  "scope": "persisted_pcb_pad_net_and_schematic_export_record_agreement_not_electrical_truth",
+  "source_record": {
+    "ref": "U1",
+    "pin": "21",
+    "net": "SCL2",
+    "kind": "persisted_pcb_pad_net_record",
+    "sha256": "ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478"
+  },
+  "engine_record": {
+    "ref": "U1",
+    "pin": "21",
+    "net": "SCL2",
+    "kind": "native_schematic_netlist_export",
+    "sha256": "85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525"
+  },
+  "not_attested": true,
+  "pin": "21",
+  "net": "SCL2",
+  "receipt_id": "18252eb887ce20a2faa40fb43b8fd168afe61b2da3a0e7e89eeea0e42b81fd4e",
+  "retrieval_calls": 1,
+  "cgk_memory_verified": true,
+  "cgk_source_uris": [
+    "boardphase://ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478/persisted_pcb_pad_net_record/ce55a9e1f71a10d0",
+    "boardphase://85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525/native_schematic_netlist_export/ce55a9e1f71a10d0"
+  ],
+  "model_calls": 0,
+  "persistent_scope": "local minimal receipt, not CGK model weights or hardware certification"
+}

@@ -44,6 +44,65 @@ class LearningJournal:
                 """)
                 db.execute("INSERT INTO bp_meta VALUES('schema',?)",(SCHEMA,))
 
+            # Additive migration for existing 1.1 journals. No changes to old
+            # repair samples or CGK receipts, and no raw board content stored.
+            db.executescript("""
+            CREATE TABLE IF NOT EXISTS bp_board_snapshots(
+                board_key TEXT NOT NULL,snapshot_id TEXT NOT NULL,
+                first_artifact TEXT NOT NULL,receipt TEXT NOT NULL,
+                PRIMARY KEY(board_key,snapshot_id));
+            CREATE TABLE IF NOT EXISTS bp_board_observations(
+                board_key TEXT NOT NULL,artifact_sha TEXT NOT NULL,
+                snapshot_id TEXT NOT NULL,
+                PRIMARY KEY(board_key,artifact_sha));
+            """)
+
+    @staticmethod
+    def _board_key(key: str) -> str:
+        if not isinstance(key,str) or not 1<=len(key)<=64 or not key.isprintable() or not key.strip():
+            raise JournalError("板子标识应为 1–64 个可打印字符")
+        return key
+
+    def remember_board(self, path: Path, board_key: str) -> dict:
+        from .board_topology import BoardTopology
+        key=self._board_key(board_key)
+        s=BoardTopology(path).snapshot()  # replay original evidence, never trust supplied digest
+        receipt={k:s[k] for k in ("schema","evidence_schema","topology_sha256",
+                                  "bounded_metadata_sha256","snapshot_id","structural_counts",
+                                  "scope")}
+        with sqlite3.connect(self.path) as db:
+            previous=db.execute("SELECT snapshot_id FROM bp_board_snapshots WHERE board_key=? ORDER BY rowid DESC LIMIT 1",(key,)).fetchone()
+            old=db.execute("SELECT snapshot_id FROM bp_board_observations WHERE board_key=? AND artifact_sha=?",
+                           (key,s["artifact_sha256"])).fetchone()
+            if old and old[0]!=s["snapshot_id"]:
+                raise JournalError("相同证据对应不同结构指纹，需重新核查版本")
+            added=db.execute("INSERT OR IGNORE INTO bp_board_snapshots VALUES(?,?,?,?)",
+                             (key,s["snapshot_id"],s["artifact_sha256"],json.dumps(receipt,sort_keys=True))).rowcount==1
+            observation=db.execute("INSERT OR IGNORE INTO bp_board_observations VALUES(?,?,?)",
+                                   (key,s["artifact_sha256"],s["snapshot_id"])).rowcount==1
+        return {"schema":"boardphase.board-history/1","board_key":key,"snapshot":s,
+                "new_snapshot":added,"new_evidence_artifact":observation,
+                "last_new_snapshot_id":previous[0] if previous else None,
+                "scope":"operator_key_not_proven_board_identity; repeated captures_not_independent_samples",
+                "network_calls":0}
+
+    def board_history(self, board_key: str, offset: int=0, limit: int=32) -> dict:
+        key=self._board_key(board_key)
+        if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=100:
+            raise JournalError("无效历史分页参数")
+        with sqlite3.connect(self.path) as db:
+            total=db.execute("SELECT COUNT(*) FROM bp_board_snapshots WHERE board_key=?",(key,)).fetchone()[0]
+            rows=db.execute("""
+              SELECT s.receipt,s.first_artifact,
+                     (SELECT COUNT(*) FROM bp_board_observations o WHERE o.board_key=s.board_key AND o.snapshot_id=s.snapshot_id)
+              FROM bp_board_snapshots s WHERE s.board_key=? ORDER BY s.rowid DESC LIMIT ? OFFSET ?
+            """,(key,limit,offset)).fetchall()
+        return {"schema":"boardphase.board-history/1","board_key":key,"total":total,
+                "offset":offset,"limit":limit,"next_offset":offset+limit if offset+limit<total else None,
+                "items":[{**json.loads(r),"first_artifact_sha256":sha,"distinct_evidence_artifacts":n} for r,sha,n in rows],
+                "scope":"hashes_and_counts_not_raw_netlists_or_independent_physical_evidence",
+                "network_calls":0}
+
     def ingest(self, root: Path) -> dict:
         root=Path(root).resolve()
         report=build_report(root)  # never trust a supplied standalone report JSON

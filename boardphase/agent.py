@@ -23,6 +23,12 @@ RESPONSE = "boardphase.agent-response/1"
 # input type strings describe the external data contract, not shell commands.
 SPEC = {
     "describe": ({}, {}, "列出能力、参数与边界。"),
+    "topology": ({"evidence":str}, {"section":str,"target":str,"offset":int,"limit":int}, "准确查询组件/网络的全部记录、接口假设、库引脚属性。"),
+    "compare_boards": ({"before":str,"after":str}, {"section":str,"offset":int,"limit":int}, "同一证据格式的精确拓扑及元数据差异，不等于 DRC 复检。"),
+    "remember_board": ({"evidence":str,"board_key":str}, {}, "重新核验原始证据，去重持久记录结构指纹。"),
+    "board_history": ({"board_key":str}, {"offset":int,"limit":int}, "检索板子历史结构指纹，不保存完整网表。"),
+    "review_cycle": ({"engine":str,"project":str,"out":str,"board_key":str},
+                     {"repair":bool,"max_attempts":int,"cgk_learning_budget":int}, "一次有界的原生检查、理解、历史记忆，显式选择时试修及 CGK 证据学习。"),
     "inspect": ({"evidence":str}, {"section":str,"offset":int,"limit":int,"query":str}, "已核验证据 → 可分页事实与功能假设。"),
     "diagnose_easyeda": ({"project":str,"out":str}, {"drc":list,"netlist":str,"stackup":str}, "读取源工程及可选已采集数据，离线生成诊断证据。"),
     "native_check": ({"engine":str,"project":str,"out":str}, {}, "实际本机引擎检查。EasyEDA 始终使用离线副本。"),
@@ -31,6 +37,7 @@ SPEC = {
     "learn_feedback": ({"repair_dir":str}, {}, "重新核验修复证据并去重写入本地学习日志。"),
     "strategy": ({}, {"engine":str}, "查询观察到的采纳/回滚结果与安全排序建议。"),
     "cgk_learn_presence": ({"project":str,"netlist":str,"ref":str}, {}, "可选 CGK 证据门：仅学习源记录与原生网表中位号存在的一致性。"),
+    "cgk_learn_connection": ({"project":str,"netlist":str,"ref":str,"pin":str,"net":str}, {}, "可选 CGK 证据门：PCB PAD_NET 和原理图网表的精确连接记录一致。"),
     "cgk_receipts": ({}, {}, "读取已保留的最小 CGK 学习回执。"),
 }
 
@@ -45,11 +52,13 @@ def describe() -> dict:
     for name,(required,optional,note) in SPEC.items():
         props={k:{"type":names[t], **({"items":{"type":"string"}} if t is list else {})}
                for k,t in (required|optional).items()}
-        for k,bounds in (("offset",(0,None)),("limit",(1,100)),("max_attempts",(1,8))):
+        for k,bounds in (("offset",(0,None)),("limit",(1,100)),("max_attempts",(1,8)),("cgk_learning_budget",(0,3))):
             if k in props:
                 props[k]["minimum"]=bounds[0]
                 if bounds[1] is not None:props[k]["maximum"]=bounds[1]
         if name=="inspect":props["section"]["enum"]=["overview","components","nets","connections","findings","functions"]
+        if name=="topology":props["section"]["enum"]=["interfaces","power","component","net"]
+        if name=="compare_boards":props["section"]["enum"]=["connections","components","nets","metadata","pin_attributes"]
         if name=="repair_report":props["section"]["enum"]=["attempts","original_observations","remaining_observations"]
         if "engine" in props:
             props["engine"]["enum"]=["kicad","easyeda"] if name!="strategy" else ["KiCad","EasyEDA"]
@@ -202,14 +211,114 @@ class Agent:
                 except Exception:pass
             if copy.exists():shutil.rmtree(copy)
 
+    def _cycle(self, a:dict) -> dict:
+        from .board_topology import BoardTopology
+        from .kicad import _manifest,write_json_new
+        from .eda_repair import _files
+        from .engine import _manifest_of
+        journal=self._journal()
+        journal._board_key(a["board_key"])
+        p=self.project(a["project"])
+        out=self.new_dir(a["out"])
+        if out.is_relative_to(p if p.is_dir() else p.parent):
+            raise AgentError("自主复核输出须独立于工程目录")
+        engine=a["engine"]
+        if engine not in ("kicad","easyeda"):
+            raise AgentError("未知原生引擎")
+        tries=a.get("max_attempts",4)
+        if not 1<=tries<=8:
+            raise AgentError("AI 自主试修最多 8 次")
+        if "max_attempts" in a and not a.get("repair",False):
+            raise AgentError("只有明确启用试修才接受 max_attempts")
+        budget=a.get("cgk_learning_budget",0)
+        if not 0<=budget<=3:
+            raise AgentError("每轮 CGK 最多尝试 3 条连接事实")
+        if budget and (engine!="easyeda" or not self.allow_cgk_learning):
+            raise AgentError("自主 CGK 连接学习仅支持显式启用的 EasyEDA 本地环境")
+        source_manifest=(lambda:_manifest(p)) if engine=="kicad" else (lambda:_files(_manifest_of(p).parent))
+        baseline=source_manifest()
+        out.mkdir(parents=True,exist_ok=False)
+        base={"engine":engine,"project":a["project"]}
+        check=self._dispatch("native_check",{**base,"out":str((out/"check").relative_to(self.root))})
+        if source_manifest()!=baseline:
+            raise AgentError("原工程在本轮检查期间变化，停止工作流")
+        ev=self.path(check["evidence"])
+        topology=BoardTopology(ev)
+        history=journal.remember_board(ev,a["board_key"])
+        result={"schema":"boardphase.review-cycle/1","status":"checked",
+                "initial_check":check,"snapshot":history,
+                "interface_preview":topology.query("interfaces",limit=12),
+                "power_preview":topology.query("power",limit=12),
+                "repair":None,"repair_requested":a.get("repair",False),
+                "cgk_learning":{"requested_budget":budget,"attempted":0,"learned":0,"receipts":[]},
+                "whole_board_verified":False,"scope":"bounded_review_not_electrical_certification",
+                "model_calls":0}
+        if budget:
+            from .cgk_bridge import learn_connection
+            # Rank only observed exact connection records. Interface clue names
+            # guide attention, never serve as the evidence or as conclusions.
+            signal_nets={net for group in topology.interfaces()
+                         if group["basis"]=="matching_net_names_and_shared_components"
+                         for net in group["signals"].values()}
+            selected=sorted((r for r in topology.pins if r[0].startswith("U")),
+                            key=lambda r:(r[2] not in signal_nets,r))[:budget]
+            netlist=self.path(check["native"])/"netlist.json"
+            for ref,pin,net in selected:
+                if source_manifest()!=baseline:
+                    raise AgentError("源工程在 CGK 学习前变化，停止工作流")
+                result["cgk_learning"]["attempted"]+=1
+                try:
+                    receipt=learn_connection(p,netlist,ref,pin,net,journal)
+                    result["cgk_learning"]["learned"]+=1
+                    result["cgk_learning"]["receipts"].append({k:receipt[k] for k in
+                        ("ref","pin","net","receipt_id","cgk_memory_verified","journal_added","scope")})
+                except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+                    result["cgk_learning"]["receipts"].append({"ref":ref,"pin":pin,"net":net,
+                                                              "status":"not_learned","reason":str(exc)})
+        if a.get("repair",False):
+            if source_manifest()!=baseline:
+                raise AgentError("原工程在试修前变化，停止工作流")
+            fixed=self._dispatch("repair_copy",{**base,"out":str((out/"repair").relative_to(self.root)),
+                                               "max_attempts":tries})
+            if source_manifest()!=baseline:
+                raise AgentError("原工程在试修期间变化，不返回工作流候选")
+            result.update(status="repair_reviewed",repair=fixed)
+            if engine=="kicad":
+                from .board_topology import compare
+                final=out/"repair"/"final.json"
+                final_topology=BoardTopology(final)
+                result["post_repair_record_comparison"]=compare(topology,final_topology,limit=12)
+                # Never treat a candidate as a new authoritative source design.
+                result["candidate_snapshot"]=final_topology.snapshot()
+        if source_manifest()!=baseline:
+            raise AgentError("原工程在本轮工作流中变化，不返回候选")
+        result["workflow_report"]=str((out/"workflow.json").relative_to(self.root))
+        write_json_new(out/"workflow.json",result)
+        return result
+
     def _dispatch(self, action:str,a:dict) -> dict:
         if action=="describe":return describe()
+        if action=="topology":
+            from .board_topology import BoardTopology
+            return BoardTopology(self.path(a["evidence"])).query(a.get("section","interfaces"),
+                           a.get("target",""),a.get("offset",0),a.get("limit",32))
+        if action=="compare_boards":
+            from .board_topology import BoardTopology,compare
+            return compare(BoardTopology(self.path(a["before"])),BoardTopology(self.path(a["after"])),
+                           a.get("section","connections"),a.get("offset",0),a.get("limit",32))
+        if action=="remember_board":
+            return self._journal().remember_board(self.path(a["evidence"]),a["board_key"])
+        if action=="board_history":
+            return self._journal().board_history(a["board_key"],a.get("offset",0),a.get("limit",32))
+        if action=="review_cycle":return self._cycle(a)
         if action=="inspect":
             return inspect(self.path(a["evidence"]),a.get("section","overview"),
                            a.get("offset",0),a.get("limit",32),a.get("query",""))
         if action=="diagnose_easyeda":
             p=self.project(a["project"])
             out=self.new_dir(a["out"])
+            if out.is_relative_to(p if p.is_dir() else p.parent):
+                raise AgentError("离线诊断输出须独立于工程目录")
             out.mkdir(parents=True,exist_ok=False)
             return self._diagnose(p,[self.path(x) for x in a.get("drc",[])],
                                   self.path(a["netlist"]) if "netlist" in a else None,
@@ -270,6 +379,10 @@ class Agent:
             if not self.allow_cgk_learning:raise AgentError("操作方尚未启用 CGK 本地学习")
             from .cgk_bridge import learn_presence
             return learn_presence(self.project(a["project"]),self.path(a["netlist"]),a["ref"],self._journal())
+        if action=="cgk_learn_connection":
+            if not self.allow_cgk_learning:raise AgentError("操作方尚未启用 CGK 本地学习")
+            from .cgk_bridge import learn_connection
+            return learn_connection(self.project(a["project"]),self.path(a["netlist"]),a["ref"],a["pin"],a["net"],self._journal())
         if action=="cgk_receipts":
             return {"receipts":self._journal().cgk_receipts()}
         raise AgentError("未知操作")
