@@ -160,3 +160,69 @@ def test_native_aggregate_evidence_status_and_manifest(tmp_path, monkeypatch):
     (candidate / "extra.epcb2").write_text("tampered")
     with pytest.raises(RepairReportError):
         build_report(tmp_path)
+
+
+def test_reader_first_markdown_and_exact_machine_contract(transaction,capsys):
+    from boardphase.cli import main
+    out=transaction()
+    original=build_report(out)
+    human=build_report(out,_human=True)
+    assert "description" in human["attempts"][0]["target_observations"][0]["objects"][0]
+    assert "description" not in original["attempts"][0]["target_observations"][0]["objects"][0]
+    # The presentation knows human-friendly names from verified engine labels;
+    # use a known exported pattern for the renderer without fabricating evidence.
+    human["attempts"][0]["target_observations"][0]["objects"][0]["description"]="Track [/SDA] on F.Cu, length 0.25 mm"
+    markdown=render_markdown(human)
+    front,appendix=markdown.split("## 5. 技术附录",1)
+    assert "网络 /SDA（顶层铜）走线" in front
+    assert "## 1. 先看结论" in front and "## 3. 剩余问题及优化方案" in front
+    assert "已保留修复" in front and "本次最终保留" in front
+    assert "accepted_candidate" not in front and "sha256" not in front
+    assert "<details>" in appendix and "accepted" in appendix and "sha" in appendix
+    assert write_report(out)==original
+    assert json.loads((out/"repair-report.json").read_text())==original
+    assert main(["repair-report",str(out),"--json"])==0
+    assert json.loads(capsys.readouterr().out)==original
+    assert main(["repair-report",str(out)])==0
+    assert "先看结论" in capsys.readouterr().out
+
+
+def test_reader_displays_rollback_and_new_findings(transaction):
+    out=transaction(rollback=True)
+    report=build_report(out,_human=True)
+    result=render_markdown(report)
+    front=result.split("## 5. 技术附录",1)[0]
+    assert "没有采纳新的修复" in front
+    assert "已回滚（未保留修改）" in front
+    assert "该次试修的变化已恢复，不计作修复成功" in front
+    assert "新增 1 条提示" in front
+    assert f"本次最终保留：**{report['attempts'][0]['parameters']['before_mm']} mm**" in front
+
+
+def test_reader_groups_repeat_issues_and_keeps_full_original_details(transaction):
+    out=transaction()
+    report=build_report(out)
+    sample=report["remaining_observations"][0]
+    import copy
+    rows=[]
+    for i in range(4):
+        r=copy.deepcopy(sample)
+        r.update(rule="lib_footprint_mismatch",severity="warning",excluded=False)
+        r["objects"]=[{"uuid":f"object-{i}-{j}","position":None} for j in range(6)]
+        rows.append(r)
+    report["remaining_observations"]=rows
+    report["counts"]["after"]=len(rows)
+    result=render_markdown(report)
+    front,appendix=result.split("## 5. 技术附录",1)
+    assert "封装与当前器件库不一致 · 4 条" in front
+    assert "其中 4 条为库或环境相关提示" in front
+    assert "另有 4 个对象" in front and "其余 3 条位置见技术附录" in front
+    assert "object-0-5" not in front and "object-3-5" in appendix
+
+
+def test_reader_candidate_missing_not_claimed_verified(transaction):
+    import shutil
+    out=transaction()
+    shutil.rmtree(out/"candidate")
+    front=render_markdown(build_report(out)).split("## 5. 技术附录",1)[0]
+    assert "候选文件尚未验证" in front and "候选副本文件缺失" in front

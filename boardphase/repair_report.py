@@ -1,9 +1,11 @@
 """Offline repair-evidence report. Does not invoke an engine or change a design."""
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 from . import eda_repair, kicad, repair
@@ -45,11 +47,12 @@ def _equal(actual, expected, label):
     _require(actual == expected, f"证据不一致：{label}")
 
 
-def _kissue(row):
+def _kissue(row, *, _human=False):
     return {k: row[k] for k in ("side", "group", "sheet", "sheet_id", "rule",
                                  "severity", "excluded", "message", "identity",
                                  "category", "action")} | {
-        "objects": [{"uuid": o.get("uuid"), "position": o.get("position")}
+        "objects": [{"uuid": o.get("uuid"), "position": o.get("position"),
+                     **({"description":o["description"]} if _human and o.get("description") else {})}
                     for o in row["objects"]]
     }
 
@@ -109,7 +112,7 @@ def _manifest_verify(root, summary, expected, native=False):
     return "candidate_files_verified"
 
 
-def _kicad(root, summary):
+def _kicad(root, summary, *, _human=False):
     def read(name):
         return kicad.verify(_json(root, name))
 
@@ -146,7 +149,7 @@ def _kicad(root, summary):
             raise RepairReportError("未知试修种类")
         row = {"index": i, "status": status, "recorded_reason": attempt["reason"],
                "uuid": plan["uuid"], "kind": plan["kind"], "rule": plan["rule"],
-               "target_observations": [_kissue(r) for r in targets], "parameters": params,
+               "target_observations": [_kissue(r,_human=_human) for r in targets], "parameters": params,
                "evidence": {"before_sha256": current["sha256"]}}
         if "ordering" in attempt:
             ordering=attempt["ordering"]
@@ -170,8 +173,8 @@ def _kicad(root, summary):
                 passed, reason, delta = compare(current, trial, prefix + "-diff.json", plan["identity"])
                 _equal(passed, status == "accepted_candidate", "试修门禁")
                 _equal(reason, attempt["reason"], "试修原因")
-                row["trial_new_observations"] = [_kissue(x) for x in delta["new_observations"]]
-                row["trial_cleared_observations"] = [_kissue(x) for x in delta["cleared_observations"]]
+                row["trial_new_observations"] = [_kissue(x,_human=_human) for x in delta["new_observations"]]
+                row["trial_cleared_observations"] = [_kissue(x,_human=_human) for x in delta["cleared_observations"]]
                 row["evidence"].update(trial_sha256=trial["sha256"],
                                        trial_file=prefix + "-check.json", diff_file=prefix + "-diff.json")
                 old_files = {k: v for k, v in current["project_files"].items() if k != current["board"]}
@@ -204,8 +207,8 @@ def _kicad(root, summary):
     _equal(Path(summary["candidate"]).name, final["board"], "候选板文件名")
     _require(summary["source_unchanged"] is True, "原工程未保持不变")
     candidate_status = _manifest_verify(root, summary, final["project_files"])
-    return attempts, [_kissue(x) for x in initial["result"]["issues"]], [
-        _kissue(x) for x in final["result"]["issues"]], candidate_status, warnings, {
+    return attempts, [_kissue(x,_human=_human) for x in initial["result"]["issues"]], [
+        _kissue(x,_human=_human) for x in final["result"]["issues"]], candidate_status, warnings, {
         "source": "source-check.json", "before": "initial.json", "after": "final.json",
         "source_sha256": source["sha256"], "before_sha256": initial["sha256"],
         "after_sha256": final["sha256"], "engine": final["engine_version"],
@@ -263,7 +266,7 @@ def _native(root, summary):
         "netlist_unchanged": True, "stackup_unchanged": True}
 
 
-def build_report(root: Path) -> dict:
+def build_report(root: Path, *, _human=False) -> dict:
     """Build a data-only projection of complete evidence; never reads source design path."""
     root = Path(root).resolve()
     try:
@@ -271,7 +274,7 @@ def build_report(root: Path) -> dict:
         summary = _json(root, "repair.json")
         if summary["schema"] == repair.SCHEMA:
             engine = "KiCad"
-            data = _kicad(root, summary)
+            data = _kicad(root, summary,_human=_human)
         elif summary["schema"] == eda_repair.SCHEMA:
             engine = "EasyEDA"
             data = _native(root, summary)
@@ -308,52 +311,292 @@ def _text(value):
         "]", "\\]").replace("*", "\\*").replace("_", "\\_")
 
 
+# Human presentation only. The verified JSON contract remains unchanged.
+_RULE_TITLES = {
+    "track_width": "走线宽度低于规则要求",
+    "silk_edge_clearance": "丝印靠板边或被裁切",
+    "silk_over_copper": "丝印与铜面重叠",
+    "silk_overlap": "丝印重叠",
+    "silk_over_silk": "丝印重叠",
+    "lib_footprint_mismatch": "封装与当前器件库不一致",
+    "lib_symbol_mismatch": "原理图符号与当前库不一致",
+    "lib_symbol_issues": "原理图库符号问题",
+    "lib_footprint_issues": "封装库问题",
+    "clearance": "对象间距需复核",
+    "short": "网络连接冲突需复核",
+    "shorting_items": "网络连接冲突需复核",
+    "unconnected_items": "连接未完成需复核",
+    "unconnected": "连接未完成需复核",
+    "netlist_error": "原理图与 PCB 网表不一致",
+}
+_STATUS_TITLES = {"accepted_candidate":"已保留修复", "rolled_back":"已回滚（未保留修改）",
+                  "skipped":"未执行修改"}
+_VERIFICATION_TITLES = {
+    "trial_consistent":"本次试修的前后引擎证据一致",
+    "rollback_consistent":"回滚后的工程重新核验通过",
+    "aggregate_recheck_only":"最终副本整体重开复检通过；没有独立的逐次复检快照",
+    "skipped_recorded":"记录了跳过原因，没有本次修改的引擎证据",
+}
+_CANDIDATE_TITLES = {
+    "candidate_files_verified":"候选副本文件完整，与已核验记录一致",
+    "candidate_files_missing":"仅有报告证据，候选副本文件缺失，无法核验当前文件",
+    "candidate_manifest_missing":"候选清单缺失，无法核验当前文件",
+}
+_REASON_TITLES = {
+    "Error: NEW_OR_CHANGED_DRC_OBSERVATION":"试修产生了新的或变化的规则提示，因此恢复原状态",
+    "NEW_OR_CHANGED_DRC_OBSERVATION":"试修产生了新的或变化的规则提示，因此恢复原状态",
+    "真实引擎复检通过本次候选门禁":"试修通过原生引擎的前后对比，允许保留在候选副本",
+    "原有观察的明细发生变化，拒绝自动确认":"试修改变了原有规则提示的明细，无法安全确认，因此恢复原状态",
+}
+_LIBRARY_RULES = {"lib_footprint_mismatch","lib_symbol_mismatch","lib_symbol_issues","lib_footprint_issues"}
+
+
+def _rule_title(row):
+    if row.get("rule") in _RULE_TITLES:
+        return _RULE_TITLES[row["rule"]]
+    if row.get("group")=="Track Error":
+        return "走线规则提示"
+    return row.get("category") or row.get("rule") or "未知规则提示"
+
+
+def _severity_title(row):
+    if row.get("excluded") is True:
+        return "已排除"
+    return {"error":"错误","warning":"警告","exclusion":"已排除",
+            "info":"信息"}.get(str(row.get("severity","")).lower(),"引擎未明确分级")
+
+
+def _side_title(row):
+    return {"drc":"PCB","erc":"原理图"}.get(row.get("side"),row.get("side") or "来源未注明")
+
+
+def _object_label(description):
+    """Translate only exact recognizable engine description forms."""
+    if not isinstance(description,str) or len(description)>240:
+        return ""
+    if m:=re.fullmatch(r"Track \[(.+)\] on ([A-Za-z0-9_.]+), length [0-9.]+ mm",description):
+        layer={"F.Cu":"顶层铜","B.Cu":"底层铜"}.get(m[2],m[2])
+        return f"网络 {_text(m[1])}（{_text(layer)}）走线"
+    if m:=re.fullmatch(r"Footprint ([A-Za-z0-9_$.-]+)",description):
+        return f"器件 {_text(m[1])} 的封装"
+    if m:=re.fullmatch(r"Symbol ([A-Za-z0-9_$.-]+) \[(.+)\]",description):
+        return f"器件 {_text(m[1])} 的原理图符号"
+    if m:=re.fullmatch(r"PCB text '(.+)' on ([A-Za-z0-9_.]+)",description):
+        layer={"F.Silkscreen":"顶层丝印","B.Silkscreen":"底层丝印","F.SilkS":"顶层丝印","B.SilkS":"底层丝印"}.get(m[2],m[2])
+        return f"文字“{_text(m[1])}”（{_text(layer)}）"
+    if description=="Segment on Edge.Cuts":
+        return "板框边线"
+    return ""
+
+
+def _location(row, *, full=False):
+    """Original recorded units/coordinates. Never infer a component or a layer."""
+    fields=[]
+    if row.get("sheet"):
+        fields.append(f"原理图页：{_text(row['sheet'])}")
+    if full and row.get("sheet_id"):
+        fields.append(f"页标识：{_text(row['sheet_id'])}")
+    if row.get("layer_ids"):
+        fields.append("图层编号："+", ".join(_text(x) for x in row["layer_ids"]))
+    objects=row.get("objects",[])
+    for obj in (objects if full else objects[:2]):
+        pos=obj.get("position")
+        uid=obj.get("uuid")
+        part=[]
+        desc=obj.get("description")
+        label=_object_label(desc)
+        if label:
+            part.append(label)
+        if full and desc:
+            part.append(f"引擎原始对象描述：{_text(desc)}")
+        if isinstance(pos,dict) and "x" in pos and "y" in pos:
+            unit=pos.get("unit") or "单位未注明"
+            part.append(f"({_text(pos['x'])}, {_text(pos['y'])}) {_text(unit)}")
+        if uid and (full or not isinstance(pos,dict) or "x" not in pos or "y" not in pos):
+            part.append(f"对象 ID：{_text(uid)}")
+        if part:
+            fields.append(" / ".join(part))
+    if not full and len(objects)>2:
+        fields.append(f"另有 {len(objects)-2} 个对象，见技术附录")
+    return "；".join(fields) if fields else "引擎未提供可定位信息"
+
+
+def _number(value):
+    return _text(value) if value is not None else "未提供"
+
+
+def _mil_mm(value):
+    from decimal import Decimal
+    return format((Decimal(str(value))*Decimal("0.0254")).normalize(),"f")
+
+
+def _change_lines(row):
+    p=row["parameters"]
+    status=row["status"]
+    if row["kind"]=="minimum_width":
+        if "before_mm" in p and "trial_mm" in p:
+            before=f"{_number(p['before_mm'])} mm"
+            trial=f"{_number(p['trial_mm'])} mm"
+        elif "before_mil" in p and "trial_mil" in p:
+            before=f"{_number(p['before_mil'])} mil（{_mil_mm(p['before_mil'])} mm）"
+            trial=f"{_number(p['trial_mil'])} mil（{_mil_mm(p['trial_mil'])} mm）"
+        else:
+            return ["- 原始数值未提供，请查看技术附录。"]
+        if status=="skipped":
+            return [f"- 修改前：{before}；计划宽度：{trial}；未执行，保持原值。"]
+        final=trial if status=="accepted_candidate" else before
+        lines=[f"- 修改前：**{before}**；试修值：**{trial}**；本次最终保留：**{final}**。"]
+        if "minimum_mm" in p:
+            lines.append(f"- 引擎规则最低要求：{_number(p['minimum_mm'])} mm。")
+        else:
+            lines.append(f"- 引擎报告的最低线宽要求：{trial}。")
+        return lines
+    if row["kind"]=="move_silk_text":
+        x,y=_number(p.get("delta_x_mm")),_number(p.get("delta_y_mm"))
+        end=f"保留该偏移（X {x} mm，Y {y} mm）" if status=="accepted_candidate" else "保持修改前位置"
+        verb="计划移动" if status=="skipped" else "试修移动"
+        return [f"- {verb}：X {x} mm，Y {y} mm；本次最终：{end}。文字内容未改。"]
+    return ["- 修改参数见技术附录。"]
+
+
+def _remaining_groups(rows):
+    from collections import defaultdict
+    groups=defaultdict(list)
+    for r in rows:
+        key=(_side_title(r),r.get("rule",""),_severity_title(r),_rule_title(r),
+             str(r.get("action") or "请在编辑器核对该规则后决定修改。"))
+        groups[key].append(r)
+    severity={"错误":0,"引擎未明确分级":1,"警告":2,"信息":3,"已排除":4}
+    # Explicit severity first; library/environment warnings after other
+    # warnings. This is reading order, not a new engineering risk score.
+    return sorted(groups.items(),key=lambda item:(severity.get(item[0][2],5),
+                         item[0][1] in _LIBRARY_RULES,item[0][0],item[0][3],item[0][1],item[0][4]))
+
+
 def render_markdown(report: dict) -> str:
-    """Human review report; details stay structured in companion JSON."""
-    c = report["counts"]
-    lines = ["# BoardPhase 修复与优化报告", "", f"- 引擎：{_text(report['engine'])}",
-             f"- 候选文件验证：{_text(report['candidate_verification'])}",
-             "- 结论：保存的修复证据通过一致性检查；**不代表全板正确。**",
-             f"- 原始观察 {c['before']} 条，剩余 {c['after']} 条；采纳 {c['accepted']} 次，回滚 {c['rolled_back']} 次。",
-             "", "## 逐次试修及改动"]
-    def issue(r):
-        return (f"- {_text(r['side'])} / {_text(r['rule'])}；级别：{_text(r.get('severity', '未单独提供'))}；{_text(r.get('message', ''))}；"
-                f"位置与对象：{_text(r.get('objects', []))}；页：{_text(r.get('sheet', ''))}；"
-                f"图层：{_text(r.get('layer_ids', []))}；排除状态：{_text(r.get('excluded'))}；优化建议：{_text(r['action'])}")
-    for row in report["attempts"]:
-        lines.extend(["", f"### 第 {row['index'] + 1} 次：{_text(row['status'])}",
-                      f"- 规则：{_text(row['rule'])}；操作：{_text(row['kind'])}",
-                      f"- 参数：{_text(row['parameters'])}",
-                      f"- 原因：{_text(row['recorded_reason'])}",
+    """Reader-first report, with full literal technical evidence collapsed."""
+    c=report["counts"]
+    before,after=report["original_observations"],report["remaining_observations"]
+    attempts=report["attempts"]
+    skipped=sum(r["status"]=="skipped" for r in attempts)
+    delta=c["before"]-c["after"]
+    change=f"减少 {delta} 条" if delta>0 else f"增加 {-delta} 条" if delta<0 else "数量不变"
+    candidate=_CANDIDATE_TITLES.get(report["candidate_verification"],"候选文件状态未知")
+    if report["candidate_verification"]!="candidate_files_verified":
+        headline="当前仅能核对保存的报告，候选文件尚未验证。"
+    elif c["accepted"]>0:
+        headline=f"已保留 {c['accepted']} 次修复，仍需复核剩余检查提示。"
+    else:
+        headline="没有采纳新的修复；请查看剩余问题和试修原因。"
+    lines=["# BoardPhase 修复与优化报告","", "## 1. 先看结论","",
+           f"**{headline}**","",f"- 检查引擎：{_text(report['engine'])}。",
+           f"- 检查提示：修复前 **{c['before']}** 条 → 修复后 **{c['after']}** 条（{change}）。",
+           f"- 试修 {c['attempted']} 次：保留 {c['accepted']} 次、回滚 {c['rolled_back']} 次、未执行 {skipped} 次。",
+           f"- 候选状态：{candidate}。",
+           "- 原工程未被试修覆盖；修改只保留在待复核副本中。",
+           "- **不代表全板正确。** 检查提示包含错误、警告、库与环境提示等，并不是实际故障数量；不要直接投产。"]
+    for label in ("错误","警告","引擎未明确分级","信息","已排除"):
+        n=sum(_severity_title(r)==label for r in after)
+        if n:
+            lines.append(f"- {'尚未分级的提示' if label=='引擎未明确分级' else '剩余'+label}：{n} 条。")
+    library=sum(r.get("rule") in _LIBRARY_RULES for r in after)
+    if library:
+        lines.append(f"- 其中 {library} 条为库或环境相关提示，不能仅凭这些提示判断电路损坏。")
+    lines.extend(["","## 2. 本次改了哪里",""])
+    for row in attempts:
+        title="线宽调整" if row["kind"]=="minimum_width" else "独立丝印文字位置调整" if row["kind"]=="move_silk_text" else "受约束试修"
+        lines.extend([f"### 第 {row['index']+1} 次 · {title} · {_STATUS_TITLES.get(row['status'],'状态未知')}","",
+                      "- 发现的问题："+("走线宽度低于规则要求" if row["kind"]=="minimum_width" else _text(_rule_title(row["target_observations"][0])) if row.get("target_observations") else "见技术附录")])
+        for target in row.get("target_observations",[]):
+            lines.append(f"- 位置：{_location(target)}。")
+        lines.extend(_change_lines(row))
+        raw_reason=row.get("recorded_reason")
+        reason=_REASON_TITLES.get(raw_reason,raw_reason) if isinstance(raw_reason,str) else "原始原因见技术附录"
+        if len(reason)>180:
+            reason=reason[:180]+"…（完整原因见技术附录）"
+        lines.append(f"- 为什么这样处理：{_text(reason).rstrip('。')}。")
+        lines.append(f"- 验证：{_VERIFICATION_TITLES.get(row['verification'],'详见技术附录')}。")
+        if "trial_cleared_observations" in row:
+            lines.append(f"- 本次试修复检：消失 {len(row['trial_cleared_observations'])} 条提示，新增 {len(row.get('trial_new_observations',[]))} 条提示。")
+        for new in row.get("trial_new_observations",[]):
+            lines.append(f"  - 新提示：{_text(_rule_title(new))}（{_location(new)}）。")
+        if row["status"]=="rolled_back":
+            lines.append("- 该次试修的变化已恢复，不计作修复成功。")
+        lines.append("")
+    if not attempts:
+        lines.extend(["没有试修记录；这不代表没有设计问题。",""])
+    lines.extend(["## 3. 剩余问题及优化方案","",
+                  "先复核错误，再看其他提示。以下按引擎级别和类型汇总；完整位置见附录，不替代工程风险评估。",""])
+    grouped=_remaining_groups(after)
+    if not grouped:
+        lines.append("该检查范围没有剩余记录，但不能据此认定全板无误。")
+    else:
+        for (side,rule,severity,title,action),rows in grouped:
+            lines.extend([f"### {_text(title)} · {len(rows)} 条",f"- 来源：{_text(side)} / {_text(severity)}。",
+                          f"- 怎么处理：{_text(action).rstrip('。')}。"])
+            if len(rows)==1:
+                lines.append(f"- 位置：{_location(rows[0])}。")
+            else:
+                lines.append(f"- 位置示例：{_location(rows[0])}；其余 {len(rows)-1} 条位置见技术附录。")
+            lines.append("")
+    lines.extend(["## 4. 下一步","",
+                  "- 在原生 EDA 编辑器打开候选副本（若文件存在且已核验），按上述位置查看修复及剩余提示。",
+                  "- 对照实际器件库、原理图、设计规则与制造约束，确认设计意图后处理剩余提示，再运行同样的检查。",
+                  "- 通过检查仍需独立验证实际电气功能及制造条件。","","## 5. 技术附录（供复核与 AI 使用）","",
+                  "以下为完整原始记录和证据标识，不需要逐行阅读才能理解结论。机器可直接读取 `repair-report.json`。","",
+                  "<details>","<summary>展开逐次修复的原始规则、参数、证据与排序记录</summary>",""])
+    def detail_issue(r):
+        return (f"- {_text(r.get('side',''))} / {_text(r.get('rule',''))}；级别：{_text(r.get('severity','未单独提供'))}；"
+                f"{_text(r.get('message') or '引擎未提供额外说明')}；位置与对象：{_location(r,full=True)}；"
+                f"原始分类：{_text(r.get('group',''))}；排除状态：{_text(r.get('excluded'))}；优化建议：{_text(r.get('action',''))}")
+    for row in attempts:
+        lines.extend([f"### 第 {row['index']+1} 次：{_text(row['status'])}",
+                      f"- 规则：{_text(row['rule'])}；操作：{_text(row['kind'])}；目标 ID：{_text(row['uuid'])}。",
+                      f"- 原始参数：{_text(row['parameters'])}",
+                      f"- 原始原因：{_text(row['recorded_reason'])}",
                       f"- 证据状态：{_text(row['verification'])}；{_text(row['evidence'])}"])
         if row.get("ordering"):
             lines.append(f"- 排序记录（不是验收依据）：{_text(row['ordering'])}")
-        lines.extend(issue(r) for r in row["target_observations"])
-        if row.get("trial_cleared_observations"):
-            lines.append("- 试修期间消失的引擎观察：")
-            lines.extend(issue(r) for r in row["trial_cleared_observations"])
-        if row.get("trial_new_observations"):
-            lines.append("- 试修期间新增观察：")
-            lines.extend(issue(r) for r in row["trial_new_observations"])
-    if not report["attempts"]:
-        lines.append("无试修记录；这不代表没有设计问题。")
-    for title, key in (("原始错误与观察", "original_observations"),
-                       ("剩余问题及优化方案", "remaining_observations")):
-        lines.extend(["", "## " + title])
-        lines.extend(issue(r) for r in report[key])
-        if not report[key]:
-            lines.append("没有记录到该范围内观察；不得视为全板无误。")
-    lines.extend(["", "## 来源与限制", f"- 证据：{_text(report['evidence'])}"])
-    lines.extend("- " + _text(x) for x in report["warnings"] + report["limitations"])
-    return "\n".join(lines) + "\n"
-
+        lines.extend(detail_issue(r) for r in row.get("target_observations",[]))
+        for key,label in (("trial_cleared_observations","试修中消失的提示"),("trial_new_observations","试修中新增的提示")):
+            if row.get(key):
+                lines.append(f"- {label}：")
+                lines.extend(detail_issue(r) for r in row[key])
+        lines.append("")
+    if not attempts:
+        lines.extend(["无试修记录。",""])
+    lines.extend(["</details>",""])
+    for title,rows in (("修复前全部原始检查记录",before),("修复后全部剩余记录与精确位置",after)):
+        lines.extend(["<details>",f"<summary>展开{title}（{len(rows)} 条）</summary>",""])
+        if rows:
+            lines.extend(detail_issue(r) for r in rows)
+        else:
+            lines.append("此检查范围没有记录。")
+        lines.extend(["","</details>",""])
+    lines.extend(["<details>","<summary>展开证据来源与范围限制</summary>","",
+                  f"- 原始证据：{_text(report['evidence'])}"])
+    lines.extend("- "+_text(x) for x in report["warnings"]+report["limitations"])
+    lines.extend(["- DRC：PCB 设计规则检查；ERC：原理图电气规则检查；对象 ID 是编辑器中定位对象的标识。",
+                  "- mil 是英制长度单位；1 mil = 0.0254 mm。坐标保留原引擎单位及原点。",
+                  "","</details>"])
+    return "\n".join(lines)+"\n"
 
 def write_report(root: Path) -> dict:
     """Emit new report JSON and Markdown without overwriting any existing files."""
     root = Path(root).resolve()
-    report = build_report(root)
+    human = build_report(root,_human=True)
+    # Display-only labels are derived from the same verified evidence but
+    # removed from the machine report, preserving the exact pre-1.2.2 schema.
+    report=copy.deepcopy(human)
+    groups=[report["original_observations"],report["remaining_observations"]]
+    for attempt in report["attempts"]:
+        groups.extend(attempt.get(k,[]) for k in ("target_observations","trial_cleared_observations","trial_new_observations"))
+    for rows in groups:
+        for row in rows:
+            for obj in row.get("objects",[]):
+                obj.pop("description",None)
     outputs = [(root / "repair-report.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n"),
-               (root / "repair-report.md", render_markdown(report))]
+               (root / "repair-report.md", render_markdown(human))]
     for path, _ in outputs:
         _require(not path.exists() and not path.is_symlink(), "报告输出已存在，拒绝覆盖")
     created = []

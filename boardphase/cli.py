@@ -779,8 +779,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "repair-report":
         from .repair_report import build_report, render_markdown, write_report
         try:
-            result = write_report(Path(args.repair_dir)) if args.write else build_report(Path(args.repair_dir))
-            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render_markdown(result))
+            root=Path(args.repair_dir)
+            result = write_report(root) if args.write else build_report(root,_human=not args.json)
+            if args.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            else:
+                print((root/"repair-report.md").read_text(encoding="utf-8") if args.write else render_markdown(result))
         except (OSError, ValueError, TypeError, KeyError) as exc:
             return fail(str(exc), EXIT_INCOMPLETE)
         return EXIT_OK
