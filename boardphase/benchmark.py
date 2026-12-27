@@ -18,7 +18,7 @@ from .html_report import _CSS
 from .workers import BoardRuleWorker, parse
 
 KINDS = ("signal", "device", "rewire", "power", "ground", "swap", "control")
-POLICIES = ("two-views", "one-view", "views+degree", "degree")
+POLICIES = ("two-views", "one-view", "views+degree", "degree", "edge-identity")
 
 
 def rail(net):
@@ -91,14 +91,17 @@ def observe(devices, edges):
         reading = worker.read(text, frame)
         views[frame.name] = (set(reading.figure), set(reading.ground), set(reading.gaps))
     degrees = Counter((axis,e[axis]) for e in edges for axis in (0,2))
-    return views, degrees
+    return views, degrees, Counter(edges)
 
 
 def signals(before, after):
     changes = [name for name in before[0] if before[0][name] != after[0][name]]
     degree = before[1] != after[1]
+    # Exact connection records distinguish degree-preserving swaps. This is a
+    # deterministic comparison of two snapshots, not a learned defect detector.
+    identity = before[2] != after[2]
     return changes, dict(zip(POLICIES, (len(changes) >= 2, bool(changes),
-                                      degree or bool(changes), degree)))
+                                      degree or bool(changes), degree, identity)))
 
 
 def score(rows, policy):
@@ -233,7 +236,8 @@ def render(result):
     <h1>留出工程 · 结构变化检出</h1>{len(result['splits'])} 块板 / 全部 {len(result['cases'])} 个场景
     <p>当前策略 {escape(state['active'])} · {escape(state['action'])}</p></header>
     <section class="notice">仅衡量相对已知基线的结构变化。未测电气正确性或 AI 准确率。
-    对照组只改变连接记录顺序。degree 直接比较器件和网络度数，作为参照。</section>
+    对照组只改变连接记录顺序。degree 比较器件和网络度数；edge-identity
+    直接比较连接记录多重集合，是已知基线的确定性参照，不代表 AI 诊断能力。</section>
     <section>当前策略误判分布　{escape(errors)}</section>
     {''.join(cards)}</main></html>"""
 
@@ -258,7 +262,7 @@ def compare_files(before_path, after_path, root):
         inputs.append(graph)
     changes, flags = signals(*(observe(g.devices, g.edges) for g in inputs))
     a, b = [Counter(g.edges) for g in inputs]
-    return dict(policy=row[0], alert=flags[row[0]], views=changes,
+    return dict(policy=row[0], alert=flags[row[0]], structural_change=flags["edge-identity"], views=changes,
                 removed=sorted((a-b).elements()), added=sorted((b-a).elements()))
 
 
