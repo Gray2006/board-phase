@@ -217,17 +217,17 @@ class Engine:
             return False
         return bool(payload.get("ok"))
 
-    def open_project(self, project: Path, *, headless: bool = True) -> str:
+    def open_project(self, project: Path, *, headless: bool = True, mode: str | None = None) -> str:
         """打开工程，返回会话 id。已有会话就复用。"""
         project = Path(project).resolve()
         existing = self.session_for(project)
         if existing:
             return existing
 
-        payload = self.run(
-            "open", "--path", str(project), "--headless", "true" if headless else "false",
-            timeout=180,
-        )
+        args = ["open", "--path", str(project), "--headless", "true" if headless else "false"]
+        if mode is not None:
+            args += ["--mode", mode]
+        payload = self.run(*args, timeout=180)
         if not payload.get("ok"):
             detail = payload.get("error") or payload.get("logs") or "未知原因"
             raise EngineError(f"打开工程失败：{detail}")

@@ -1,7 +1,7 @@
-name: Native EasyEDA offline verification
+name: Native EasyEDA offline verification and repair
 on:
   push:
-    branches: [verify/native-eda-live-candidate]
+    branches: [verify/native-eda-live-candidate, verify/v1-auto-repair-candidate]
   workflow_dispatch:
     inputs:
       variant:
