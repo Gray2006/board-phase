@@ -173,6 +173,13 @@ def test_eda_bound_native_stack_and_precise_finding(tmp_path):
     a=Physical("easyeda",p,native=native,receipt=receipt)
     o=a.overview()
     assert o["stack_status"]=="native_and_source_copper_order_match"
+    disk=Physical("easyeda",p)
+    mixed=compare(a,disk)
+    assert not mixed["stack_records_changed"]
+    assert mixed["native_stack_changed"] is None and mixed["board_thickness_record_changed"] is None
+    assert compare(a,a)["native_stack_changed"] is False
+    disk.persisted_stack[0]["thickness_mm"]="0.999"
+    assert compare(a,disk)["stack_records_changed"] is True
     assert o["persisted_stack_status"]=="persisted_copper_records_incomplete"
     assert o["stackup"][0]["thickness_mm"]=="0.03499993"
     assert o["native_findings"]==o["exact_localized_findings"]==1
