@@ -38,6 +38,8 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -74,6 +76,9 @@ class DrcReport:
     caveats: list[str] = field(default_factory=list)
 
     details_complete: bool = True
+    source: str = "unknown"
+    source_sha256: str = ""
+    locations: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
@@ -97,6 +102,9 @@ class DrcReport:
             "checkedAt": self.checked_at,
             "groups": self.groups,
             "caveats": self.caveats,
+            "source": self.source,
+            "source_sha256": self.source_sha256,
+            "locations": self.locations,
         }
 
     def render(self) -> str:
@@ -123,7 +131,7 @@ def parse_result(
     if not isinstance(payload, dict):
         raise DrcError(f"DRC 结果不是对象：{type(payload).__name__}")
 
-    report = DrcReport()
+    report = DrcReport(source="pcb", source_sha256=_payload_digest(payload))
 
     state = payload.get("state")
     if isinstance(state, str) and state:
@@ -149,10 +157,13 @@ def parse_result(
         if any(isinstance(v, dict) and not v for v in violations):
             report.details_complete = False
             report.caveats.append("PCB 违规明细包含空对象，已跳过")
-        report.findings = [
-            _violation_to_finding(v, report.caveats, designators) for v in violations if v != {}
-        ]
-        report.findings = [f for f in report.findings if f is not None]  # type: ignore[misc]
+        for raw in violations:
+            if raw == {}:
+                continue
+            finding = _violation_to_finding(raw, report.caveats, designators)
+            if finding is not None:
+                report.findings.append(finding)
+                report.locations.append(_pcb_location(raw, finding, designators or {}))
     elif violations is None:
         report.caveats.append("结果里没有 violations 字段，无法判断有没有违规")
     else:
@@ -177,6 +188,68 @@ def parse_result(
     ):
         report.details_complete = False
     return report
+
+
+def _payload_digest(payload: dict[str, Any]) -> str:
+    """Hash the unwrapped source record, not a proof of its authenticity."""
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _finite_number(value: object) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _finding_row(finding: Finding) -> dict[str, str]:
+    return {"rule": finding.rule, "target": finding.target,
+            "severity": finding.severity, "message": finding.message}
+
+
+def _pcb_location(raw: dict[str, Any], finding: Finding, designators: dict[str, str]) -> dict[str, Any]:
+    location: dict[str, Any] = {"record": _finding_row(finding), "objects": []}
+    for key in ("obj1", "obj2"):
+        object_id = raw.get(key)
+        if not isinstance(object_id, str) or not object_id.strip():
+            continue
+        object_type = raw.get(key + "Type")
+        target = _resolve_target(object_id.strip(), {"obj1Type": object_type}, designators)
+        location["objects"].append({"id": object_id, "target": target,
+                                        "type": object_type if isinstance(object_type, str) else ""})
+    pos = raw.get("position")
+    if isinstance(pos, dict) and _finite_number(pos.get("x")) and _finite_number(pos.get("y")):
+        location["position"] = {"x": pos["x"], "y": pos["y"], "unit": "mil"}
+    if isinstance(raw.get("layerIds"), list):
+        location["layers"] = [v for v in raw["layerIds"] if isinstance(v, str) or type(v) is int]
+    return location
+
+
+def _schematic_location(raw: dict[str, Any], finding: Finding,
+                        names: dict[str, Any], designators: dict[str, str]) -> dict[str, Any]:
+    location: dict[str, Any] = {"record": _finding_row(finding), "primitives": []}
+    primitives = raw.get("primitives")
+    for item in primitives if isinstance(primitives, list) else []:
+        if isinstance(item, str):
+            location["primitives"].append({"id": item, "target": _sch_primitive_name(item, designators)})
+        elif isinstance(item, dict):
+            identifier = item.get("primitiveId")
+            name = item.get("name")
+            sheet = item.get("sheet")
+            row = {k: v for k, v in (("id", identifier), ("name", name), ("sheet", sheet))
+                   if isinstance(v, str) and v}
+            if isinstance(identifier, str):
+                row["target"] = _sch_primitive_name(identifier, designators)
+            if isinstance(sheet, str) and isinstance(names.get(sheet), str) and names[sheet]:
+                row["sheet_name"] = names[sheet]
+            if row:
+                location["primitives"].append(row)
+    if isinstance(raw.get("net"), str) and raw["net"]:
+        location["net"] = raw["net"]
+    return location
 
 
 def _count(value: object) -> int | None:
@@ -250,7 +323,7 @@ def _violation_to_finding(
     position = raw.get("position")
     if isinstance(position, dict):
         x, y = position.get("x"), position.get("y")
-        if isinstance(x, (int, float)) and isinstance(y, (int, float)):
+        if _finite_number(x) and _finite_number(y):
             extras.append(f"@({x:.1f},{y:.1f})mil")
 
     return Finding(
@@ -470,10 +543,9 @@ def parse_sch_result(
 
     `designators` 用来把 `primitives` 里的图元 id 折成位号。
     """
-    report = DrcReport(state=STATE_PASSED)
-
     if not isinstance(payload, dict):
         raise DrcError(f"原理图 DRC 返回不是对象：{type(payload).__name__}")
+    report = DrcReport(state=STATE_PASSED, source="schematic", source_sha256=_payload_digest(payload))
 
     errors = payload.get("errors")
     if isinstance(errors, list):
@@ -562,10 +634,13 @@ def parse_sch_result(
             f"逐页检查产生 {duplicates} 条重复计数，已去重（引擎每页返回整张原理图的违规）"
         )
 
+    names = {page["uuid"]: page.get("name", "") for page in sheets
+             if isinstance(page, dict) and isinstance(page.get("uuid"), str)}
     for raw in deduped:
         finding = _sch_violation_to_finding(raw, report.caveats, designators or {})
         if finding is not None:
             report.findings.append(finding)
+            report.locations.append(_schematic_location(raw, finding, names, designators or {}))
 
     report.total_count = len(deduped)
     report.failed_items = broken_sheets

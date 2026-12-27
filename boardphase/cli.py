@@ -125,6 +125,10 @@ def build_parser() -> argparse.ArgumentParser:
     ver.add_argument("package", help="证据包路径")
     ver.add_argument("--json", action="store_true", help="以 JSON 输出")
 
+    rev = sub.add_parser("review", help="从已核验的诊断证据输出问题位置及优化复核建议")
+    rev.add_argument("package", help="诊断证据包路径")
+    rev.add_argument("--json", action="store_true", help="输出结构化定位和复核建议")
+
     tam = sub.add_parser("tamper", help="演示篡改检测：改一处再验一次")
     tam.add_argument("package", help="证据包路径")
     tam.add_argument(
@@ -419,6 +423,23 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_review(args: argparse.Namespace) -> int:
+    from .review import make_review, render_review
+    from .verify import verify_evidence
+
+    try:
+        payload = read_json(Path(args.package))
+        verified = verify_evidence(payload)
+        if not verified.ok:
+            return fail("证据回放未通过，拒绝生成定位报告", EXIT_TAMPERED)
+        result = make_review(payload)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return fail(f"无法读取或复核证据：{exc}")
+    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render_review(result))
+    # A generated review is not a circuit pass. Retain incomplete DRC exit status.
+    return EXIT_INCOMPLETE if result["coverage"]["drc"] == "incomplete" else EXIT_OK
+
+
 def cmd_tamper(args: argparse.Namespace) -> int:
     from .verify import TAMPERED, verify_evidence
 
@@ -652,6 +673,7 @@ def main(argv: list[str] | None = None) -> int:
         "diagnose": cmd_diagnose,
         "drc": cmd_drc,
         "verify": cmd_verify,
+        "review": cmd_review,
         "tamper": cmd_tamper,
         "frames": cmd_frames,
         "collect": cmd_collect,
