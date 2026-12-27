@@ -89,7 +89,9 @@ let baseline=await fresh(), state=await lines(), rules=await config();
 const init=baseline;
 const tried=new Set(), attempts=[];
 for(let i=0;i<maxAttempts;i++){
-  const plan=baseline.violations.map(v=>targetFor(v,state,rules)).find(p=>p&&!tried.has(p.uuid));
+  const options=baseline.violations.map(v=>targetFor(v,state,rules));
+  if (__CLI__.args && __CLI__.args.reverse === true) options.reverse();
+  const plan=options.find(p=>p&&!tried.has(p.uuid));
   if(!plan)break;
   tried.add(plan.uuid);
   const entry={...plan,status:"rolled_back"};

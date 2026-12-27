@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
 import hashlib
+import json
 import re
 
 from .board_context import ContextError, hash_json, read_artifact
@@ -132,6 +133,7 @@ class Physical:
         self.records=[]
         self.anomalies=[]
         self.findings=[]
+        self.filled=[]
         self.stack=[]
         self.stack_status="not_recorded"
         self.persisted_stack_status=None
@@ -222,6 +224,11 @@ class Physical:
                 layers=_fields(row,"layers") or _fields(row,"layer")
                 def expand(names):
                     return self.order if "*.Cu" in names else [n for n in names if _copper(n)]
+                for region in _children(row,"filled_polygon"):
+                    for pts in _children(region,"pts"):
+                        self.filled.append((_one(region,"layer") or _one(row,"layer"),_kc_net(row,table),
+                            [(float(_number(pt[1].value)),float(_number(pt[2].value))) for pt in _children(pts,"xy")
+                             if len(pt)==3 and isinstance(pt[1],Atom) and isinstance(pt[2],Atom)]))
                 # Zone declaration only, not filled geometry or plane continuity.
                 self.records.append({"kind":"zone","id":id,"record_key":str(index),"net":_kc_net(row,table),
                     "declared_layers":layers,"copper_layers":expand(layers),
@@ -330,8 +337,10 @@ class Physical:
         self.stack=sorted(raw_phys,key=lambda r:(r["z_index"] if type(r["z_index"]) is int else 0,r["source_layer_id"]))
         self.stack_status=("persisted_copper_records_match" if [r["name"] for r in self.stack if r["kind"]=="copper"]==self.order
                            else "persisted_copper_records_incomplete")
+        self.persisted_stack=self.stack
         self.persisted_stack_status=self.stack_status
         self.persisted_copper_stack_records=sum(r["kind"]=="copper" for r in self.stack)
+        self.eda_geometry = (snapshot, rows, by_layer)
         components={id:v for typ,id,v in rows if typ=="COMPONENT"}
         compids=set(components)
         refs={}
@@ -374,8 +383,16 @@ class Physical:
                     "scope":"pour_declaration_not_filled_copper"})
             elif typ=="COMPONENT":
                 candidates=refs.get(id,set())
+                attrs = v.get("attrs") or {}
+                label = attrs.get("DeviceName") if isinstance(attrs,dict) else None
+                if isinstance(label,str) and label.startswith("{"):
+                    try:
+                        label = json.loads(label).get("name")
+                    except (ValueError, AttributeError):
+                        label = None
                 self.records.append({"kind":"component","id":id,"record_key":id,"net":"","copper_layers":[],
                     "component_ref":next(iter(candidates)) if len(candidates)==1 else None,
+                    "value":label if isinstance(label,str) else None,
                     "placement_layer":layer,"anchor_mm":xy(v,"x","y"),"angle_deg":_optional(v.get("angle")),
                     "scope":"component_anchor_not_pad_center"})
             elif typ in ("FILL","REGION","POLY","RECT","ELLIPSE","CIRCLE","TEXT","ATTR"):
@@ -563,9 +580,14 @@ def compare(before,after,offset=0,limit=32):
         else:
             fields=sorted(k for k in old.keys()|new.keys() if k!="record_key" and old.get(k)!=new.get(k))
             if fields:rows.append({"id":id,"change":"changed","changed_fields":fields,"before":old,"after":new})
+    # Compare persisted layers separately from supplementary engine data.
+    eda = before.engine=="easyeda"
+    native_pair = eda and all(b.finding_scope!="not_supplied" for b in (before,after))
+    disk_change = (before.persisted_stack!=after.persisted_stack if eda else before.stack!=after.stack)
     return {"schema":DIFF,"engine":before.engine,"before_sha256":before.source_hash,"after_sha256":after.source_hash,
-            "copper_order_changed":before.order!=after.order,"stack_records_changed":before.stack!=after.stack,
-            "board_thickness_record_changed":before.board_thickness!=after.board_thickness,
+            "copper_order_changed":before.order!=after.order,"stack_records_changed":disk_change,
+            "native_stack_changed":before.stack!=after.stack if native_pair else None,
+            "board_thickness_record_changed":before.board_thickness!=after.board_thickness if not eda or native_pair else None,
             "identity_conflicts":conflicts,
             "missing_id_before":sum(not r["id"] for r in before.records),
             "missing_id_after":sum(not r["id"] for r in after.records),

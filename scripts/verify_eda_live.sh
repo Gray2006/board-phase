@@ -256,6 +256,15 @@ assert r["physical_comparison"]["counts"]=={"changed":1}
 assert not r["physical_comparison"]["copper_order_changed"] and not r["physical_comparison"]["stack_records_changed"]
 print("Autonomous native repair cycle and repeated topology verified")
 PY2
+test -s "$root/repair-cycle/physical-comparison.html"
+python -m boardphase.cli trials --board "$root/board-copy/prompt-badge-4layer.eprj3" --engine "$wrapper" --budget 1 --out "$root/native-trials" > "$out/trials.json"
+python - "$out/trials.json" <<'PY2'
+import json,sys
+r=json.load(open(sys.argv[1],encoding="utf-8"))
+assert len(r["trials"])==2
+assert all(row["accepted"]==1 and row["remaining"]<row["baseline"] for row in r["trials"])
+print("Both EasyEDA repair orders passed independent checks")
+PY2
 cp "$root/repair-cycle/workflow.json" "$out/repair/workflow.json"
 cp "$root/repair-cycle/physical-diff.json" "$out/repair/physical-diff.json"
 cp "$root/repair-cycle/physical-report.json" "$out/repair/physical-report.json"
@@ -321,5 +330,6 @@ print("Native rollback result:",json.dumps(x,ensure_ascii=False))
 assert x["rolled_back_count"]==1 and x["accepted_count"]==0 and x["source_unchanged"] and x["reopened_verified"]
 PY2
 else
-    echo "Native rollback challenge could not be constructed; no rollback result claimed."
+    echo "Native rollback challenge could not be constructed; no rollback result claimed." >&2
+    exit 1
 fi

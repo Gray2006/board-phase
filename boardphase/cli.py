@@ -140,11 +140,19 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
-    design = sub.add_parser("design", help="KiCad 设计意图、手册检索与 PCB 对照")
+    trials = sub.add_parser("trials", help="独立副本比较两种原生试修顺序")
+    trials.add_argument("--board", type=Path, required=True)
+    trials.add_argument("--out", type=Path, required=True)
+    trials.add_argument("--engine", help="原生 CLI 路径")
+    trials.add_argument("--budget", type=int, default=1, help="每种顺序最多尝试 1 到 8 次")
+    design = sub.add_parser("design", help="嘉立创 EDA / KiCad 设计意图、手册检索与 PCB 对照")
     design.add_argument("--board", required=True, type=Path)
     design.add_argument("--after", type=Path)
     design.add_argument("--evidence", type=Path)
     design.add_argument("--after-evidence", type=Path)
+    design.add_argument("--native-dir", type=Path)
+    design.add_argument("--capture-receipt", type=Path)
+    design.add_argument("--native-svg", action="store_true", help="用 KiCad CLI 生成各铜层原生图")
     design.add_argument("--intent", default="复核供电和接口", help="预期用途、接口和约束")
     design.add_argument("--manuals", type=Path, help="本地手册目录，文件名为大写型号.pdf")
     design.add_argument("--fetch", action="store_true", help="允许下载已固定版本的厂商手册")
@@ -797,6 +805,14 @@ def main(argv: list[str] | None = None) -> int:
                       "limits": "不将失败、缺失数据或未完成候选视为通过"}
             print(json.dumps(result, ensure_ascii=False))
             return EXIT_INCOMPLETE
+
+    if args.command == "trials":
+        from .trials import run
+        try:
+            print(json.dumps(run(args.board,args.out,args.engine,args.budget),ensure_ascii=False))
+        except (OSError,RuntimeError,ValueError,KeyError,TypeError) as exc:
+            return fail(str(exc),EXIT_INCOMPLETE)
+        return EXIT_OK
 
     if args.command == "design":
         from .design import run_design
