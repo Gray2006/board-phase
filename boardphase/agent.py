@@ -309,7 +309,13 @@ class Agent:
                 result["candidate_snapshot"]=final_topology.snapshot()
             if a.get("physical_review",False):
                 from .physical import Physical,compare as compare_physical
-                difference=compare_physical(Physical(engine,p),Physical(engine,self.path(fixed["candidate"])),limit=32)
+                from .board_view import render
+                candidate=Physical(engine,self.path(fixed["candidate"]),evidence=final if engine=="kicad" else None)
+                difference=compare_physical(phys,candidate,limit=32)
+                html=out/"physical-comparison.html"
+                with html.open("x",encoding="utf-8") as stream:
+                    stream.write(render(phys,candidate))
+                result["physical_html"]=str(html.relative_to(self.root))
                 write_json_new(out/"physical-diff.json",difference)
                 result["physical_comparison"]={"counts":difference["counts"],"total":difference["total"],
                     "copper_order_changed":difference["copper_order_changed"],"stack_records_changed":difference["stack_records_changed"],

@@ -2,9 +2,11 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v1.3.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v1.4.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
+
+[查看真实 BME680 试修对照与复现步骤](docs/v1.4.0/README.md) · [下载交互式 PCB 示例](docs/v1.4.0/bme680.html)
 
 ## 第一次使用
 
@@ -18,6 +20,14 @@ bs demo
 ```
 
 用浏览器打开终端打印的 `evidence/demo/0.html`。看到「核验通过」说明示例已完成诊断、生成报告，并成功重放 JSON。若找不到 `bs` 命令，试试 `python -m boardphase.cli demo`。Windows 若只有 `py` 命令，可用 `py -3.12` 代替 `python`。
+
+**用 KiCad 画板时**，输入设计目标，先看走线和器件位置。已有原生检查 JSON 时加 `--evidence before.json` 高亮问题，追加 `--after candidate/board.kicad_pcb` 同步放大两版差异。
+
+```bash
+bs design --board board.kicad_pcb --intent "I2C 温湿度采集" --out design.html
+```
+
+默认只读、离线。装好 pdftotext 后可加 `--fetch` 自动查阅指定版 Bosch BME680 / BMP280 手册，或用 `--manuals manuals` 检索本地型号 PDF。可选本地 GGUF 模型为有依据的检查项排序。设计意图、引脚线索和原生违规分开展示，模型建议不会触发改板。
 
 **接下来检查自己的板。** 将下方引号里的路径换成你的工程目录或清单文件。
 

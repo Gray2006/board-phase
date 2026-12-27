@@ -23,7 +23,7 @@ def models() -> list[dict]:
     return rows
 
 
-def local_completion(model: str | None):
+def load_local(model: str | None):
     path = Path(model or os.getenv("BOARDPHASE_GGUF") or "").expanduser()
     if not path.is_file():
         raise LlmError("请通过 --llm-model 或 BOARDPHASE_GGUF 指定本地 GGUF 文件")
@@ -43,6 +43,11 @@ def local_completion(model: str | None):
     except Exception as exc:
         raise LlmError(f"GGUF 加载失败：{path.name}，请确认模型格式和内存") from exc
 
+    return engine, path
+
+
+def local_completion(model: str | None):
+    engine, path = load_local(model)
     properties = {
         name: {"type": "array", "items": {"type": "string"}, "maxItems": limit}
         for name, limit in (("figure", 6), ("ground", 4), ("gaps", 4), ("features", 5))

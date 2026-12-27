@@ -241,9 +241,10 @@ class Physical:
                 if ref is None:
                     labels=[x for x in _children(row,"fp_text") if len(x)>=3 and isinstance(x[1],Atom) and x[1].value=="reference"]
                     ref=labels[0][2].value if len(labels)==1 and isinstance(labels[0][2],Atom) else None
+                values=[x[2].value for x in _children(row,"property") if len(x)>=3 and isinstance(x[1],Atom) and x[1].value=="Value" and isinstance(x[2],Atom)]
                 anchor=_fields(row,"at")
                 self.records.append({"kind":"component","id":id,"record_key":str(index),"net":"","copper_layers":[],
-                                     "component_ref":ref,"placement_layer":_one(row,"layer"),
+                                     "value":values[0] if len(values)==1 else None,"component_ref":ref,"placement_layer":_one(row,"layer"),
                                      "anchor_mm":_point(anchor[:2]),"angle_deg":_optional(anchor[2]) if len(anchor)>2 else None,
                                      "scope":"footprint_anchor_not_pad_center"})
                 for j,graphic in enumerate(row[1:]):
@@ -548,13 +549,16 @@ class Physical:
 def compare(before,after,offset=0,limit=32):
     if before.engine!=after.engine:raise PhysicalError("不同 EDA 的物理坐标与对象命名空间不能直接比较")
     if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=100:raise PhysicalError("无效分页")
-    def index(board):
-        groups=board.by_id
-        return {k:v[0] for k,v in groups.items() if len(v)==1}
-    a,b=index(before),index(after)
+    a,b=before.by_id,after.by_id
     rows=[]
+    conflicts=0
     for id in sorted(a.keys()|b.keys()):
-        old,new=a.get(id),b.get(id)
+        left,right=a.get(id,()),b.get(id,())
+        if len(left)>1 or len(right)>1:
+            conflicts+=1
+            rows.append({"id":id,"change":"ambiguous","before_count":len(left),"after_count":len(right)})
+            continue
+        old,new=left[0] if left else None,right[0] if right else None
         if old is None or new is None:rows.append({"id":id,"change":"added" if old is None else "removed","before":old,"after":new})
         else:
             fields=sorted(k for k in old.keys()|new.keys() if k!="record_key" and old.get(k)!=new.get(k))
@@ -562,7 +566,11 @@ def compare(before,after,offset=0,limit=32):
     return {"schema":DIFF,"engine":before.engine,"before_sha256":before.source_hash,"after_sha256":after.source_hash,
             "copper_order_changed":before.order!=after.order,"stack_records_changed":before.stack!=after.stack,
             "board_thickness_record_changed":before.board_thickness!=after.board_thickness,
-            "untracked_before":len(before.records)-len(a),"untracked_after":len(after.records)-len(b),
+            "identity_conflicts":conflicts,
+            "missing_id_before":sum(not r["id"] for r in before.records),
+            "missing_id_after":sum(not r["id"] for r in after.records),
+            "untracked_before":len(before.records)-sum(len(v)==1 for v in a.values()),
+            "untracked_after":len(after.records)-sum(len(v)==1 for v in b.values()),
             "counts":dict(Counter(r["change"] for r in rows)),"total":len(rows),"offset":offset,"limit":limit,
             "next_offset":offset+limit if offset+limit<len(rows) else None,"items":rows[offset:offset+limit],
             "scope":"selected_matched_source_fields_not_complete_geometry_or_verified_revision_identity_or_electrical_connectivity",
