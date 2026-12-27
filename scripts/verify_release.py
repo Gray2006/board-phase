@@ -19,6 +19,7 @@ def main() -> None:
         run("boardphase.cli", "diagnose", "--project", "tests/fixtures/eprj3-example",
             "--html", str(html), "--out", evidence)
         run("boardphase.cli", "verify", evidence)
+        run("boardphase.cli", "review", evidence, "--json")
         if "五视角读数" not in html.read_text(encoding="utf-8"):
             raise RuntimeError("缺少 HTML 报告读数")
         run("boardphase.cli", "demo", "--out", str(Path(tmp) / "demo"))

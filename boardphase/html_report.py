@@ -20,6 +20,7 @@ def _list(items: Iterable[object]) -> str:
 def render_html(evidence: Evidence) -> str:
     from .evaluation import single_device_nets
     from .workers import parse
+    from .review import make_review, render_review_html
 
     d = evidence.diagnosis
     single = single_device_nets(evidence.material)
@@ -89,7 +90,8 @@ def render_html(evidence: Evidence) -> str:
 <div class="stats">{cards}</div></header>
 <section class="notice"><b>{_text(status)}</b>{attention}
 <p>数据完整性只说明检查资料是否齐全。请结合违规明细复核电路。</p></section>
-<nav><a href="#review">优先复核</a><a href="#frames">五视角</a><a href="#trace">证据索引</a></nav>
+<nav><a href="#actionable">问题定位</a><a href="#review">优先复核</a><a href="#frames">五视角</a><a href="#trace">证据索引</a></nav>
+{render_review_html(make_review(evidence.as_dict()))}
 <section id="review"><h2>01　优先复核</h2>
 <details><summary>单器件网络复核清单 · {len(single)} 条</summary>
 <p>按当前连接数据去重，包含电源网络。测试点和未布局器件也可能产生此现象，需对照原理图确认。</p>
