@@ -1,7 +1,7 @@
-name: EDA desktop offline bridge experiment
+name: EasyEDA international offline bridge experiment
 on:
   push:
-    branches: [verify/lceda-bridge-ci]
+    branches: [verify/easyeda-bridge-ci]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
-      EDA_URL: https://image.lceda.cn/files/lceda-pro-linux-x64-4.1.140.zip
-      EDA_SHA256: a8e0c03a841c1d53e7eaf963186b25ed46fb1491777fa084d2a8ce7dc559571f
+      EDA_URL: https://image.easyeda.com/files/easyeda-pro-linux-x64-4.1.140.zip
+      EDA_SHA256: 16337af2a30a3f792641b4712e0fb1114b07cc42f593c5b36ec2251ea94f90f3
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,7 +32,7 @@ jobs:
           curl --fail --location --retry 2 --connect-timeout 20 --max-time 480 --silent --show-error "$EDA_URL" -o "$RUNNER_TEMP/lceda/official.zip"
           echo "$EDA_SHA256  $RUNNER_TEMP/lceda/official.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/lceda/official.zip" -d "$RUNNER_TEMP/lceda/client"
-          exe=$(find "$RUNNER_TEMP/lceda/client" -type f -name lceda-pro -print -quit)
+          exe=$(find "$RUNNER_TEMP/lceda/client" -type f -name easyeda-pro -print -quit)
           test -n "$exe"
           chmod u+x "$exe"
           echo "EDA_EXE=$exe" >> "$GITHUB_ENV"
