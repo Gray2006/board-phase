@@ -2,7 +2,7 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v1.2.0（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v1.2.1（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
@@ -53,7 +53,7 @@ bs repair-report repair-kicad
 
 自动修复结束后生成 `repair-report.md` 和 `repair-report.json`，记录错误定位、修改参数、验收或回滚依据、剩余问题及优化建议。功能理解报告严格区分实际器件/连接记录与功能假设。可选 AGH-CGK 接入支持核验后本地学习与治理下的只读工具调用；不自动放宽修复规则、修改模型权重或覆盖原工程。
 
-[自主复核与板级记忆](docs/v1.2.0/AUTONOMOUS_REVIEW.md) · [AI 接入与学习指南](docs/v1.1.0/AGENT_GUIDE.md) · [修复报告样例](docs/v1.1.0/examples/rtc-repair-report.md) · [板级功能查询样例](docs/v1.1.0/examples/badge-context.json)
+[自主学习真实对照评估](docs/v1.2.1/LEARNING_VALIDATION.md) · [自主复核与板级记忆](docs/v1.2.0/AUTONOMOUS_REVIEW.md) · [AI 接入与学习指南](docs/v1.1.0/AGENT_GUIDE.md) · [修复报告样例](docs/v1.1.0/examples/rtc-repair-report.md) · [板级功能查询样例](docs/v1.1.0/examples/badge-context.json)
 
 ## 自动修复闭环（1.0）
 

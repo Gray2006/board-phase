@@ -1,0 +1,299 @@
+{
+  "schema": "boardphase.learning-policy-ab/1",
+  "engine_version": "10.0.8",
+  "heldout_commit": "2e2203617b65cf5a46a29c17a8726624ca91002b",
+  "heldout_source_sha256": "3dae464dee622ea21c7d1a6706618776b9d9c236ad22c8d02dd147e83c017178",
+  "injected_board_sha256": "91c7d9cc86dec073a1c14c99f7f415b390d74b508ade7bbaa2666228d7a57074",
+  "injection": {
+    "track_uuid": "18223476-7007-4663-b74f-b3fa175852c6",
+    "silk_uuid": "be5bafe0-3ba7-41f6-a532-4d571a35fe00"
+  },
+  "baseline_observations": 25,
+  "candidate_kinds": [
+    "minimum_width",
+    "move_silk_text"
+  ],
+  "candidate_count": 9,
+  "max_attempts": 1,
+  "cases": [
+    {
+      "mode": "cold",
+      "strategy_before": {
+        "schema": "boardphase.learning/1",
+        "priorities": [],
+        "contextual_priorities": [],
+        "legacy_trials_without_context": 0,
+        "ordering_policy": "exact_engine_rule_kind_action_magnitude_only; broad_statistics_for_review; unmatched_neutral",
+        "native_aggregate": {
+          "runs": 0,
+          "accepted": 0,
+          "rolled_back": 0,
+          "scope": "not_per_trial_training"
+        },
+        "safety": "排序参考；不会增加修复权限或降低任何规则、网表、回滚门槛"
+      },
+      "first_choice": {
+        "kind": "minimum_width",
+        "rule": "track_width",
+        "uuid": "18223476-7007-4663-b74f-b3fa175852c6",
+        "status": "accepted_candidate",
+        "recorded_reason": "真实引擎复检通过本次候选门禁",
+        "ordering": {
+          "context": "width_target_mm=0.15",
+          "history_weight": 0,
+          "baseline_index": 0,
+          "eligible_count": 9,
+          "scope": "recorded_order_only_not_acceptance_evidence"
+        }
+      },
+      "counts": {
+        "before": 25,
+        "after": 24,
+        "attempted": 1,
+        "accepted": 1,
+        "rolled_back": 0
+      },
+      "attempts_to_first_acceptance": 1,
+      "candidate_verified": true,
+      "independent_reopen_verified": true,
+      "source_unchanged": true,
+      "model_calls": 0
+    },
+    {
+      "mode": "positive",
+      "strategy_before": {
+        "schema": "boardphase.learning/1",
+        "priorities": [
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "accepted_observations": 5,
+            "rollback_observations": 0,
+            "distinct_source_design_digests": 2,
+            "conflicting_cases": 0,
+            "priority_weight": -1,
+            "advice": "prefer_existing_repair_order"
+          }
+        ],
+        "contextual_priorities": [
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "context": "width_target_mm=0.15",
+            "accepted_observations": 5,
+            "rollback_observations": 0,
+            "distinct_source_design_digests": 2,
+            "conflicting_cases": 0,
+            "priority_weight": -1,
+            "advice": "prefer_existing_repair_order"
+          }
+        ],
+        "legacy_trials_without_context": 0,
+        "ordering_policy": "exact_engine_rule_kind_action_magnitude_only; broad_statistics_for_review; unmatched_neutral",
+        "native_aggregate": {
+          "runs": 0,
+          "accepted": 0,
+          "rolled_back": 0,
+          "scope": "not_per_trial_training"
+        },
+        "safety": "排序参考；不会增加修复权限或降低任何规则、网表、回滚门槛"
+      },
+      "first_choice": {
+        "kind": "minimum_width",
+        "rule": "track_width",
+        "uuid": "18223476-7007-4663-b74f-b3fa175852c6",
+        "status": "accepted_candidate",
+        "recorded_reason": "真实引擎复检通过本次候选门禁",
+        "ordering": {
+          "context": "width_target_mm=0.15",
+          "history_weight": -1,
+          "baseline_index": 0,
+          "eligible_count": 9,
+          "scope": "recorded_order_only_not_acceptance_evidence"
+        }
+      },
+      "counts": {
+        "before": 25,
+        "after": 24,
+        "attempted": 1,
+        "accepted": 1,
+        "rolled_back": 0
+      },
+      "attempts_to_first_acceptance": 1,
+      "candidate_verified": true,
+      "independent_reopen_verified": true,
+      "source_unchanged": true,
+      "model_calls": 0
+    },
+    {
+      "mode": "mixed",
+      "strategy_before": {
+        "schema": "boardphase.learning/1",
+        "priorities": [
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "accepted_observations": 5,
+            "rollback_observations": 5,
+            "distinct_source_design_digests": 3,
+            "conflicting_cases": 0,
+            "priority_weight": 1,
+            "advice": "prioritize_manual_review"
+          }
+        ],
+        "contextual_priorities": [
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "context": "width_target_mm=0.15",
+            "accepted_observations": 5,
+            "rollback_observations": 0,
+            "distinct_source_design_digests": 2,
+            "conflicting_cases": 0,
+            "priority_weight": -1,
+            "advice": "prefer_existing_repair_order"
+          },
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "context": "width_target_mm=1",
+            "accepted_observations": 0,
+            "rollback_observations": 5,
+            "distinct_source_design_digests": 1,
+            "conflicting_cases": 0,
+            "priority_weight": 1,
+            "advice": "prioritize_manual_review"
+          }
+        ],
+        "legacy_trials_without_context": 0,
+        "ordering_policy": "exact_engine_rule_kind_action_magnitude_only; broad_statistics_for_review; unmatched_neutral",
+        "native_aggregate": {
+          "runs": 0,
+          "accepted": 0,
+          "rolled_back": 0,
+          "scope": "not_per_trial_training"
+        },
+        "safety": "排序参考；不会增加修复权限或降低任何规则、网表、回滚门槛"
+      },
+      "first_choice": {
+        "kind": "minimum_width",
+        "rule": "track_width",
+        "uuid": "18223476-7007-4663-b74f-b3fa175852c6",
+        "status": "accepted_candidate",
+        "recorded_reason": "真实引擎复检通过本次候选门禁",
+        "ordering": {
+          "context": "width_target_mm=0.15",
+          "history_weight": -1,
+          "baseline_index": 0,
+          "eligible_count": 9,
+          "scope": "recorded_order_only_not_acceptance_evidence"
+        }
+      },
+      "counts": {
+        "before": 25,
+        "after": 24,
+        "attempted": 1,
+        "accepted": 1,
+        "rolled_back": 0
+      },
+      "attempts_to_first_acceptance": 1,
+      "candidate_verified": true,
+      "independent_reopen_verified": true,
+      "source_unchanged": true,
+      "model_calls": 0
+    },
+    {
+      "mode": "coarse_replay",
+      "strategy_before": {
+        "schema": "boardphase.learning/1",
+        "priorities": [
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "accepted_observations": 5,
+            "rollback_observations": 5,
+            "distinct_source_design_digests": 3,
+            "conflicting_cases": 0,
+            "priority_weight": 1,
+            "advice": "prioritize_manual_review"
+          }
+        ],
+        "contextual_priorities": [
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "context": "width_target_mm=0.15",
+            "accepted_observations": 5,
+            "rollback_observations": 0,
+            "distinct_source_design_digests": 2,
+            "conflicting_cases": 0,
+            "priority_weight": -1,
+            "advice": "prefer_existing_repair_order"
+          },
+          {
+            "engine": "KiCad",
+            "engine_version": "10.0.8",
+            "rule": "track_width",
+            "kind": "minimum_width",
+            "context": "width_target_mm=1",
+            "accepted_observations": 0,
+            "rollback_observations": 5,
+            "distinct_source_design_digests": 1,
+            "conflicting_cases": 0,
+            "priority_weight": 1,
+            "advice": "prioritize_manual_review"
+          }
+        ],
+        "legacy_trials_without_context": 0,
+        "ordering_policy": "exact_engine_rule_kind_action_magnitude_only; broad_statistics_for_review; unmatched_neutral",
+        "native_aggregate": {
+          "runs": 0,
+          "accepted": 0,
+          "rolled_back": 0,
+          "scope": "not_per_trial_training"
+        },
+        "safety": "排序参考；不会增加修复权限或降低任何规则、网表、回滚门槛"
+      },
+      "first_choice": {
+        "kind": "move_silk_text",
+        "rule": "silk_edge_clearance",
+        "uuid": "be5bafe0-3ba7-41f6-a532-4d571a35fe00",
+        "status": "rolled_back",
+        "recorded_reason": "原有观察的明细发生变化，拒绝自动确认",
+        "ordering": {
+          "context": "silk_offset_mm=1,0",
+          "history_weight": 0,
+          "baseline_index": 1,
+          "eligible_count": 9,
+          "scope": "recorded_order_only_not_acceptance_evidence"
+        }
+      },
+      "counts": {
+        "before": 25,
+        "after": 25,
+        "attempted": 1,
+        "accepted": 0,
+        "rolled_back": 1
+      },
+      "attempts_to_first_acceptance": null,
+      "candidate_verified": true,
+      "independent_reopen_verified": true,
+      "source_unchanged": true,
+      "model_calls": 0
+    }
+  ]
+}

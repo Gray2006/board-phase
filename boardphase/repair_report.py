@@ -125,12 +125,15 @@ def _kicad(root, summary):
     initial = current
     attempts = []
     warnings = []
+    attempted=set()
     for i, attempt in enumerate(summary["attempts"]):
         prefix = f"attempt-{i:02d}"
         status, plan = attempt["status"], attempt["plan"]
         _require(status in ("skipped", "accepted_candidate", "rolled_back"), "未知试修状态")
         _equal(attempt["before_sha256"], current["sha256"], "试修前快照")
-        _require(plan in repair.plans(current), "试修方案与当时证据不匹配")
+        pending=[p for p in repair.plans(current) if repair._plan_key(p) not in attempted]
+        _require(plan in pending, "试修方案与当时证据不匹配或重复")
+        attempted.add(repair._plan_key(plan))
         targets = [r for r in current["result"]["issues"] if r["identity"] == plan["identity"]]
         _require(bool(targets), "试修目标不在前次 DRC")
         if plan["kind"] == "minimum_width":
@@ -145,6 +148,16 @@ def _kicad(root, summary):
                "uuid": plan["uuid"], "kind": plan["kind"], "rule": plan["rule"],
                "target_observations": [_kissue(r) for r in targets], "parameters": params,
                "evidence": {"before_sha256": current["sha256"]}}
+        if "ordering" in attempt:
+            ordering=attempt["ordering"]
+            _require(isinstance(ordering,dict) and set(ordering)=={"context","history_weight","baseline_index","eligible_count","scope"},
+                     "排序记录格式无效")
+            _equal(ordering["context"],repair.priority_context(plan),"排序上下文")
+            _equal(ordering["baseline_index"],pending.index(plan),"原始顺序位置")
+            _equal(ordering["eligible_count"],len(pending),"可尝试方案数量")
+            _require(type(ordering["history_weight"]) is int and ordering["history_weight"] in (-1,0,1)
+                     and ordering["scope"]=="recorded_order_only_not_acceptance_evidence","排序权重或范围无效")
+            row["ordering"]=ordering
         if status == "skipped":
             _require(not any(_path(root, prefix + suffix).exists() for suffix in
                              ("-check.json", "-diff.json", "-rollback.json", "-rollback-diff.json")),
@@ -313,6 +326,8 @@ def render_markdown(report: dict) -> str:
                       f"- 参数：{_text(row['parameters'])}",
                       f"- 原因：{_text(row['recorded_reason'])}",
                       f"- 证据状态：{_text(row['verification'])}；{_text(row['evidence'])}"])
+        if row.get("ordering"):
+            lines.append(f"- 排序记录（不是验收依据）：{_text(row['ordering'])}")
         lines.extend(issue(r) for r in row["target_observations"])
         if row.get("trial_cleared_observations"):
             lines.append("- 试修期间消失的引擎观察：")
