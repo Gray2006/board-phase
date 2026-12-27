@@ -36,7 +36,7 @@ bs design --board badge/board/rev3-4layer --intent "SPI 运动传感器供电、
 - 本轮下载并核对 Bosch BME680、BMP280，TI LM358、NE555、TPS63001，ST LSM6DS3TR-C、STM32F103C8，Diodes AP2112K-3.3 和 Espressif ESP32-S3-WROOM-1 的 9 份 PDF。[型号、来源和指纹](../../boardphase/design.py) 中 STM32F103C8 使用同系列 x8 手册。只有 BME680 和 LSM6DS3TR-C 配有专用引脚检查。
 - 本地模型可选。安装 `python -m pip install -e ".[local]"` 后追加 `--gguf path/to/qwen.gguf`。本次 Qwen2.5-0.5B-Instruct Q4_K_M 首次选中目录行，过滤点线目录并加入专用检查后重跑，U5 优先复核 [ST 手册](https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf) 第 20、45 页的供电与去耦。两处候选为 C17、C16，焊盘中心距离约 1.48、1.69 mm。单次结果不代表通用诊断准确率。
 - 异常演示可运行 `bs design --board tests/fixtures/eprj3-example --out broken.html`。该旧格式示例存在截断记录，预期以 5 退出，不生成报告。
-- 提供 `--native-dir 采集目录 --capture-receipt 回执.json` 可绑定本工程的原生检查结果。没有证据时显示未提供。用 `bs trials --board 试验工程.eprj3 --engine /path/to/lceda-pro --budget 1 --out trials-eda` 在两个独立离线副本试修受支持的顶层线宽违规。本地编辑器会话启动超时，源记录分析与原生实测需分开看，见 [原生验证流水线](https://github.com/Gray2006/board-phase/actions/workflows/eda-live.yml)。
+- 提供 `--native-dir 采集目录 --capture-receipt 回执.json` 可绑定本工程的原生检查结果。没有证据时显示未提供。用 `bs trials --board 试验工程.eprj3 --engine /path/to/lceda-pro --budget 1 --out trials-eda` 在两个独立离线副本试修受支持的顶层线宽违规。本地编辑器会话启动超时，改用 GitHub 隔离环境的 EasyEDA Pro 4.1.140 国际版。官方四层工程副本上，两种顺序均通过独立复检，单处受控线宽试修使 PCB 提示 2 → 1。该案例仅一项目标可修，不能据此认定两种结果不同。验收还要求额外的冲突回滚测试通过，见 [原生验证流水线](https://github.com/Gray2006/board-phase/actions/workflows/eda-live.yml)。
 
 ## 两种修复顺序实测
 

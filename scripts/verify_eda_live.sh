@@ -330,5 +330,6 @@ print("Native rollback result:",json.dumps(x,ensure_ascii=False))
 assert x["rolled_back_count"]==1 and x["accepted_count"]==0 and x["source_unchanged"] and x["reopened_verified"]
 PY2
 else
-    echo "Native rollback challenge could not be constructed; no rollback result claimed."
+    echo "Native rollback challenge could not be constructed; no rollback result claimed." >&2
+    exit 1
 fi

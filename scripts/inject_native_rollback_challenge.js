@@ -13,9 +13,17 @@ const x1=await line.getState_StartX(),y1=await line.getState_StartY();
 const x2=await line.getState_EndX(),y2=await line.getState_EndY();
 const length=Math.hypot(x2-x1,y2-y1),dx=(x2-x1)/length,dy=(y2-y1)/length;
 const mx=(x1+x2)/2,my=(y1+y2)/2;
+// Match the production comparison: ignore only the regenerated globalIndex,
+// normalize object-key order, and keep arrays, duplicate counts and all values.
+function canon(value){
+    if(Array.isArray(value))return value.map(canon);
+    if(value && typeof value==="object")
+        return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canon(value[k])]));
+    return value;
+}
 function bag(rows){
     const map=new Map();
-    for(const r of rows){const {globalIndex,...rest}=r;const k=JSON.stringify(rest);map.set(k,(map.get(k)||0)+1);}
+    for(const r of rows){const {globalIndex,...rest}=r;const k=JSON.stringify(canon(rest));map.set(k,(map.get(k)||0)+1);}
     return map;
 }
 function same(a,b){
@@ -28,6 +36,19 @@ async function drc(){
     if(!r||r.failedItems!==0||!Array.isArray(r.violations)||r.totalCount!==r.violations.length)
         throw Error("INCOMPLETE_TEST_CHECK");
     return r;
+}
+async function verifyRestored(expected, label){
+    // A modifying call may resolve before the editor has refreshed all groups.
+    // Re-read without further writes. Require an exact match and original width.
+    let actual;
+    for(let i=0;i<3;i++){
+        const target=await eda.pcb_PrimitiveLine.get(id);
+        if(!target||await target.getState_LineWidth()!==0.1)throw Error(label+"_WIDTH");
+        actual=bag((await drc()).violations);
+        if(same(expected,actual))return;
+    }
+    const diff=(a,b)=>[...a].filter(([key,n])=>n!==b.get(key)).slice(0,2);
+    throw Error(label+JSON.stringify({before:diff(expected,actual),restored:diff(actual,expected)}));
 }
 const initial=bag((await drc()).violations);
 for(const offset of [7,-7,6.8,-6.8,7.2,-7.2]){
@@ -44,8 +65,7 @@ for(const offset of [7,-7,6.8,-6.8,7.2,-7.2]){
     }finally{
         await eda.pcb_PrimitiveLine.modify(id,{lineWidth:0.1});
     }
-    const restored=await drc();
-    if(!same(base,bag(restored.violations)))throw Error("CHALLENGE_SETUP_ROLLBACK_FAILED");
+    await verifyRestored(base,"CHALLENGE_SETUP_ROLLBACK_FAILED");
     const after=bag(changed.violations);
     const newCount=[...after].reduce((n,[k,v])=>n+Math.max(0,v-(base.get(k)||0)),0);
     const eligible=before.violations.filter(r=>r.errorType==="Track Error");
@@ -55,7 +75,7 @@ for(const offset of [7,-7,6.8,-6.8,7.2,-7.2]){
                 tentative:changed.totalCount,newObservations:newCount};
     }
     await eda.pcb_PrimitiveLine.delete(other);
-    if(!same(initial,bag((await drc()).violations)))throw Error("CLEANUP_CHALLENGE_FAILED");
+    await verifyRestored(initial,"CLEANUP_CHALLENGE_FAILED");
 }
 // Do not pretend the scenario was constructed if fixture geometry changed.
 return {ok:true,constructed:false,reason:"NO_CONTROLLED_CONFLICT_IN_TRIED_OFFSETS"};
