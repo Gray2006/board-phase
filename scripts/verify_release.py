@@ -25,6 +25,7 @@ def main() -> None:
         run("boardphase.cli", "benchmark", "--out", str(Path(tmp) / "benchmark"))
     for name in ("rule", "qwen", "smollm2"):
         run("boardphase.cli", "verify", f"docs/v0.9.0/{name}.bs.json")
+    run("boardphase.cli", "verify", "docs/chatgpt-assisted/chatgpt.bs.json")
     run("boardphase.cli", "corpus", "diagnose")
     for task in ("single-device", "review-list"):
         run("boardphase.cli", "corpus", "evaluate", "--task", task)
