@@ -1,7 +1,7 @@
 name: Native EasyEDA, agent and CGK verification
 on:
   push:
-    branches: [verify/agent-workflow-candidate]
+    branches: [verify/topology-cycle-candidate]
   workflow_dispatch:
     inputs:
       variant:

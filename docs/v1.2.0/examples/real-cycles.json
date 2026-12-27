@@ -1,0 +1,267 @@
+{
+  "schema": "boardphase.example-validation/1",
+  "cases": [
+    {
+      "case": "rtc",
+      "snapshot": {
+        "schema": "boardphase.board-snapshot/1",
+        "evidence_schema": "boardphase.kicad-check/1",
+        "artifact_sha256": "e28c2bb44628b46ea5f2aa3be3231c2b3b4495028f1c9e60131bf57501bccccc",
+        "topology_sha256": "9d5651306093a8339a445c4d8e11d84ba0909cfe8fd2bcafa49d2ff2f7eccc03",
+        "bounded_metadata_sha256": "2aaeaf0b5d49046c8f388b3733afb81d14e591a0cb8e5157200d63218b0186a3",
+        "snapshot_id": "a1c782dca26942a3ff4bf1cf88a7e26ac463078ef72716d28a4fc6bde26e74c5",
+        "counts": {
+          "components": 8,
+          "networks": 8,
+          "connection_records": 32,
+          "findings": 10,
+          "function_hypotheses": 1
+        },
+        "structural_counts": {
+          "components": 8,
+          "networks": 8,
+          "connection_records": 32
+        },
+        "interface_clues": 2,
+        "power_label_nets": 3,
+        "scope": "verified_snapshot_record_not_physical_truth",
+        "model_calls": 0
+      },
+      "interfaces": [
+        {
+          "id": "interface:b74523c7e5aca29e4e54761e",
+          "protocol_hint": "i2c",
+          "basis": "matching_net_names_and_shared_components",
+          "signals": {
+            "clock": "/SCL",
+            "data": "/SDA"
+          },
+          "common_component_count": 2,
+          "common_components_preview": [
+            "J1",
+            "U1"
+          ],
+          "evidence_ids": [
+            "net:/SCL",
+            "net:/SDA"
+          ],
+          "status": "hypothesis_not_confirmed",
+          "needs": "确认引脚定义、方向、上拉/电平、时序与实际用途；不证明协议正常"
+        },
+        {
+          "id": "interface-pin:675d077279025fc2c3156c00",
+          "protocol_hint": "i2c",
+          "basis": "recorded_pin_function_labels",
+          "component": "U1",
+          "signals": {
+            "clock": {
+              "ref": "U1",
+              "pin": "16",
+              "net": "/SCL",
+              "pinfunction": "SCL_16",
+              "pintype": "input",
+              "evidence_id": "connection:a336409e3ebfe40d68965575"
+            },
+            "data": {
+              "ref": "U1",
+              "pin": "15",
+              "net": "/SDA",
+              "pinfunction": "SDA_15",
+              "pintype": "bidirectional",
+              "evidence_id": "connection:a34ec52703a3025245403693"
+            }
+          },
+          "evidence_ids": [
+            "connection:a336409e3ebfe40d68965575",
+            "connection:a34ec52703a3025245403693"
+          ],
+          "status": "hypothesis_not_confirmed",
+          "needs": "仅网表库引脚标签和连接记录，需核实原厂及实际设计；不证明信号方向或协议"
+        }
+      ],
+      "power_label_net_count": 3,
+      "repair_counts": {
+        "before": 10,
+        "after": 9,
+        "attempted": 1,
+        "accepted": 1,
+        "rolled_back": 0
+      },
+      "candidate_verification": "candidate_files_verified",
+      "topology_records_equal": true,
+      "model_calls": 0
+    },
+    {
+      "case": "sensor",
+      "snapshot": {
+        "schema": "boardphase.board-snapshot/1",
+        "evidence_schema": "boardphase.kicad-check/1",
+        "artifact_sha256": "99eac8c960d7181aa50169811d11340aa415e92d3612f21dc813693ba31ed730",
+        "topology_sha256": "ff970c2bdf04065402e8c1eedbaa4449995744b0fd9694f4d714675de51e240d",
+        "bounded_metadata_sha256": "a80b3a907ead94eecab8d10335c38a23a38935de10939cbaed45de51e23e6be4",
+        "snapshot_id": "e19a165a8547fe7843fba20bb9972938de016bd366669fd28f0a7efb42252bac",
+        "counts": {
+          "components": 22,
+          "networks": 21,
+          "connection_records": 71,
+          "findings": 28,
+          "function_hypotheses": 1
+        },
+        "structural_counts": {
+          "components": 22,
+          "networks": 21,
+          "connection_records": 71
+        },
+        "interface_clues": 1,
+        "power_label_nets": 6,
+        "scope": "verified_snapshot_record_not_physical_truth",
+        "model_calls": 0
+      },
+      "interfaces": [
+        {
+          "id": "interface-pin:ff12facf90010c292c749d36",
+          "protocol_hint": "spi",
+          "basis": "recorded_pin_function_labels",
+          "component": "U1",
+          "signals": {
+            "clock": {
+              "ref": "U1",
+              "pin": "12",
+              "net": "Net-(D2-A)",
+              "pinfunction": "SCLK_12",
+              "pintype": "input",
+              "evidence_id": "connection:e4e55d874c2ce68ea137ef8b"
+            },
+            "data_in": {
+              "ref": "U1",
+              "pin": "11",
+              "net": "Net-(D1-A)",
+              "pinfunction": "SDI_11",
+              "pintype": "input",
+              "evidence_id": "connection:b7532a0757e0c1bb73129520"
+            },
+            "data_out": {
+              "ref": "U1",
+              "pin": "14",
+              "net": "/SDO",
+              "pinfunction": "SDO_14",
+              "pintype": "tri_state",
+              "evidence_id": "connection:6531399fe8bef4dfa5ad0dfa"
+            }
+          },
+          "evidence_ids": [
+            "connection:e4e55d874c2ce68ea137ef8b",
+            "connection:b7532a0757e0c1bb73129520",
+            "connection:6531399fe8bef4dfa5ad0dfa"
+          ],
+          "status": "hypothesis_not_confirmed",
+          "needs": "仅网表库引脚标签和连接记录，需核实原厂及实际设计；不证明信号方向或协议"
+        }
+      ],
+      "power_label_net_count": 6,
+      "repair_counts": {
+        "before": 28,
+        "after": 27,
+        "attempted": 1,
+        "accepted": 1,
+        "rolled_back": 0
+      },
+      "candidate_verification": "candidate_files_verified",
+      "topology_records_equal": true,
+      "model_calls": 0
+    },
+    {
+      "case": "official-public-four-layer-badge",
+      "snapshot": {
+        "schema": "boardphase.board-snapshot/1",
+        "evidence_schema": "boardphase.evidence/1",
+        "artifact_sha256": "f6b1d7058227ffcd6dda30b98a454974fa4f165167c474bce8ea726f0a620dda",
+        "topology_sha256": "6fcfbac782b92af9d4f0579afacf6f1c779e6132ad437009ac1dd435f260031f",
+        "bounded_metadata_sha256": "4790bf2c447a39e0b47181620bf8a341d2237bab9f80800147cddca66d3b7683",
+        "snapshot_id": "c664667787c39982e61a97a774da50da84ccef5f8647b1a43279f96b3324d21e",
+        "counts": {
+          "components": 295,
+          "networks": 74,
+          "connection_records": 693,
+          "findings": 4,
+          "function_hypotheses": 6
+        },
+        "structural_counts": {
+          "components": 295,
+          "networks": 74,
+          "connection_records": 693
+        },
+        "interface_clues": 3,
+        "power_label_nets": 0,
+        "scope": "verified_snapshot_record_not_physical_truth",
+        "model_calls": 0
+      },
+      "interfaces": [
+        {
+          "id": "interface:5d3b37786353ee05b5d7a169",
+          "protocol_hint": "i2c",
+          "basis": "matching_net_names_and_shared_components",
+          "signals": {
+            "clock": "SCL1",
+            "data": "SDA1"
+          },
+          "common_component_count": 2,
+          "common_components_preview": [
+            "U1",
+            "U2"
+          ],
+          "evidence_ids": [
+            "net:SCL1",
+            "net:SDA1"
+          ],
+          "status": "hypothesis_not_confirmed",
+          "needs": "确认引脚定义、方向、上拉/电平、时序与实际用途；不证明协议正常"
+        },
+        {
+          "id": "interface:447a7d8f0931f70075a396b2",
+          "protocol_hint": "i2c",
+          "basis": "matching_net_names_and_shared_components",
+          "signals": {
+            "clock": "SCL2",
+            "data": "SDA2"
+          },
+          "common_component_count": 2,
+          "common_components_preview": [
+            "U1",
+            "U3"
+          ],
+          "evidence_ids": [
+            "net:SCL2",
+            "net:SDA2"
+          ],
+          "status": "hypothesis_not_confirmed",
+          "needs": "确认引脚定义、方向、上拉/电平、时序与实际用途；不证明协议正常"
+        },
+        {
+          "id": "interface:7c6b5347e78383932b77bd38",
+          "protocol_hint": "spi",
+          "basis": "matching_net_names_and_shared_components",
+          "signals": {
+            "clock": "IMU_SCK",
+            "data_in": "IMU_MOSI",
+            "data_out": "IMU_MISO"
+          },
+          "common_component_count": 2,
+          "common_components_preview": [
+            "U1",
+            "U5"
+          ],
+          "evidence_ids": [
+            "net:IMU_SCK",
+            "net:IMU_MOSI",
+            "net:IMU_MISO"
+          ],
+          "status": "hypothesis_not_confirmed",
+          "needs": "确认引脚定义、方向、上拉/电平、时序与实际用途；不证明协议正常"
+        }
+      ],
+      "model_calls": 0,
+      "scope": "prior actual native capture, fresh independent native cycle in candidate CI"
+    }
+  ]
+}

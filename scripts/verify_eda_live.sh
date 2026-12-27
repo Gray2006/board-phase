@@ -125,20 +125,26 @@ python -m boardphase.cli review "$out/live.bs.json" --json > "$out/review.json"
 # The versioned machine interface independently checks a second disposable copy.
 # This is an actual editor run, not an imported/mock replay.
 cat > "$root/agent-native-request.json" <<'JSON'
-{"schema":"boardphase.agent-request/1","id":"public-native","action":"native_check","args":{"engine":"easyeda","project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","out":"agent-check"}}
+{"schema":"boardphase.agent-request/1","id":"public-native","action":"review_cycle","args":{"engine":"easyeda","project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","out":"agent-cycle","board_key":"public-badge","cgk_learning_budget":2}}
 JSON
-python -m boardphase.cli agent --workspace "$root" --eda-engine "$wrapper" --request agent-native-request.json > "$out/agent-native-response.json"
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --enable-cgk-local-learning --eda-engine "$wrapper" --request agent-native-request.json > "$out/agent-native-response.json"
 python - "$out/agent-native-response.json" <<'PY2'
 import json,sys
 x=json.load(open(sys.argv[1],encoding="utf-8"))
 assert x["status"]=="ok" and x["model_calls"]==0
-assert x["result"]["board"]["counts"]["components"]==295
-assert x["result"]["board"]["counts"]["connection_records"]==693
-assert x["result"]["board"]["coverage"]["pcb_drc"]=="declared_complete"
-print("Agent native evidence:",x["result"]["board"]["counts"])
+cycle=x["result"]
+assert cycle["status"]=="checked" and cycle["repair"] is None and cycle["snapshot"]["new_snapshot"] is True
+board=cycle["initial_check"]["board"]
+assert board["counts"]["components"]==295 and board["counts"]["connection_records"]==693
+assert board["coverage"]["pcb_drc"]=="declared_complete"
+assert cycle["interface_preview"]["total"]==3
+assert cycle["cgk_learning"]["attempted"]==cycle["cgk_learning"]["learned"]==2
+assert all(r["cgk_memory_verified"] for r in cycle["cgk_learning"]["receipts"])
+assert sorted(r["protocol_hint"] for r in cycle["interface_preview"]["items"])==["i2c","i2c","spi"]
+print("Autonomous native cycle and topology:",board["counts"],"interface clues",cycle["interface_preview"]["total"])
 PY2
 cat > "$root/agent-context-request.json" <<'JSON'
-{"schema":"boardphase.agent-request/1","id":"board-functions","action":"inspect","args":{"evidence":"agent-check/evidence.bs.json","section":"functions","limit":20}}
+{"schema":"boardphase.agent-request/1","id":"board-functions","action":"inspect","args":{"evidence":"agent-cycle/check/evidence.bs.json","section":"functions","limit":20}}
 JSON
 python -m boardphase.cli agent --workspace "$root" --request agent-context-request.json > "$out/agent-context-response.json"
 python - "$out/agent-context-response.json" <<'PY2'
@@ -153,7 +159,7 @@ PY2
 # Pin CGK source and run its real LearningLoop without installing conflicting
 # AGH dependencies or calling any model. Only the derived presence agreement.
 cat > "$root/agent-cgk-request.json" <<'JSON'
-{"schema":"boardphase.agent-request/1","id":"cgk-learning","action":"cgk_learn_presence","args":{"project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","netlist":"agent-check/native/netlist.json","ref":"U1"}}
+{"schema":"boardphase.agent-request/1","id":"cgk-learning","action":"cgk_learn_presence","args":{"project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","netlist":"agent-cycle/check/native/netlist.json","ref":"U1"}}
 JSON
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --enable-cgk-local-learning --request agent-cgk-request.json > "$out/agent-cgk-response.json"
 python - "$out/agent-cgk-response.json" <<'PY2'
@@ -163,6 +169,18 @@ assert x["status"]=="ok" and x["result"]["cgk_memory_verified"] is True and x["r
 assert x["result"]["journal_added"] is True
 print("CGK verified artifact presence receipt; zero model calls")
 PY2
+cat > "$root/agent-cgk-connection.json" <<'JSON'
+{"schema":"boardphase.agent-request/1","id":"learn-connection","action":"cgk_learn_connection","args":{"project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","netlist":"agent-cycle/check/native/netlist.json","ref":"U1","pin":"21","net":"SCL2"}}
+JSON
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --enable-cgk-local-learning --request agent-cgk-connection.json > "$out/agent-cgk-connection-response.json"
+python - "$out/agent-cgk-connection-response.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+r=x["result"]
+assert x["status"]=="ok" and r["cgk_memory_verified"] and r["model_calls"]==0
+assert (r["ref"],r["pin"],r["net"])==("U1","21","SCL2")
+print("CGK verified literal PCB pad / schematic net agreement; zero model calls")
+PY2
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python - "$root" <<'PY2' > "$out/agent-cgk-governed.json"
 import json,sys
 from pathlib import Path
@@ -170,12 +188,16 @@ from agh_cgk.loop import CGKContext
 from boardphase.agent import Agent
 from boardphase.cgk_bridge import build_cgk_read_tools
 ctx=CGKContext()
-a=Agent(Path(sys.argv[1]))
+a=Agent(Path(sys.argv[1]),journal="agent-learning.sqlite3")
 tools=build_cgk_read_tools(a,ctx)
-r=tools["boardphase_inspect"](evidence="agent-check/evidence.bs.json",section="overview",idempotency_key="native-board-context")
+r=tools["boardphase_inspect"](evidence="agent-cycle/check/evidence.bs.json",section="overview",idempotency_key="native-board-context")
+topology=tools["boardphase_topology"](evidence="agent-cycle/check/evidence.bs.json",section="interfaces",limit=3,idempotency_key="native-interfaces")
+assert topology["status"]=="ok" and topology["result"]["total"]==3
+history=tools["boardphase_board_history"](board_key="public-badge",idempotency_key="native-history")
+assert history["status"]=="ok" and history["result"]["total"]==1
 events=[e.event_type for e in ctx.store.events]
 assert r["status"]=="ok" and "framework.invoked" in events and "tool.called" in events and ctx.llm is None
-print(json.dumps({"governed":True,"model_calls":0,"event_types":events,"counts":r["result"]["overview"]["counts"]},ensure_ascii=False))
+print(json.dumps({"governed":True,"model_calls":0,"event_types":events,"counts":r["result"]["overview"]["counts"],"interface_clues":topology["result"]["total"],"history_snapshots":history["result"]["total"]},ensure_ascii=False))
 PY2
 
 
@@ -193,10 +215,10 @@ python - "$out/inject-close.json" <<'PY2'
 import json,sys
 assert json.load(open(sys.argv[1],encoding="utf-8"))["ok"] is True
 PY2
-repair_out="$root/repair-result"
+repair_out="$root/repair-cycle/repair"
 set +e
 cat > "$root/agent-repair-request.json" <<'JSON'
-{"schema":"boardphase.agent-request/1","id":"native-repair","action":"repair_copy","args":{"engine":"easyeda","project":"board-copy/prompt-badge-4layer.eprj3","out":"repair-result","max_attempts":1}}
+{"schema":"boardphase.agent-request/1","id":"native-repair","action":"review_cycle","args":{"engine":"easyeda","project":"board-copy/prompt-badge-4layer.eprj3","out":"repair-cycle","board_key":"public-badge","repair":true,"max_attempts":1}}
 JSON
 python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --eda-engine "$wrapper" --request agent-repair-request.json > "$out/agent-repair-response.json"
 repair_rc=$?
@@ -214,6 +236,16 @@ if [[ -d "$repair_out" ]]; then
     done
 fi
 test "$repair_rc" -eq 0
+python - "$out/agent-repair-response.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+r=x["result"]
+assert x["status"]=="ok" and r["status"]=="repair_reviewed" and r["repair"]["counts"]["accepted"]==1
+assert r["snapshot"]["new_snapshot"] is False  # injected width does not change recorded schematic topology
+assert r["repair"]["feedback"]["aggregate_feedback_recorded"] is True
+print("Autonomous native repair cycle and repeated topology verified")
+PY2
+cp "$root/repair-cycle/workflow.json" "$out/repair/workflow.json"
 python - "$repair_out/repair.json" <<'PY2'
 import json,sys
 x=json.load(open(sys.argv[1],encoding="utf-8"))

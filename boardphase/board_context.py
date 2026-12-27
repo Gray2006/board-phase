@@ -161,7 +161,10 @@ def _roles(meta: dict[str, str], refs: dict[str, set[str]], net_members: dict[st
 
 
 def context_sections(path: Path) -> tuple[dict, dict[str, list]]:
-    evidence, artifact = read_artifact(path)
+    return _context_sections(*read_artifact(path))
+
+
+def _context_sections(evidence: dict, artifact: str) -> tuple[dict, dict[str, list]]:
     schema = evidence.get("schema")
     if schema == KICAD_SCHEMA:
         verify_kicad(evidence)
