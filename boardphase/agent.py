@@ -23,12 +23,17 @@ RESPONSE = "boardphase.agent-response/1"
 # input type strings describe the external data contract, not shell commands.
 SPEC = {
     "describe": ({}, {}, "列出能力、参数与边界。"),
+    "physical_inspect": ({"engine":str,"project":str}, {"evidence":str,"native_dir":str,"capture_receipt":str,
+                         "section":str,"target":str,"offset":int,"limit":int},
+                         "源 PCB 多层、走线、过孔、区域与焊盘声明；可选绑定原生判词精细定位。"),
+    "physical_compare": ({"engine":str,"before":str,"after":str},{"offset":int,"limit":int},
+                         "比较同 EDA 源 PCB 的选择性物理字段变化，不替代真实 DRC。"),
     "topology": ({"evidence":str}, {"section":str,"target":str,"offset":int,"limit":int}, "准确查询组件/网络的全部记录、接口假设、库引脚属性。"),
     "compare_boards": ({"before":str,"after":str}, {"section":str,"offset":int,"limit":int}, "同一证据格式的精确拓扑及元数据差异，不等于 DRC 复检。"),
     "remember_board": ({"evidence":str,"board_key":str}, {}, "重新核验原始证据，去重持久记录结构指纹。"),
     "board_history": ({"board_key":str}, {"offset":int,"limit":int}, "检索板子历史结构指纹，不保存完整网表。"),
     "review_cycle": ({"engine":str,"project":str,"out":str,"board_key":str},
-                     {"repair":bool,"max_attempts":int,"cgk_learning_budget":int}, "一次有界的原生检查、理解、历史记忆，显式选择时试修及 CGK 证据学习。"),
+                     {"repair":bool,"max_attempts":int,"cgk_learning_budget":int,"physical_review":bool}, "一次有界的原生检查、理解、历史记忆，显式选择时试修及 CGK 证据学习。"),
     "inspect": ({"evidence":str}, {"section":str,"offset":int,"limit":int,"query":str}, "已核验证据 → 可分页事实与功能假设。"),
     "diagnose_easyeda": ({"project":str,"out":str}, {"drc":list,"netlist":str,"stackup":str}, "读取源工程及可选已采集数据，离线生成诊断证据。"),
     "native_check": ({"engine":str,"project":str,"out":str}, {}, "实际本机引擎检查。EasyEDA 始终使用离线副本。"),
@@ -57,6 +62,7 @@ def describe() -> dict:
                 props[k]["minimum"]=bounds[0]
                 if bounds[1] is not None:props[k]["maximum"]=bounds[1]
         if name=="inspect":props["section"]["enum"]=["overview","components","nets","connections","findings","functions"]
+        if name=="physical_inspect":props["section"]["enum"]=["overview","layers","traces","vias","pads","zones","components","graphics","nets","findings","anomalies"]
         if name=="topology":props["section"]["enum"]=["interfaces","power","component","net"]
         if name=="compare_boards":props["section"]["enum"]=["connections","components","nets","metadata","pin_attributes"]
         if name=="repair_report":props["section"]["enum"]=["attempts","original_observations","remaining_observations"]
@@ -253,6 +259,17 @@ class Agent:
                 "cgk_learning":{"requested_budget":budget,"attempted":0,"learned":0,"receipts":[]},
                 "whole_board_verified":False,"scope":"bounded_review_not_electrical_certification",
                 "model_calls":0}
+        if a.get("physical_review",False):
+            from .physical import Physical,render_markdown
+            if engine=="kicad":
+                phys=Physical(engine,p,evidence=ev)
+            else:
+                phys=Physical(engine,p,native=self.path(check["native"]),receipt=self.path(check["capture_receipt"]))
+            report=phys.report()
+            write_json_new(out/"physical-report.json",report)
+            with (out/"physical-report.md").open("x",encoding="utf-8") as f:f.write(render_markdown(report))
+            result["physical_review"]={"overview":report["overview"],"report_json":str((out/"physical-report.json").relative_to(self.root)),
+                                      "report_markdown":str((out/"physical-report.md").relative_to(self.root))}
         if budget:
             from .cgk_bridge import learn_connection
             # Rank only observed exact connection records. Interface clue names
@@ -290,6 +307,13 @@ class Agent:
                 result["post_repair_record_comparison"]=compare(topology,final_topology,limit=12)
                 # Never treat a candidate as a new authoritative source design.
                 result["candidate_snapshot"]=final_topology.snapshot()
+            if a.get("physical_review",False):
+                from .physical import Physical,compare as compare_physical
+                difference=compare_physical(Physical(engine,p),Physical(engine,self.path(fixed["candidate"])),limit=32)
+                write_json_new(out/"physical-diff.json",difference)
+                result["physical_comparison"]={"counts":difference["counts"],"total":difference["total"],
+                    "copper_order_changed":difference["copper_order_changed"],"stack_records_changed":difference["stack_records_changed"],
+                    "report_json":str((out/"physical-diff.json").relative_to(self.root))}
         if source_manifest()!=baseline:
             raise AgentError("原工程在本轮工作流中变化，不返回候选")
         result["workflow_report"]=str((out/"workflow.json").relative_to(self.root))
@@ -298,6 +322,17 @@ class Agent:
 
     def _dispatch(self, action:str,a:dict) -> dict:
         if action=="describe":return describe()
+        if action=="physical_inspect":
+            from .physical import Physical
+            phys=Physical(a["engine"],self.project(a["project"]),
+                          evidence=self.path(a["evidence"]) if "evidence" in a else None,
+                          native=self.path(a["native_dir"]) if "native_dir" in a else None,
+                          receipt=self.path(a["capture_receipt"]) if "capture_receipt" in a else None)
+            return phys.query(a.get("section","overview"),a.get("target",""),a.get("offset",0),a.get("limit",32))
+        if action=="physical_compare":
+            from .physical import Physical,compare as compare_physical
+            return compare_physical(Physical(a["engine"],self.project(a["before"])),Physical(a["engine"],self.project(a["after"])),
+                                    a.get("offset",0),a.get("limit",32))
         if action=="topology":
             from .board_topology import BoardTopology
             return BoardTopology(self.path(a["evidence"])).query(a.get("section","interfaces"),

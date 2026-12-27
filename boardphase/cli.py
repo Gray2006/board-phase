@@ -140,6 +140,18 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
+    ph=sub.add_parser("physical",help="只读多层 PCB 与对象精细定位报告")
+    ph.add_argument("--engine",choices=["kicad","easyeda"],required=True)
+    ph.add_argument("--project",required=True)
+    ph.add_argument("--evidence",help="KiCad 原生检查证据")
+    ph.add_argument("--native-dir",help="EasyEDA 原生报告目录")
+    ph.add_argument("--capture-receipt",help="EasyEDA 本地采集回执")
+    ph.add_argument("--section",default="overview")
+    ph.add_argument("--target",default="")
+    ph.add_argument("--offset",type=int,default=0)
+    ph.add_argument("--limit",type=int,default=32)
+    ph.add_argument("--json",action="store_true")
+
     rrpt = sub.add_parser("repair-report", help="从保存的试修证据生成或重算详细 Markdown/JSON 报告")
     rrpt.add_argument("repair_dir")
     rrpt.add_argument("--json", action="store_true")
@@ -775,6 +787,19 @@ def main(argv: list[str] | None = None) -> int:
                       "limits": "不将失败、缺失数据或未完成候选视为通过"}
             print(json.dumps(result, ensure_ascii=False))
             return EXIT_INCOMPLETE
+
+    if args.command == "physical":
+        from .physical import Physical,render_markdown
+        try:
+            phys=Physical(args.engine,Path(args.project),
+                          evidence=Path(args.evidence) if args.evidence else None,
+                          native=Path(args.native_dir) if args.native_dir else None,
+                          receipt=Path(args.capture_receipt) if args.capture_receipt else None)
+            result=phys.report() if args.section=="overview" and not args.target and args.offset==0 and 1<=args.limit<=100 else phys.query(args.section,args.target,args.offset,args.limit)
+            print(json.dumps(result,ensure_ascii=False,allow_nan=False) if args.json else render_markdown(result))
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError,AttributeError) as exc:
+            return fail(str(exc),EXIT_INCOMPLETE)
+        return EXIT_OK
 
     if args.command == "repair-report":
         from .repair_report import build_report, render_markdown, write_report

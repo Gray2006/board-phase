@@ -2,7 +2,7 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v1.2.2（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v1.3.0（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
@@ -48,6 +48,17 @@ bs agent --describe
 bs agent --workspace "/path/to/workspace" --request request.json --journal boardphase-learning.sqlite3
 bs repair-report repair-kicad
 ```
+
+## 多层板与精细定位
+
+```bash
+bs physical --engine kicad --project "board.kicad_pcb" --evidence "check.json"
+bs physical --engine easyeda --project "board.eprj3"
+```
+
+按实际铜层声明、层叠与走线/过孔记录做分页查询；精确标识关联绑定源工程的真实原生 DRC，展示网络、层、坐标和数值。EasyEDA 原生采集回执可绑定引擎叠层与源工程；6 层 KiCad 支持内层走线与过孔跨度记录。保留精确源单位，不把记录当成实物测量或电气连通。Agent 可以开启 `physical_review`，附加人类及机器物理报告和前后物理字段对比。
+
+[多层板报告、命令与真实样例](docs/v1.3.0/MULTILAYER_GUIDE.md)
 
 新增 `review_cycle` 一次完成原生检查、拓扑理解、持久结构指纹、按需试修、复检与报告；默认只检查，明确选择才试修。支持精确位号/网络查找、原理图引脚类型、I²C/SPI 接口假设、前后连接差异和历史检索。CGK 可在显式预算内自动学习 PCB 焊盘记录与原理图网表一致的连接事实。
 

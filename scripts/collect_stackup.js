@@ -99,10 +99,11 @@ const unitFactor = UNIT_TO_MM[rawUnit];
 const unitKnown = typeof unitFactor === "number";
 
 function toMm(value) {
+  if (value === null || value === undefined || value === "") return null;
   const num = Number(value);
   if (!Number.isFinite(num)) return null;
   if (!unitKnown) return null;
-  return Math.round(num * unitFactor * 1000) / 1000;
+  return Math.round(num * unitFactor * 1000000) / 1000000;
 }
 
 const rawLayers = (stackup && Array.isArray(stackup.layers)) ? stackup.layers : [];
@@ -113,6 +114,9 @@ const normalized = rawLayers.map((layer) => ({
   kind: String(layer.kind || ""),
   material: layer.material === null || layer.material === undefined ? "" : String(layer.material),
   thickness: toMm(layer.thickness),
+  // Preserve the actual raw numeric value and its unit; thicknessUm is a
+  // historical misnamed alias (it has always held the source unit).
+  rawThickness: layer.thickness === null || layer.thickness === undefined || layer.thickness === "" || !Number.isFinite(Number(layer.thickness)) ? null : Number(layer.thickness),
   thicknessUm: Number(layer.thickness) || 0,
   permittivity: Number(layer.permittivity) || 0,
   lossTangent: Number(layer.lossTangent) || 0,
@@ -128,13 +132,16 @@ const dielectric = normalized.filter((l) => l.kind === "dielectric");
 // 只有真正带电气属性的层才算进厚度合计。丝印/阻焊/锡膏不算——
 // 它们厚度为 0 或对信号无意义，混进来会让「板厚」虚高。
 const physical = normalized.filter((l) => l.kind === "copper" || l.kind === "dielectric");
-const computedThickness = physical.reduce((sum, l) => sum + (l.thickness || 0), 0);
+const computedThickness = unitKnown && physical.every((l) => l.rawThickness !== null)
+  ? physical.reduce((sum, l) => sum + l.rawThickness * unitFactor, 0)
+  : null;
 
 const stackupReport = {
   // 原始合计（编辑器自己算的）
   totalThickness: stackup ? toMm(stackup.totalThickness) : null,
-  // 我们自己按铜层+介质层加出来的，用来交叉检查编辑器给的值
-  computedThickness: Math.round(computedThickness * 1000) / 1000,
+  rawTotalThickness: stackup && stackup.totalThickness !== null && stackup.totalThickness !== undefined && stackup.totalThickness !== "" && Number.isFinite(Number(stackup.totalThickness)) ? Number(stackup.totalThickness) : null,
+  // Sum raw physical values before rounding; retain the source unit above.
+  computedThickness: computedThickness === null ? null : Math.round(computedThickness * 1000000) / 1000000,
   unit: stackup ? String(stackup.unit || "") : "",
   unitKnown: unitKnown,
   copperLayerCount: copper.length,

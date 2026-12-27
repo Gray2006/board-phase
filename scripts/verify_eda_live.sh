@@ -125,7 +125,7 @@ python -m boardphase.cli review "$out/live.bs.json" --json > "$out/review.json"
 # The versioned machine interface independently checks a second disposable copy.
 # This is an actual editor run, not an imported/mock replay.
 cat > "$root/agent-native-request.json" <<'JSON'
-{"schema":"boardphase.agent-request/1","id":"public-native","action":"review_cycle","args":{"engine":"easyeda","project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","out":"agent-cycle","board_key":"public-badge","cgk_learning_budget":2}}
+{"schema":"boardphase.agent-request/1","id":"public-native","action":"review_cycle","args":{"engine":"easyeda","project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","out":"agent-cycle","board_key":"public-badge","cgk_learning_budget":2,"physical_review":true}}
 JSON
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --enable-cgk-local-learning --eda-engine "$wrapper" --request agent-native-request.json > "$out/agent-native-response.json"
 python - "$out/agent-native-response.json" <<'PY2'
@@ -141,6 +141,14 @@ assert cycle["interface_preview"]["total"]==3
 assert cycle["cgk_learning"]["attempted"]==cycle["cgk_learning"]["learned"]==2
 assert all(r["cgk_memory_verified"] for r in cycle["cgk_learning"]["receipts"])
 assert sorted(r["protocol_hint"] for r in cycle["interface_preview"]["items"])==["i2c","i2c","spi"]
+phys=cycle["physical_review"]["overview"]
+assert phys["copper_order"]==["Top Layer","Inner1","Inner2","Bottom Layer"]
+assert phys["record_counts"]["trace"]==2475 and phys["record_counts"]["via"]==380
+assert phys["via_span_resolved"]==380 and phys["via_span_unresolved"]==0
+assert phys["stack_status"]=="native_and_source_copper_order_match"
+assert phys["persisted_copper_stack_records"]==2
+assert [l["zone_declarations"] for l in phys["layers"]]==[1,1,1,1]
+print("Native four-layer physical records:",phys["copper_order"],phys["record_counts"],phys["stack_status"])
 print("Autonomous native cycle and topology:",board["counts"],"interface clues",cycle["interface_preview"]["total"])
 PY2
 cat > "$root/agent-context-request.json" <<'JSON'
@@ -218,7 +226,7 @@ PY2
 repair_out="$root/repair-cycle/repair"
 set +e
 cat > "$root/agent-repair-request.json" <<'JSON'
-{"schema":"boardphase.agent-request/1","id":"native-repair","action":"review_cycle","args":{"engine":"easyeda","project":"board-copy/prompt-badge-4layer.eprj3","out":"repair-cycle","board_key":"public-badge","repair":true,"max_attempts":1}}
+{"schema":"boardphase.agent-request/1","id":"native-repair","action":"review_cycle","args":{"engine":"easyeda","project":"board-copy/prompt-badge-4layer.eprj3","out":"repair-cycle","board_key":"public-badge","repair":true,"max_attempts":1,"physical_review":true}}
 JSON
 python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --eda-engine "$wrapper" --request agent-repair-request.json > "$out/agent-repair-response.json"
 repair_rc=$?
@@ -243,9 +251,17 @@ r=x["result"]
 assert x["status"]=="ok" and r["status"]=="repair_reviewed" and r["repair"]["counts"]["accepted"]==1
 assert r["snapshot"]["new_snapshot"] is False  # injected width does not change recorded schematic topology
 assert r["repair"]["feedback"]["aggregate_feedback_recorded"] is True
+assert r["physical_review"]["overview"]["exact_localized_findings"]>=1
+assert r["physical_comparison"]["counts"]=={"changed":1}
+assert not r["physical_comparison"]["copper_order_changed"] and not r["physical_comparison"]["stack_records_changed"]
 print("Autonomous native repair cycle and repeated topology verified")
 PY2
 cp "$root/repair-cycle/workflow.json" "$out/repair/workflow.json"
+cp "$root/repair-cycle/physical-diff.json" "$out/repair/physical-diff.json"
+cp "$root/repair-cycle/physical-report.json" "$out/repair/physical-report.json"
+cp "$root/repair-cycle/physical-report.md" "$out/repair/physical-report.md"
+cp "$root/agent-cycle/physical-report.json" "$out/physical-report.json"
+cp "$root/agent-cycle/physical-report.md" "$out/physical-report.md"
 python - "$repair_out/repair.json" <<'PY2'
 import json,sys
 x=json.load(open(sys.argv[1],encoding="utf-8"))
