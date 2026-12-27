@@ -1,0 +1,31 @@
+{
+  "claim": "板级记录一致性：位号 U1 出现在源文档 ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478 与对应页网表 85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525 的器件清单中",
+  "ref": "U1",
+  "source_hashes": [
+    "ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478",
+    "85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525"
+  ],
+  "sheet_uuid": "4eb6b3069cd84399",
+  "scope": "source_record_and_engine_export_presence_agreement_not_electrical_truth",
+  "source_record": {
+    "ref": "U1",
+    "kind": "persisted_project_document",
+    "sha256": "ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478"
+  },
+  "engine_record": {
+    "ref": "U1",
+    "kind": "native_schematic_netlist_export",
+    "sha256": "85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525"
+  },
+  "not_attested": true,
+  "receipt_id": "617107b7cfef44b66c2f2948aa7cc2ae3fc1946bd0a86c9576ef96e7c5901004",
+  "retrieval_calls": 1,
+  "cgk_memory_verified": true,
+  "cgk_source_uris": [
+    "boardphase://ee419620cd0b7e53861c2ddad84cef84e9094193cdd1b3a8561cc7710507c478/persisted_project_document/00fd8481d2647770",
+    "boardphase://85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525/native_schematic_netlist_export/00fd8481d2647770"
+  ],
+  "model_calls": 0,
+  "persistent_scope": "local minimal receipt, not CGK model weights or hardware certification",
+  "journal_added": true
+}

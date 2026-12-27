@@ -1,7 +1,7 @@
-name: Native EasyEDA offline verification and repair
+name: Native EasyEDA, agent and CGK verification
 on:
   push:
-    branches: [verify/native-eda-live-candidate, verify/v1-auto-repair-candidate]
+    branches: [verify/agent-workflow-candidate]
   workflow_dispatch:
     inputs:
       variant:
@@ -17,7 +17,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       EDA_URL: ${{ inputs.variant == 'china' && 'https://image.lceda.cn/files/lceda-pro-linux-x64-4.1.140.zip' || 'https://image.easyeda.com/files/easyeda-pro-linux-x64-4.1.140.zip' }}
       EDA_SHA256: ${{ inputs.variant == 'china' && 'a8e0c03a841c1d53e7eaf963186b25ed46fb1491777fa084d2a8ce7dc559571f' || '16337af2a30a3f792641b4712e0fb1114b07cc42f593c5b36ec2251ea94f90f3' }}
@@ -54,6 +54,13 @@ jobs:
           git -C "$RUNNER_TEMP/lceda/public-sample" fetch --depth 1 https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai.git 84560a02a06ae3804fc7fb548f816f890463e947
           git -C "$RUNNER_TEMP/lceda/public-sample" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/lceda/public-sample" rev-parse HEAD | tee evidence/eda-ci/sample-commit.txt
+      - name: Check out pinned optional CGK runtime for integration
+        shell: bash
+        run: |
+          git init -q "$RUNNER_TEMP/lceda/cgk"
+          git -C "$RUNNER_TEMP/lceda/cgk" fetch --depth 1 https://github.com/Gray2006/AGH-CGK.git 432728cea84bd0e0f60c38f8a6a141e3f19a3be6
+          git -C "$RUNNER_TEMP/lceda/cgk" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/lceda/cgk" rev-parse HEAD | tee evidence/eda-ci/cgk-commit.txt
       - name: Connect to official editor and collect fresh checks
         shell: bash
         run: |

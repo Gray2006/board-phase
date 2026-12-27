@@ -2,7 +2,7 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v1.0.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v1.1.0（开发版）** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
@@ -38,6 +38,20 @@ bs review evidence/review.bs.json
 | 查看复核清单的结构评测 | `bs corpus evaluate --task review-list` |
 | 阅读命令选项 | `bs diagnose --help` |
 
+
+## 给 AI 自主调用
+
+BoardPhase 同时提供人类可读报告和机器接口。AI 可以在操作方授权的工作目录内完成核验、分页理解器件及连接、调用原生检查、在新副本内试修，并根据证据积累经验；普通规则诊断、报告和查询不需要额外模型请求。
+
+```bash
+bs agent --describe
+bs agent --workspace "/path/to/workspace" --request request.json --journal boardphase-learning.sqlite3
+bs repair-report repair-kicad
+```
+
+自动修复结束后生成 `repair-report.md` 和 `repair-report.json`，记录错误定位、修改参数、验收或回滚依据、剩余问题及优化建议。功能理解报告严格区分实际器件/连接记录与功能假设。可选 AGH-CGK 接入支持核验后本地学习与治理下的只读工具调用；不自动放宽修复规则、修改模型权重或覆盖原工程。
+
+[AI 接入与学习指南](docs/v1.1.0/AGENT_GUIDE.md) · [修复报告样例](docs/v1.1.0/examples/rtc-repair-report.md) · [板级功能查询样例](docs/v1.1.0/examples/badge-context.json)
 
 ## 自动修复闭环（1.0）
 
@@ -82,7 +96,7 @@ bs kicad-recheck --before evidence/before.json --after evidence/after.json --out
 bs recheck --before evidence/before.bs.json --after evidence/after.bs.json --out evidence/delta.json
 ```
 
-此路径仅比较完整导入判词；相同报告可能是旧数据。当前已通过独立 Linux CI 连接官方 EasyEDA Pro 4.1.140 国际版原生桌面桥，实际采集四层公开工程 PCB/原理图 DRC、网表和叠层。默认每次采集重新运行 PCB DRC。主分支 Actions 中可手动运行 Native EasyEDA offline verification（不需要账号或密钥，仅验证固定公开样例）。详见 [原生联调报告](docs/EDA_LIVE_VALIDATION.md)。
+此路径仅比较完整导入判词；相同报告可能是旧数据。当前已通过独立 Linux CI 连接官方 EasyEDA Pro 4.1.140 国际版原生桌面桥，实际采集四层公开工程 PCB/原理图 DRC、网表和叠层。默认每次采集重新运行 PCB DRC。主分支 Actions 中可手动运行 Native EasyEDA, agent and CGK verification（不需要账号或密钥，仅验证固定公开样例）。详见 [原生联调报告](docs/EDA_LIVE_VALIDATION.md)。
 
 ## 能准确检测哪些问题？
 
