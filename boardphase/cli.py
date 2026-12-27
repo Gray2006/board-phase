@@ -146,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     ef.add_argument("--engine")
     ef.add_argument("--max-attempts", type=int, default=4)
 
-    fix = sub.add_parser("kicad-repair", help="在独立副本上自动试修明确线宽违规，真实引擎复检失败则回滚")
+    fix = sub.add_parser("kicad-repair", help="在独立副本上自动试修线宽及独立丝印文字违规，真实引擎复检失败则回滚")
     fix.add_argument("--board", required=True)
     fix.add_argument("--out", required=True, help="工程目录外的新目录")
     fix.add_argument("--engine", default="kicad-cli")

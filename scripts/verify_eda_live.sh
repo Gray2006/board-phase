@@ -160,3 +160,46 @@ print("Native repair result:",json.dumps(x,ensure_ascii=False))
 assert x["accepted_count"]==1 and x["reopened_verified"] is True and x["source_unchanged"] is True
 assert x["pcb_observations_after"]+1==x["pcb_observations_before"]
 PY2
+# Independent rollback challenge on the original (already injected) disposable
+# board-copy, never on the accepted candidate or upstream source.
+timeout 90 "$wrapper" open --path "$project" --headless true > "$out/challenge-open.json"
+challenge_session=$(python - "$out/challenge-open.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8")); assert x["ok"] and x["value"]["mode"]=="OFFLINE"
+print(x["value"]["sessionId"])
+PY2
+)
+timeout 240 "$wrapper" invoke --session "$challenge_session" --code 'return {ready:await eda.dmt_Project.waitForReady()};' --timeout 180000 > "$out/challenge-ready.json"
+python - "$out/challenge-ready.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"));assert x["ok"] and x["value"]["ready"] is True
+PY2
+timeout 360 "$wrapper" invoke --session "$challenge_session" --code-file "$PWD/scripts/inject_native_rollback_challenge.js" --timeout 330000 > "$out/challenge.json"
+challenge=$(python - "$out/challenge.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"));assert x["ok"] and x["value"]["ok"]
+print("yes" if x["value"]["constructed"] else "no")
+PY2
+)
+cat "$out/challenge.json"
+timeout 30 "$wrapper" session close "$challenge_session" --destroy > "$out/challenge-close.json"
+if [[ "$challenge" == yes ]]; then
+    challenge_out="$root/challenge-result"
+    set +e
+    python -m boardphase.cli eda-repair --project "$project" --out "$challenge_out" --engine "$wrapper" --max-attempts 1
+    challenge_rc=$?
+    set -e
+    if [[ -d "$challenge_out" ]]; then
+        mkdir -p "$out/challenge"
+        find "$challenge_out" -maxdepth 1 -type f -name '*.json' -exec cp {} "$out/challenge/" \;
+    fi
+    test "$challenge_rc" -eq 0
+    python - "$challenge_out/repair.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+print("Native rollback result:",json.dumps(x,ensure_ascii=False))
+assert x["rolled_back_count"]==1 and x["accepted_count"]==0 and x["source_unchanged"] and x["reopened_verified"]
+PY2
+else
+    echo "Native rollback challenge could not be constructed; no rollback result claimed."
+fi

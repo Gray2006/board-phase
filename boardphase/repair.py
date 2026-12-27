@@ -155,10 +155,76 @@ def plans(evidence: dict) -> list[dict]:
     return result
 
 
+def _inside_convex_outline(root: list, point: tuple[float, float]) -> bool:
+    """A conservative center-point test for one convex line/arc outline.
+
+    Arc chords form an inner polygon when all arc midpoints bulge outward.
+    Unsupported shapes, holes, cutouts, concavity or disconnected contours
+    refuse automatic text movement. DRC additionally checks actual text extents.
+    """
+    edges = []
+    def fields(row):
+        return {_kind(c):c[1:] for c in row[1:] if isinstance(c,list) and _kind(c)}
+    def xy(f,k):
+        v=f.get(k)
+        if not isinstance(v,list) or len(v)!=2 or not all(isinstance(z,Atom) for z in v):
+            raise KiCadError("边界坐标不完整")
+        return tuple(float(z.value) for z in v)
+    def cross(a,b,c):
+        return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    for row in root[1:]:
+        if not isinstance(row,list):
+            continue
+        f=fields(row); layer=_scalar(f,"layer")
+        if _kind(row)=="footprint":
+            for child in row[1:]:
+                if isinstance(child,list):
+                    l=_scalar(fields(child),"layer")
+                    if l and l.value=="Edge.Cuts":
+                        return False
+        if not layer or layer.value!="Edge.Cuts":
+            continue
+        if _kind(row) in ("gr_line","gr_arc"):
+            edges.append((xy(f,"start"),xy(f,"end"),xy(f,"mid") if _kind(row)=="gr_arc" else None))
+        elif _kind(row)=="gr_rect":
+            a,b=xy(f,"start"),xy(f,"end")
+            v=[a,(a[0],b[1]),b,(b[0],a[1])]
+            edges.extend((v[i],v[(i+1)%4],None) for i in range(4))
+        else:
+            return False
+    if len(edges)<3:
+        return False
+    pending=edges[1:]; chain=[edges[0]]
+    while pending:
+        end=chain[-1][1]
+        hits=[(i,e) for i,e in enumerate(pending) if end in e[:2]]
+        if len(hits)!=1:
+            return False
+        i,e=hits[0];pending.pop(i)
+        chain.append(e if e[0]==end else (e[1],e[0],e[2]))
+    if chain[-1][1]!=chain[0][0] or len({e[0] for e in chain})!=len(chain):
+        return False
+    v=[e[0] for e in chain]
+    signs=[cross(v[i-1],v[i],v[(i+1)%len(v)]) for i in range(len(v))]
+    if all(x>=-1e-9 for x in signs) and any(x>1e-9 for x in signs):
+        orient=1
+    elif all(x<=1e-9 for x in signs) and any(x<-1e-9 for x in signs):
+        orient=-1
+    else:
+        return False
+    for a,b,mid in chain:
+        if mid is not None and orient*cross(a,b,mid)>1e-9:
+            return False  # inward bulge; chord is not conservative
+        if orient*cross(a,b,point)<=1e-9:
+            return False
+    return True
+
+
 def patch_text(original: bytes, plan: dict) -> bytes:
     text = original.decode("utf-8")
     records = []
-    for row in _atoms(text)[1:]:
+    root = _atoms(text)
+    for row in root[1:]:
         if not isinstance(row, list) or _kind(row) != "gr_text":
             continue
         fields = {}
@@ -192,6 +258,8 @@ def patch_text(original: bytes, plan: dict) -> bytes:
         ((1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,2),(0,-2))):
         raise KiCadError("文字移动超出有限候选范围")
     at = records[0]
+    if not _inside_convex_outline(root,(float(at[0].value)+dx,float(at[1].value)+dy)):
+        raise KiCadError("文字中心不能确认位于单一凸形板框内部，拒绝试修")
     # Edit from right to left so spans remain valid. Angle, layer and text
     # content stay byte-identical.
     for atom, offset in reversed(list(zip(at[:2], (dx,dy)))):
@@ -264,12 +332,25 @@ def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int 
     if type(max_attempts) is not int or not 1 <= max_attempts <= 32:
         raise KiCadError("max-attempts 必须在 1 到 32 之间")
     out.mkdir(parents=True, exist_ok=False)
+    try:
+        return _transaction(board, out, engine, max_attempts)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        for name in ("working", "candidate"):
+            path = out / name
+            if path.is_dir():
+                shutil.rmtree(path)
+        write_json_new(out / "failed.json", {"status":"discarded", "reason":str(exc),
+                                             "original_not_written":True})
+        raise
+
+
+def _transaction(board: Path, out: Path, engine: str, max_attempts: int) -> dict:
     source_manifest = _manifest(board)
     before = collect(board, engine)
     if before["project_files"] != source_manifest:
         raise KiCadError("原工程检查期间发生变化")
     write_json_new(out / "source-check.json", before)
-    draft = _copy_project(board, out / "candidate", source_manifest)
+    draft = _copy_project(board, out / "working", source_manifest)
     current = collect(draft, engine)
     if current["project_files"] != source_manifest:
         raise KiCadError("副本内容与原工程不一致")
@@ -328,7 +409,9 @@ def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int 
         raise KiCadError("原工程检查结果已失效：原工程发生变化")
     # Candidate evidence is the result of the final actual engine check.
     write_json_new(out / "final.json", current)
-    report = {"schema": SCHEMA, "candidate": str(draft.relative_to(out)), "attempts": attempts,
+    candidate = out / "candidate"
+    draft.parent.rename(candidate)
+    report = {"schema": SCHEMA, "candidate": str(Path("candidate") / board.name), "attempts": attempts,
               "accepted_count": sum(a["status"] == "accepted_candidate" for a in attempts),
               "rolled_back_count": sum(a["status"] == "rolled_back" for a in attempts),
               "source_unchanged": True,

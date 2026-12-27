@@ -174,6 +174,8 @@ def easyeda_repair(project: Path, out: Path, engine: str | None = None, max_atte
             raise ValueError(f"源记录和受约束修复计划不一致（{len(differing)} 条；首项 {differing[:3]}）")
         _close(cli,sid)
         sid=None
+        if _snapshot(board)!=expected:
+            raise ValueError("关闭复检会话后持久设计记录发生变化")
         if _files(root)!=original:
             raise ValueError("原始工程在试修期间发生变化")
         candidate=out/"candidate"
@@ -182,6 +184,7 @@ def easyeda_repair(project: Path, out: Path, engine: str | None = None, max_atte
                 "accepted_count":sum(a["status"]=="accepted_candidate" for a in attempts),
                 "rolled_back_count":sum(a["status"]=="rolled_back" for a in attempts),
                 "source_unchanged":True,"reopened_verified":True,
+                "source_files_sha256":original,"candidate_files_sha256":_files(candidate),
                 "pcb_observations_before":len(before["pcb"]),"pcb_observations_after":len(after["pcb"]),
                 "limits":"仅支持明确规则的未锁定顶层直线最小线宽试修；未改变网络、路径、原理图、规则或原工程。候选仍需工程师复核。"}
         write_json_new(out/"repair.json",result)
@@ -194,7 +197,8 @@ def easyeda_repair(project: Path, out: Path, engine: str | None = None, max_atte
                 pass
         # Never label unverified output as a candidate. Keep raw diagnostics;
         # discard the working copy created solely by this transaction.
-        if working.exists():
-            shutil.rmtree(working)
+        for path in (working, out/"candidate"):
+            if path.exists():
+                shutil.rmtree(path)
         write_json_new(out/"failed.json",{"status":"discarded","reason":str(exc),"original_not_written":True})
         raise ValueError(str(exc)) from exc

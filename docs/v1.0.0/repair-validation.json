@@ -1,0 +1,620 @@
+{
+  "kicad_engine": "10.0.8",
+  "native_engine": "EasyEDA Pro 4.1.140.8cc86230",
+  "public_rtc_commit": "8fbc5a9e655ebda5d5584384a06ec621eab71373",
+  "public_sensor_commit": "9f91b838c44d7f188a2bd9703504cdda08646a3e",
+  "public_badge_commit": "84560a02a06ae3804fc7fb548f816f890463e947",
+  "kicad_cases": {
+    "rtc": {
+      "schema": "boardphase.kicad-repair/1",
+      "candidate": "candidate/DS3231.kicad_pcb",
+      "attempts": [
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "b6cdeebc78f223e2ec8beb56992462a970522149a9141aba6a18eac9b0f9cdd3",
+            "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+            "min_width_mm": "0.1500",
+            "reported_actual_mm": "0.0001",
+            "rule": "track_width",
+            "basis": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)"
+          },
+          "status": "accepted_candidate",
+          "before_sha256": "216cd0986c77c3f8e2cbe7729d64c24debf780e604a637c5cd3508a9426f9e98",
+          "reason": "真实引擎复检通过本次候选门禁",
+          "after_sha256": "6dddc50b4a6673926f06ebd8e50f2754184488932dc89841311ab9ffe2475fdb"
+        }
+      ],
+      "accepted_count": 1,
+      "rolled_back_count": 0,
+      "source_unchanged": true,
+      "remaining_engine_observations": 9,
+      "remaining_eligible": 0,
+      "before_sha256": "736db1c96877dc83749b8fdbacc679b9bd66521a342f62569b83c979f2bfbb27",
+      "final_sha256": "6dddc50b4a6673926f06ebd8e50f2754184488932dc89841311ab9ffe2475fdb",
+      "limits": [
+        "仅明确线宽违规或独立板级丝印文字位置试修；拒绝改网、改走线路径、器件、文字内容、规则或原工程。",
+        "通过复检只代表记录的引擎观察未恶化，不代表原理图设计意图、阻抗、仿真或制造安全已验证。",
+        "结果为待工程师确认的副本，绝不自动覆盖或投产原设计。"
+      ]
+    },
+    "sensor": {
+      "schema": "boardphase.kicad-repair/1",
+      "candidate": "candidate/MAX31865.kicad_pcb",
+      "attempts": [
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "5d2706d194e566d97bee9a52c94d92b4060193855824a84b1a79cf592b62869d",
+            "uuid": "02030b94-08e8-4b40-ad29-3383f0bca06f",
+            "min_width_mm": "0.1500",
+            "reported_actual_mm": "0.0001",
+            "rule": "track_width",
+            "basis": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)"
+          },
+          "status": "accepted_candidate",
+          "before_sha256": "06f8e722d197bd13109bc5ec3c4c83c6b1fffe5603c7c2da349fec591b346ba5",
+          "reason": "真实引擎复检通过本次候选门禁",
+          "after_sha256": "0e06985c4cfbfac1ebe371b4a1b6cecba5556bc6ae7ad79de615866401665b42"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "886f73f434a42dc5f77079ded12a0571a014870f5a1af10bff330d377371907e",
+            "uuid": "02ecc543-7911-410e-ad9c-430d9ef356cb",
+            "min_width_mm": "0.1500",
+            "reported_actual_mm": "0.0001",
+            "rule": "track_width",
+            "basis": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)"
+          },
+          "status": "accepted_candidate",
+          "before_sha256": "0e06985c4cfbfac1ebe371b4a1b6cecba5556bc6ae7ad79de615866401665b42",
+          "reason": "真实引擎复检通过本次候选门禁",
+          "after_sha256": "869bd5525d7535bb1090982ee035af0191776e5052dc578c11e7252830153fff"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "ad0ee6a7abcdc6c832cccd5a67cdc0f5538c1a16b911e6f749ae2c51d414ef3c",
+            "uuid": "04eccd08-47c4-4578-91c6-ab4fd65d6db7",
+            "min_width_mm": "0.1500",
+            "reported_actual_mm": "0.0001",
+            "rule": "track_width",
+            "basis": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)"
+          },
+          "status": "accepted_candidate",
+          "before_sha256": "869bd5525d7535bb1090982ee035af0191776e5052dc578c11e7252830153fff",
+          "reason": "真实引擎复检通过本次候选门禁",
+          "after_sha256": "6eb84b0e6534ffef68523ba70277a9c28390738ed8397d986061a9f1395aca89"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "68eab7a683327091dff12e00af9dc287ed5144f4073eae9c32691d53113c4ebc",
+            "uuid": "19df591c-1457-4fa2-8d0e-25cdb1d8ee58",
+            "min_width_mm": "0.1500",
+            "reported_actual_mm": "0.0001",
+            "rule": "track_width",
+            "basis": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)"
+          },
+          "status": "accepted_candidate",
+          "before_sha256": "6eb84b0e6534ffef68523ba70277a9c28390738ed8397d986061a9f1395aca89",
+          "reason": "真实引擎复检通过本次候选门禁",
+          "after_sha256": "47309002dec97b59d9fea146ddda9a8d02ddc39f28728866e4d06e1645c48e08"
+        }
+      ],
+      "accepted_count": 4,
+      "rolled_back_count": 0,
+      "source_unchanged": true,
+      "remaining_engine_observations": 24,
+      "remaining_eligible": 0,
+      "before_sha256": "ce5e740941b7cbbc2d96765dec0136f1911e2a3221b5cd176f05d1f43b631dce",
+      "final_sha256": "47309002dec97b59d9fea146ddda9a8d02ddc39f28728866e4d06e1645c48e08",
+      "limits": [
+        "仅明确线宽违规或独立板级丝印文字位置试修；拒绝改网、改走线路径、器件、文字内容、规则或原工程。",
+        "通过复检只代表记录的引擎观察未恶化，不代表原理图设计意图、阻抗、仿真或制造安全已验证。",
+        "结果为待工程师确认的副本，绝不自动覆盖或投产原设计。"
+      ]
+    },
+    "silk": {
+      "schema": "boardphase.kicad-repair/1",
+      "candidate": "candidate/DS3231.kicad_pcb",
+      "attempts": [
+        {
+          "plan": {
+            "kind": "move_silk_text",
+            "identity": "446c8cd074ce32838263015075f6aba3f9f9d5b5ffe0f8b7b4caaa67e8389a90",
+            "uuid": "99a4ac1e-dc23-4cb8-8df0-2bb027468a5b",
+            "dx_mm": 1,
+            "dy_mm": 0,
+            "rule": "silk_edge_clearance",
+            "basis": "Silkscreen clipped by board edge"
+          },
+          "status": "accepted_candidate",
+          "before_sha256": "4fbef58c5472d555f5e8c193a26ffc605e22cc5a6335c3687f768db562d15211",
+          "reason": "真实引擎复检通过本次候选门禁",
+          "after_sha256": "739d1a359afdd2baf3871df3c8f747282ca4bee6d7aa8ed0cf623fd51cdf9be0"
+        }
+      ],
+      "accepted_count": 1,
+      "rolled_back_count": 0,
+      "source_unchanged": true,
+      "remaining_engine_observations": 9,
+      "remaining_eligible": 0,
+      "before_sha256": "f990568a6f3e24665f7ba01c4003e405f2424d036350ed0118d65ef360d85ce2",
+      "final_sha256": "739d1a359afdd2baf3871df3c8f747282ca4bee6d7aa8ed0cf623fd51cdf9be0",
+      "limits": [
+        "仅明确线宽违规或独立板级丝印文字位置试修；拒绝改网、改走线路径、器件、文字内容、规则或原工程。",
+        "通过复检只代表记录的引擎观察未恶化，不代表原理图设计意图、阻抗、仿真或制造安全已验证。",
+        "结果为待工程师确认的副本，绝不自动覆盖或投产原设计。"
+      ]
+    },
+    "rollback": {
+      "schema": "boardphase.kicad-repair/1",
+      "candidate": "candidate/DS3231.kicad_pcb",
+      "attempts": [
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "b6cdeebc78f223e2ec8beb56992462a970522149a9141aba6a18eac9b0f9cdd3",
+            "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+            "min_width_mm": "1.0000",
+            "reported_actual_mm": "0.0001",
+            "rule": "track_width",
+            "basis": "Track width (rule 'Controlled rollback challenge' min width 1.0000 mm; actual 0.0001 mm)"
+          },
+          "status": "rolled_back",
+          "before_sha256": "c3629e16e1aa2b3a22fe52933ba61d0963c3fa981e602390182ea09a36d5f370",
+          "reason": "新增引擎观察",
+          "rollback_sha256": "e22c6f52395d9fd525263f5d8c46886a8fe8583f9670509db650eb588c43e345"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "f38776a0fe7759e8586008f98f100684805203e81783a26046d3a2ad89c5d621",
+            "uuid": "380d1007-52d7-4cb6-95ab-75e14f8f9e8b",
+            "min_width_mm": "1.0000",
+            "reported_actual_mm": "0.4064",
+            "rule": "track_width",
+            "basis": "Track width (rule 'Controlled rollback challenge' min width 1.0000 mm; actual 0.4064 mm)"
+          },
+          "status": "rolled_back",
+          "before_sha256": "e22c6f52395d9fd525263f5d8c46886a8fe8583f9670509db650eb588c43e345",
+          "reason": "新增引擎观察",
+          "rollback_sha256": "e9f9774cecac5c5cec9d33f340fb399830b8973bbe66de5d65c65c5b1085d210"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "dbe00134b695a117709e1ffb85ff01ea06df878d8bda8d8fed69c787cad361a8",
+            "uuid": "91eea2a9-c69e-4cdd-a11d-b5ca969482d8",
+            "min_width_mm": "1.0000",
+            "reported_actual_mm": "0.4064",
+            "rule": "track_width",
+            "basis": "Track width (rule 'Controlled rollback challenge' min width 1.0000 mm; actual 0.4064 mm)"
+          },
+          "status": "rolled_back",
+          "before_sha256": "e9f9774cecac5c5cec9d33f340fb399830b8973bbe66de5d65c65c5b1085d210",
+          "reason": "新增引擎观察",
+          "rollback_sha256": "4d1903b92facf71917f08d2217ddcb3bea59231714434a1d012e6bccdd8b5cb0"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "5c60ed33f7e9a2ab670794f1b3112737fccfce3e73a10e7453c76a33775da527",
+            "uuid": "af2abdd1-66e5-47eb-9dd5-cb6830b22584",
+            "min_width_mm": "1.0000",
+            "reported_actual_mm": "0.4064",
+            "rule": "track_width",
+            "basis": "Track width (rule 'Controlled rollback challenge' min width 1.0000 mm; actual 0.4064 mm)"
+          },
+          "status": "rolled_back",
+          "before_sha256": "4d1903b92facf71917f08d2217ddcb3bea59231714434a1d012e6bccdd8b5cb0",
+          "reason": "新增引擎观察",
+          "rollback_sha256": "9b986f4c74f2834f969797c9cc1cbaeba7b82c969c2ae1c422cc234112732de4"
+        },
+        {
+          "plan": {
+            "kind": "minimum_width",
+            "identity": "234a823535e59b349ffcfcf87f72a6b393f854299182e7e2bf297c6eb4c1445c",
+            "uuid": "e3e0d2c0-be42-4d27-95a6-7f6564a2a81a",
+            "min_width_mm": "1.0000",
+            "reported_actual_mm": "0.4064",
+            "rule": "track_width",
+            "basis": "Track width (rule 'Controlled rollback challenge' min width 1.0000 mm; actual 0.4064 mm)"
+          },
+          "status": "rolled_back",
+          "before_sha256": "9b986f4c74f2834f969797c9cc1cbaeba7b82c969c2ae1c422cc234112732de4",
+          "reason": "新增引擎观察",
+          "rollback_sha256": "84f410f0d22544aba620de6aeb5db7c7be598ae1e5a71862ce2b4e56c97c2aa8"
+        }
+      ],
+      "accepted_count": 0,
+      "rolled_back_count": 5,
+      "source_unchanged": true,
+      "remaining_engine_observations": 14,
+      "remaining_eligible": 5,
+      "before_sha256": "0b4e4b368713fcd9f08bc7285149fc2e3cc4917d205347da34da27aeb5b4e959",
+      "final_sha256": "84f410f0d22544aba620de6aeb5db7c7be598ae1e5a71862ce2b4e56c97c2aa8",
+      "limits": [
+        "仅明确线宽违规或独立板级丝印文字位置试修；拒绝改网、改走线路径、器件、文字内容、规则或原工程。",
+        "通过复检只代表记录的引擎观察未恶化，不代表原理图设计意图、阻抗、仿真或制造安全已验证。",
+        "结果为待工程师确认的副本，绝不自动覆盖或投产原设计。"
+      ]
+    },
+    "control": {
+      "schema": "boardphase.kicad-repair/1",
+      "candidate": "candidate/DS3231.kicad_pcb",
+      "attempts": [],
+      "accepted_count": 0,
+      "rolled_back_count": 0,
+      "source_unchanged": true,
+      "remaining_engine_observations": 9,
+      "remaining_eligible": 0,
+      "before_sha256": "b153215539bd6fe112529f434269d9caf68f0bee041665255fb77f3608556736",
+      "final_sha256": "2961338e6fe064cdba8bc135276d15ff958cbf2ec747bb3cb416d6be6738c763",
+      "limits": [
+        "仅明确线宽违规或独立板级丝印文字位置试修；拒绝改网、改走线路径、器件、文字内容、规则或原工程。",
+        "通过复检只代表记录的引擎观察未恶化，不代表原理图设计意图、阻抗、仿真或制造安全已验证。",
+        "结果为待工程师确认的副本，绝不自动覆盖或投产原设计。"
+      ]
+    }
+  },
+  "native_probe_run": 52053321779,
+  "native_repair_run": 52053993018,
+  "native_repair": {
+    "schema": "boardphase.easyeda-repair/1",
+    "candidate": "candidate/prompt-badge-4layer.eprj3",
+    "attempts": [
+      {
+        "uuid": "00098704fda1815c",
+        "rule": "copperThickness1oz",
+        "beforeMil": 0.1,
+        "afterMil": 5,
+        "minMm": 0.127,
+        "status": "accepted_candidate"
+      }
+    ],
+    "accepted_count": 1,
+    "rolled_back_count": 0,
+    "source_unchanged": true,
+    "reopened_verified": true,
+    "pcb_observations_before": 2,
+    "pcb_observations_after": 1,
+    "limits": "仅支持明确规则的未锁定顶层直线最小线宽试修；未改变网络、路径、原理图、规则或原工程。候选仍需工程师复核。"
+  },
+  "native_initial_injection": {
+    "ok": true,
+    "uuid": "00098704fda1815c",
+    "originalMil": 8,
+    "injectedMil": 0.1,
+    "observations": 2
+  },
+  "limits": "Controlled engine-backed cases on public design copies; not general electrical accuracy or physical board certification.",
+  "native_repair_tested_commit": "a60820c3983675f6549817115fe743992a764228",
+  "native_disk_reopen_proof": {
+    "before": {
+      "pcb_fresh_source": "checkDetailed",
+      "pcb_state": "failed",
+      "pcb_total": 2,
+      "pcb_observations": [
+        {
+          "errorType": "Track Error",
+          "explanation": "copperThickness1oz",
+          "layerIds": [
+            1
+          ],
+          "obj1": "00098704fda1815c",
+          "obj1Type": "",
+          "position": {
+            "x": 3326.17575,
+            "y": -608.54175
+          },
+          "ruleName": "copperThickness1oz"
+        },
+        {
+          "errorType": "Netlist Error",
+          "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+          "layerIds": [],
+          "obj1": "",
+          "obj1Type": "Schematic Netlist",
+          "obj2Type": "PCB Netlist",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "ruleName": "Import Changes"
+        }
+      ],
+      "schematic_total": 2,
+      "schematic_observation_hash": "6ebd5b4876c93a57d0c25ced93fc16d9d1b6990757d72960e843a4ed7ff0e072",
+      "connection_count": 693,
+      "network_count": 74,
+      "connection_membership_hash": "52f4f17f4428559aec2b68210db80671fceec86e20effda2f367ff8e9be60d42",
+      "stackup_hash": "abb636f762c10fe7ac037c98d2743ba06444dd13aedfe5e398bac2f5f1f8f038",
+      "raw_engine_report_sha256": {
+        "pcb-drc.json": "dcea6f7d0db246e585b057b507a250e471915fc179c7fe62da45d5f80ab52c6a",
+        "sch-drc.json": "7f212f6069f737f5f55ad97b58ef788055063879d7ab53cf0b79f08bdf01ead6",
+        "netlist.json": "dc810d2dbadf92a022799ad69248240ebe64c702972c3da79d8b35613fa4a671",
+        "stackup.json": "84bffa7ade998534cb0fa34f903506ecd10329ef4c768328db62a66a51b9245a"
+      }
+    },
+    "after": {
+      "pcb_fresh_source": "checkDetailed",
+      "pcb_state": "failed",
+      "pcb_total": 1,
+      "pcb_observations": [
+        {
+          "errorType": "Netlist Error",
+          "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+          "layerIds": [],
+          "obj1": "",
+          "obj1Type": "Schematic Netlist",
+          "obj2Type": "PCB Netlist",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "ruleName": "Import Changes"
+        }
+      ],
+      "schematic_total": 2,
+      "schematic_observation_hash": "6ebd5b4876c93a57d0c25ced93fc16d9d1b6990757d72960e843a4ed7ff0e072",
+      "connection_count": 693,
+      "network_count": 74,
+      "connection_membership_hash": "52f4f17f4428559aec2b68210db80671fceec86e20effda2f367ff8e9be60d42",
+      "stackup_hash": "abb636f762c10fe7ac037c98d2743ba06444dd13aedfe5e398bac2f5f1f8f038",
+      "raw_engine_report_sha256": {
+        "pcb-drc.json": "326bd724bac7f8b7c51b6b64513163ac2101cac0bc6c61dcb38fd91963830839",
+        "sch-drc.json": "ada8a9d6dce02f17b12909d3f99c4d077b44897881d95f1ab244725f2ece556e",
+        "netlist.json": "4d2b8eedd0825cf711d285a66cf0d886fcab8e57fd52ebc167e8ab577992b9a2",
+        "stackup.json": "948f673bef827b76bba723d315922b48f7fa23bce59cee38e304912f239e99ee"
+      }
+    }
+  },
+  "kicad_gate_proof": {
+    "rtc": [
+      {
+        "file": "attempt-00-diff.json",
+        "before_sha256": "216cd0986c77c3f8e2cbe7729d64c24debf780e604a637c5cd3508a9426f9e98",
+        "after_sha256": "6dddc50b4a6673926f06ebd8e50f2754184488932dc89841311ab9ffe2475fdb",
+        "cleared": 1,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      }
+    ],
+    "sensor": [
+      {
+        "file": "attempt-00-diff.json",
+        "before_sha256": "06f8e722d197bd13109bc5ec3c4c83c6b1fffe5603c7c2da349fec591b346ba5",
+        "after_sha256": "0e06985c4cfbfac1ebe371b4a1b6cecba5556bc6ae7ad79de615866401665b42",
+        "cleared": 1,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-01-diff.json",
+        "before_sha256": "0e06985c4cfbfac1ebe371b4a1b6cecba5556bc6ae7ad79de615866401665b42",
+        "after_sha256": "869bd5525d7535bb1090982ee035af0191776e5052dc578c11e7252830153fff",
+        "cleared": 1,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-02-diff.json",
+        "before_sha256": "869bd5525d7535bb1090982ee035af0191776e5052dc578c11e7252830153fff",
+        "after_sha256": "6eb84b0e6534ffef68523ba70277a9c28390738ed8397d986061a9f1395aca89",
+        "cleared": 1,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-03-diff.json",
+        "before_sha256": "6eb84b0e6534ffef68523ba70277a9c28390738ed8397d986061a9f1395aca89",
+        "after_sha256": "47309002dec97b59d9fea146ddda9a8d02ddc39f28728866e4d06e1645c48e08",
+        "cleared": 1,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      }
+    ],
+    "silk": [
+      {
+        "file": "attempt-00-diff.json",
+        "before_sha256": "4fbef58c5472d555f5e8c193a26ffc605e22cc5a6335c3687f768db562d15211",
+        "after_sha256": "739d1a359afdd2baf3871df3c8f747282ca4bee6d7aa8ed0cf623fd51cdf9be0",
+        "cleared": 1,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      }
+    ],
+    "rollback": [
+      {
+        "file": "attempt-00-diff.json",
+        "before_sha256": "c3629e16e1aa2b3a22fe52933ba61d0963c3fa981e602390182ea09a36d5f370",
+        "after_sha256": "a5ec92123b8d7822edfa323afe12e805204f3e1b0c5f6ecaaf67346932a7a4e9",
+        "cleared": 1,
+        "new": 1,
+        "new_rules": [
+          "clearance"
+        ],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-00-rollback-diff.json",
+        "before_sha256": "c3629e16e1aa2b3a22fe52933ba61d0963c3fa981e602390182ea09a36d5f370",
+        "after_sha256": "e22c6f52395d9fd525263f5d8c46886a8fe8583f9670509db650eb588c43e345",
+        "cleared": 0,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-01-diff.json",
+        "before_sha256": "e22c6f52395d9fd525263f5d8c46886a8fe8583f9670509db650eb588c43e345",
+        "after_sha256": "75e2f2a2de6a4473b93f4944d91241dde4069a7a1d493add9338fa93d5f8edcf",
+        "cleared": 1,
+        "new": 1,
+        "new_rules": [
+          "clearance"
+        ],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-01-rollback-diff.json",
+        "before_sha256": "e22c6f52395d9fd525263f5d8c46886a8fe8583f9670509db650eb588c43e345",
+        "after_sha256": "e9f9774cecac5c5cec9d33f340fb399830b8973bbe66de5d65c65c5b1085d210",
+        "cleared": 0,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-02-diff.json",
+        "before_sha256": "e9f9774cecac5c5cec9d33f340fb399830b8973bbe66de5d65c65c5b1085d210",
+        "after_sha256": "98701f4dc5acfbcb940769f04716be092c54a3186f83b7cbb60604c8331b6a1d",
+        "cleared": 1,
+        "new": 1,
+        "new_rules": [
+          "clearance"
+        ],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-02-rollback-diff.json",
+        "before_sha256": "e9f9774cecac5c5cec9d33f340fb399830b8973bbe66de5d65c65c5b1085d210",
+        "after_sha256": "4d1903b92facf71917f08d2217ddcb3bea59231714434a1d012e6bccdd8b5cb0",
+        "cleared": 0,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-03-diff.json",
+        "before_sha256": "4d1903b92facf71917f08d2217ddcb3bea59231714434a1d012e6bccdd8b5cb0",
+        "after_sha256": "6087bce1d0ef91432e43ceea87dcbda5f0c7f9f66c70e447989335840b7e154f",
+        "cleared": 1,
+        "new": 1,
+        "new_rules": [
+          "clearance"
+        ],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-03-rollback-diff.json",
+        "before_sha256": "4d1903b92facf71917f08d2217ddcb3bea59231714434a1d012e6bccdd8b5cb0",
+        "after_sha256": "9b986f4c74f2834f969797c9cc1cbaeba7b82c969c2ae1c422cc234112732de4",
+        "cleared": 0,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-04-diff.json",
+        "before_sha256": "9b986f4c74f2834f969797c9cc1cbaeba7b82c969c2ae1c422cc234112732de4",
+        "after_sha256": "081e06ff74897b02a32bc9010261b9655d2e98a894e5fad85cbfe663165f1b49",
+        "cleared": 1,
+        "new": 1,
+        "new_rules": [
+          "clearance"
+        ],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      },
+      {
+        "file": "attempt-04-rollback-diff.json",
+        "before_sha256": "9b986f4c74f2834f969797c9cc1cbaeba7b82c969c2ae1c422cc234112732de4",
+        "after_sha256": "84f410f0d22544aba620de6aeb5db7c7be598ae1e5a71862ce2b4e56c97c2aa8",
+        "cleared": 0,
+        "new": 0,
+        "new_rules": [],
+        "netlist_unchanged": true,
+        "route_record_changes": {
+          "changed_assignments": [],
+          "removed": [],
+          "added": []
+        }
+      }
+    ],
+    "control": []
+  }
+}
