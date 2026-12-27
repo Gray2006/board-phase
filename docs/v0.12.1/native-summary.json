@@ -1,0 +1,79 @@
+{
+  "engine": "EasyEDA Pro 4.1.140.8cc86230",
+  "run_id": 52051184473,
+  "job_id": 160942361215,
+  "experiment_commit": "0453b5b2bb74e563490e785db1f141eea54178bd",
+  "sample_commit": "84560a02a06ae3804fc7fb548f816f890463e947",
+  "connected": true,
+  "num_views_replayed": 5,
+  "original_material_sha256": "3ce8c3ecbb7fe672faaeeadf7139af0243ed5a0a83a5155135aa5144535a7bbf",
+  "patched_replay_material_sha256": "b6dad2a7b83f5626781255d2512cc790cae4df0146149cde1040346e0dc906c1",
+  "counts": {
+    "components": 295,
+    "documents": 3,
+    "findings": 3,
+    "nets": 74,
+    "pads": 693
+  },
+  "stackup": {
+    "board_class": "four-layer",
+    "computed_thickness_mm": 1.674,
+    "copper_layers": 4,
+    "has_impedance_data": true,
+    "materials": [
+      "FR4",
+      "PP"
+    ],
+    "thickness_mismatch": false,
+    "total_thickness_mm": 1.694,
+    "unit": "mil",
+    "unit_known": true
+  },
+  "netlist_formats": {
+    "JLCEDA_pins": 693,
+    "Protel2_pins": 693,
+    "equal_members": true,
+    "caveats": []
+  },
+  "review_counts": {
+    "reported_drc": 3,
+    "incomplete_drc": 0,
+    "structural_conflict": 0,
+    "review_candidate": 1,
+    "missing_data": 0,
+    "model_candidate": 0
+  },
+  "drc_rows": [
+    {
+      "rule": "IMPORT_CHANGES__NETLIST_ERROR",
+      "source": "pcb",
+      "severity": "ERROR",
+      "target": "未提供目标",
+      "primitive_count": 0,
+      "category": "原理图/PCB 网表一致性"
+    },
+    {
+      "rule": "SCH_ATTRMATCHCODE",
+      "source": "schematic",
+      "severity": "WARNING",
+      "target": "U1",
+      "primitive_count": 1,
+      "category": "器件库属性复核"
+    },
+    {
+      "rule": "SCH_CHECKFLOATPIN",
+      "source": "schematic",
+      "severity": "WARNING",
+      "target": "U4",
+      "primitive_count": 24,
+      "category": "连接复核"
+    }
+  ],
+  "source_report_sha256": {
+    "netlist.json": "85bd61b9cd7aa50159ccef16dfe3c81e9f17afe484eadae84df357f184a5b525",
+    "pcb-drc.json": "d87bc300d6591a2265d677a4e88ede2be7dae2526a5bb657cefdb8c61ab32e1c",
+    "sch-drc.json": "35b6f6f42226c6a1d1cfe155834c4c682bc3034f2d559e06bcd17076caa5a449",
+    "stackup.json": "fb5e2c673a13874378777dcefd6419160addda706fc2654f428bd66813314373"
+  },
+  "limits": "Fresh public sample engine observations and offline parser replay; not board accuracy, not verified repair."
+}

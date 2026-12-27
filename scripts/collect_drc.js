@@ -45,7 +45,8 @@ if (tabId) {
 }
 
 // ---- 2. 读缓存或重查 ----
-const wantFresh = Boolean(__CLI__.args && __CLI__.args.fresh);
+// Default to an actual fresh engine check; explicit fresh:false is cache-only preference.
+const wantFresh = !(__CLI__.args && __CLI__.args.fresh === false);
 
 let result = null;
 let source = "";

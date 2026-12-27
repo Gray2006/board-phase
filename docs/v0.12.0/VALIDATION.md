@@ -56,3 +56,5 @@ python scripts/verify_kicad_live.py --project rtc --out evidence/rtc --expanded
 - KiCad 路径是引擎驱动复核，尚未把 KiCad 工程接入原有五视角大模型工作流；没有宣称 GPT 能识别所有电气错误。
 
 因此本轮是功能增加 0.12.0，不发布 1.0.0。
+
+> 后续 v0.12.1 已通过独立 CI 连接官方 EasyEDA Pro 国际版原生桌面桥并采集四层正式示例（[联调报告](../EDA_LIVE_VALIDATION.md)）。上方桌面桥未连通是 v0.12.0 当时状态。

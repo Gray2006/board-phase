@@ -16,7 +16,7 @@
 含引脚号与所属网络）。器件清单最完整。
 
 `Protel2`（文本）：按网络分组的经典格式，`( 网络名 引脚... )`。作为交叉校验——
-如果两份对同一网络的引脚数不一致，说明工程内部不一致，那是值得报出来的信息，
+如果两份对同一网络的引脚成员不一致，是值得复核的信息（也可能是格式差异或解析不足），
 不能悄悄采信其中一份。
 
 格式依据：`lceda-pro doc api --class-name SCH_Netlist --method-name getNetlist`
@@ -106,7 +106,7 @@ _PROTEL_NET_END = re.compile(r"^\s*\)\s*$")
 #   `R1-2 CR0201-FW-4701GLF-2 Passive`
 # 也就是「位号-引脚」后面还跟着「器件名-引脚」「引脚类型」两列。
 # 只取第一列当连接点，后面的列是描述，不是额外连接——当成额外条目会重复计数。
-_PROTEL_PIN = re.compile(r"^([A-Za-z]+[0-9]+)\s*-\s*(\d+)\b")
+_PROTEL_PIN = re.compile(r"^([A-Za-z]+[0-9]+)\s*-\s*([A-Za-z0-9][A-Za-z0-9_]*)(?=\s|$)")
 
 
 def parse_protel2(text: str, caveats: list[str] | None = None) -> Netlist:
@@ -372,7 +372,7 @@ def parse_collected(payload: dict[str, Any]) -> Netlist:
     """解析 `collect_netlist.js` 的返回值。
 
     优先用 JLCEDA（器件属性完整），拿 Protel2 做交叉校验。两者对同一个网络的
-    连接点数不一致时记 caveat——那是工程内部不一致的信号，不该悄悄采信一份。
+    连接点集合不一致时记 caveat——可能是导出格式或解析差异，不该悄悄采信一份。
     """
     if not isinstance(payload, dict):
         raise NetlistError(f"网表返回不是对象：{type(payload).__name__}")
@@ -417,7 +417,7 @@ def parse_collected(payload: dict[str, Any]) -> Netlist:
 
 
 def _cross_check(a: Netlist, b: Netlist) -> list[str]:
-    """两份网表对比。只在「同名网络连接点数不同」与「网络名集合不同」上报差异。"""
+    """两份网表对比。比较网络名、成员数量和精确连接点集合。"""
     notes: list[str] = []
 
     only_a = sorted(set(a.nets) - set(b.nets))
@@ -428,11 +428,17 @@ def _cross_check(a: Netlist, b: Netlist) -> list[str]:
         notes.append(f"只在 {b.source} 里的网络 {len(only_b)} 个：{only_b[:3]}")
 
     mismatched: list[str] = []
+    equal_count_different_members: list[str] = []
     for net in sorted(set(a.nets) & set(b.nets)):
         if len(a.nets[net]) != len(b.nets[net]):
             mismatched.append(net)
+        elif set(a.nets[net]) != set(b.nets[net]):
+            equal_count_different_members.append(net)
     if mismatched:
         notes.append(f"两份网表连接点数不一致的网络 {len(mismatched)} 个：{mismatched[:3]}")
+
+    if equal_count_different_members:
+        notes.append(f"两份网表连接点数相同但成员不一致的网络 {len(equal_count_different_members)} 个：{equal_count_different_members[:3]}")
 
     return notes
 

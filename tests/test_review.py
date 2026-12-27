@@ -180,3 +180,13 @@ def test_all_corpus_snapshots_without_drc_source_do_not_claim_engine_verified():
                             'diagnosis':{}})
         assert result['coverage']['drc']=='missing'
         assert result['counts']['reported_drc']==0
+
+
+def test_global_netlist_error_does_not_invent_physical_location():
+    report = parse_result(dict(state="failed", totalCount=1, failedItems=0,
+        violations=[dict(ruleName="IMPORT_CHANGES__NETLIST_ERROR", errorType="ERROR",
+                         position={"x": 0, "y": 0}, explanation="PCB and schematic netlist does not match")]))
+    row = next(r for r in make_review(payload_for(report))["items"] if r["level"] == "reported_drc")
+    assert "position" not in row["location"]
+    assert "全板" in row["location_note"]
+    assert "Import Changes" in row["action"]
