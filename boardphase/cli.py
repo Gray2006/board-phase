@@ -129,6 +129,22 @@ def build_parser() -> argparse.ArgumentParser:
     rev.add_argument("package", help="诊断证据包路径")
     rev.add_argument("--json", action="store_true", help="输出结构化定位和复核建议")
 
+    rr = sub.add_parser("recheck", help="对比修改前后两份完整 EasyEDA 证据的导入判词")
+    rr.add_argument("--before", required=True)
+    rr.add_argument("--after", required=True)
+    rr.add_argument("--out", required=True, help="新 JSON 差异报告路径")
+
+    kc = sub.add_parser("kicad-check", help="实际调用 KiCad 10 检查 PCB、ERC、原理图一致性与网表")
+    kc.add_argument("--board", required=True, help="同名 .kicad_pcb/.kicad_sch/.kicad_pro")
+    kc.add_argument("--engine", default="kicad-cli")
+    kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
+    kc.add_argument("--timeout", type=float, default=120)
+
+    kr = sub.add_parser("kicad-recheck", help="对比两次实际 KiCad 检查证据")
+    kr.add_argument("--before", required=True)
+    kr.add_argument("--after", required=True)
+    kr.add_argument("--out", required=True, help="新 JSON 差异报告路径")
+
     tam = sub.add_parser("tamper", help="演示篡改检测：改一处再验一次")
     tam.add_argument("package", help="证据包路径")
     tam.add_argument(
@@ -410,6 +426,20 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if not package.is_file():
         return fail(f"证据包不存在 {package}")
 
+    # Native engine evidence has a separate integrity schema, without pretending
+    # to re-execute KiCad or authenticate engine provenance.
+    from .kicad import SCHEMA as KICAD_SCHEMA, KiCadError, verify as verify_kicad
+    try:
+        payload = read_json(package)
+        if isinstance(payload, dict) and payload.get("schema") == KICAD_SCHEMA:
+            verify_kicad(payload)
+            msg = {"status": "VERIFIED", "notes": ["原始报告、解析结果和摘要一致；未重跑引擎或认证来源"]}
+            print(json.dumps(msg, ensure_ascii=False) if args.json else "核验结论：VERIFIED（保存记录一致，未重跑引擎）")
+            return EXIT_OK
+    except KiCadError as exc:
+        return fail(str(exc), EXIT_TAMPERED)
+    except (OSError, ValueError, TypeError):
+        pass  # existing verifier handles malformed historical evidence
     result = verify_evidence(package)
     if args.json:
         print(json.dumps(result.as_dict(), ensure_ascii=False, indent=2))
@@ -429,6 +459,14 @@ def cmd_review(args: argparse.Namespace) -> int:
 
     try:
         payload = read_json(Path(args.package))
+        from .kicad import SCHEMA as KICAD_SCHEMA, verify as verify_kicad, render as render_kicad
+        if isinstance(payload, dict) and payload.get("schema") == KICAD_SCHEMA:
+            try:
+                verify_kicad(payload)
+            except ValueError as exc:
+                return fail(str(exc), EXIT_TAMPERED)
+            print(json.dumps(payload["result"], ensure_ascii=False, indent=2) if args.json else render_kicad(payload))
+            return EXIT_OK
         verified = verify_evidence(payload)
         if not verified.ok:
             return fail("证据回放未通过，拒绝生成定位报告", EXIT_TAMPERED)
@@ -657,6 +695,40 @@ def cmd_corpus(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "recheck":
+        from .kicad import write_json_new
+        from .recheck import compare_imported
+
+        try:
+            result = compare_imported(read_json(args.before), read_json(args.after))
+            write_json_new(Path(args.out), result)
+            print(f"导入判词不再出现 {len(result['no_longer_reported'])} 条，"
+                  f"新增 {len(result['newly_reported'])} 条；不认证修复生效")
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+        return EXIT_OK
+
+    if args.command in ("kicad-check", "kicad-recheck"):
+        from .kicad import KiCadError, collect, recheck, render, write_json_new
+
+        try:
+            if args.command == "kicad-check":
+                result = collect(Path(args.board), args.engine, args.timeout)
+                print(render(result))
+            else:
+                result = recheck(read_json(args.before), read_json(args.after))
+                print(f"观察项消失 {len(result['cleared_observations'])} 条，"
+                      f"新增 {len(result['new_observations'])} 条，"
+                      f"仍存在 {len(result['persisted_observations'])} 条")
+                changes = result["route_record_changes"]
+                print(f"源文件路径记录：网络变化 {len(changes['changed_assignments'])}，"
+                      f"增 {len(changes['added'])}，删 {len(changes['removed'])}；不等于实际铜连接错误")
+                print("未跟踪观察项：", len(result["untracked"]["before"]), "→", len(result["untracked"]["after"]))
+            write_json_new(Path(args.out), result)
+        except (KiCadError, OSError, ValueError, TypeError, KeyError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+        return EXIT_OK
 
     if args.command == "benchmark":
         from .benchmark import command
