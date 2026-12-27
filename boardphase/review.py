@@ -54,6 +54,10 @@ def _record_key(record: dict[str, Any]) -> tuple[str, ...]:
 def _action(rule: str) -> tuple[str, str]:
     """Recognize stable engine rule names, not natural-language model guesses."""
     name = rule.upper()
+    if "NETLIST_ERROR" in name:
+        return "原理图/PCB 网表一致性", "打开编辑器的 Import Changes 对比，核对原理图和 PCB 的实际差异；确认设计意图后同步，再重跑两侧 DRC。"
+    if "ATTRMATCHCODE" in name:
+        return "器件库属性复核", "根据原理图位号及器件属性核对供应商编号和实际料号；确认不一致的字段再调整，重跑原理图 DRC。"
     if "SILK" in name:
         return "可制造性/可读性", "查看引擎标注的丝印对象和层，核对装配可读性；确认重叠后再调整丝印并重跑 DRC。"
     if any(token in name for token in ("CLEARANCE", "SPACING", "DISTANCE")):
@@ -165,12 +169,19 @@ def make_review(payload: dict[str, Any]) -> dict[str, Any]:
                             details["position"] = position
                     except (ValueError, OverflowError):
                         pass
+            global_netlist = "NETLIST_ERROR" in rule.upper() and not details.get("objects") and not details.get("primitives")
+            if global_netlist:
+                # The engine may return (0, 0) for a project-wide mismatch.
+                # Preserve the literal report row, but do not show it as a location.
+                details.pop("position", None)
             level = "reported_drc" if complete else "incomplete_drc"
             priority = 1 if complete and severity in ("ERROR", "FATAL", "VIOLATION") else 2
             add(level, priority, target or "未提供目标", rule, str(report.get("source") or "engine"),
                 record, action, category=category, location=details,
                 source_sha256=report.get("source_sha256", ""), severity=severity,
-                location_note="原始引擎定位；目标未解析时按记录 ID、坐标及图层复核。")
+                location_note=("全板网表一致性判词，没有确定的物理定位；原始坐标不代表单个故障点。"
+                               if global_netlist else
+                               "原始引擎定位；目标未解析时按记录 ID、坐标及图层复核。"))
     for record in findings:
         key = _record_key(record)
         if remaining[key] <= 0:

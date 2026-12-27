@@ -198,3 +198,32 @@ def test_load_netlist_missing_file(tmp_path: Path):
 def test_netlist_devices_on():
     netlist = parse_jlc_eda(JLC_EDA)
     assert netlist.devices_on("VCC") == ["C1", "R1"]
+
+
+def test_protel2_preserves_alphanumeric_usb_c_pad_numbers():
+    raw = """(
+GND
+J1-A1B12 TYPE-C 16PIN 2MD(073)-GND Passive
+J1-B1A12 TYPE-C 16PIN 2MD(073)-GND Passive
+)
+(
+USB_DP
+J1-A6 TYPE-C 16PIN 2MD(073)-Dp1 Passive
+J1-B6 TYPE-C 16PIN 2MD(073)-Dp2 Passive
+)
+"""
+    notes = []
+    n = parse_protel2(raw, notes)
+    assert n.nets["GND"] == ["J1.A1B12", "J1.B1A12"]
+    assert n.nets["USB_DP"] == ["J1.A6", "J1.B6"]
+    assert not notes
+
+
+def test_protel2_rejects_truncated_pins_and_cross_check_detects_equal_count_swap():
+    notes = []
+    n = parse_protel2("(\nN\nJ1-A1.2 invalid\nJ1-A2 Passive\n)\n", notes)
+    assert n.nets == {"N": ["J1.A2"]}
+    assert len(notes) == 1
+    swapped = PROTEL2.replace("R1-2 CR0201", "R1-1 CR0201").replace("R1-1 CR0201-FW-4701GLF-1", "R1-2 CR0201-FW-4701GLF-1")
+    result = parse_collected({"ok": True, "netlist": {"jlcEda": JLC_EDA, "protel2": swapped}})
+    assert any("成员不一致" in note for note in result.caveats)

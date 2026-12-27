@@ -245,14 +245,14 @@ class Engine:
         正常加载时标题形如 `eprj3-example | 嘉立创EDA(专业版)`，
         空壳只有 `嘉立创EDA(专业版)`，没有工程名。
 
-        这是最快的诊断——比等 60 秒超时再猜原因强。
+        这是就绪探针失败时的辅助诊断，不是提前结束检查的依据。
         返回空串表示标题正常，返回非空串是一句给人看的说明。
 
         🔴 **不能刚 `open` 完就查**。新会话的标题一开始只是 `JLCEDA Pro`，
         要等一会儿才变成 `<工程名> | 嘉立创EDA`。太早查会把好工程误判成空壳——
         实测就这样误伤过一次，正常工程被拦下来了。
 
-        所以这里带等待：先给标题一段时间去更新，超时还没出现工程名才判空壳。
+        标题仅作加载失败时的辅助线索；即便等待后标题未更新，也不能独立判空壳。
         """
         import time
 
@@ -279,9 +279,39 @@ class Engine:
             # 这里报「空壳」属于猜测，不如不报
             return ""
         return (
-            f"编辑器打开了空壳：窗口标题里没有工程名 {wanted!r}，"
+            f"疑似空壳：窗口标题里没有工程名 {wanted!r}，"
             f"实际是 {last_title!r}"
         )
+
+    def wait_project_ready(self, session_id: str, project: Path) -> bool:
+        """Prefer the actual API readiness probe to transient GUI titles.
+
+        In the native Linux integration a valid headless session sometimes showed
+        only the application title longer than the former eight-second gate.
+        A title is a diagnostic hint, not evidence that loading failed.
+        """
+        try:
+            ready = self.wait_ready(session_id)
+            if not ready:
+                raise EngineError("编辑器 API 未确认工程就绪")
+        except EngineError as exc:
+            try:
+                hint = self.shell_check(project)
+            except EngineError:
+                hint = ""
+            if hint:
+                raise EngineError(f"{exc}\n  辅助线索：{hint}") from exc
+            raise
+        # The project path reported for this exact session, when available,
+        # must match the requested manifest. Never use an unrelated ready session.
+        for item in self.sessions():
+            if str(item.get("sessionId") or "") != session_id:
+                continue
+            actual = item.get("path")
+            if isinstance(actual, str) and actual and Path(actual).resolve() != project.resolve():
+                raise EngineError("编辑器会话工程路径与请求不一致")
+            break
+        return ready
 
     # ---- 执行 ----
 
@@ -459,16 +489,8 @@ def collect(
     # 必须等工程加载完再采集：画布没就绪时 `getAllSchematicPagesInfo` 返回 null，
     # 采集脚本会报 NO_SCH，看起来像「这个工程没有原理图」
     #
-    # 先做一次空壳检测。它是「立刻能查出来的错」，比等 60 秒超时再猜原因快得多，
-    # 而且给的诊断准：清单与文档目录错位时，编辑器会开一个空壳却返回 ok。
-    shell = cli.shell_check(project)
-    if shell:
-        raise EngineError(
-            f"{shell}\n"
-            "  常见原因：.eprj3 清单要与 pcb/、sch/ 并列。工程目录被移动过一层"
-            "（例如文档都在 源文件/ 下面）时，编辑器找不到文档，却仍然返回 ok"
-        )
-    cli.wait_ready(session_id)
+    # 真正的 API 就绪探针是主判据。窗口标题在 headless 运行时可能很久不更新。
+    cli.wait_project_ready(session_id, project)
     results: list[CollectResult] = []
 
     try:

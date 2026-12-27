@@ -780,7 +780,7 @@ def _sch_target(raw: dict[str, Any], designators: dict[str, str]) -> tuple[str, 
         return str(raw.get("rule", "") or "UNKNOWN"), ""
 
     head = safe_item_name(unique[0])
-    extra = f"涉及 {len(unique)} 个图元" if len(unique) > 1 else ""
+    extra = f"涉及 {len(unique)} 个定位目标" if len(unique) > 1 else ""
     return head, extra
 
 

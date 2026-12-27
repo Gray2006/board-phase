@@ -2,7 +2,7 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程，并可直接调用 KiCad 10 原生检查。
 
-**v0.12.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v0.12.1** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
 
@@ -60,7 +60,7 @@ bs kicad-recheck --before evidence/before.json --after evidence/after.json --out
 bs recheck --before evidence/before.bs.json --after evidence/after.bs.json --out evidence/delta.json
 ```
 
-此路径仅比较完整导入判词；相同报告可能是旧数据。当前云环境仍无法启动嘉立创 EDA 桌面桥，因此尚未完成其实时联调，不将 KiCad 结果冒充嘉立创结果。详见 [真实工程验证](docs/v0.12.0/VALIDATION.md)。
+此路径仅比较完整导入判词；相同报告可能是旧数据。当前已通过独立 Linux CI 连接官方 EasyEDA Pro 4.1.140 国际版原生桌面桥，实际采集四层公开工程 PCB/原理图 DRC、网表和叠层。默认每次采集重新运行 PCB DRC。主分支 Actions 中可手动运行 Native EasyEDA offline verification（不需要账号或密钥，仅验证固定公开样例）。详见 [原生联调报告](docs/EDA_LIVE_VALIDATION.md)。
 
 ## 能准确检测哪些问题？
 
