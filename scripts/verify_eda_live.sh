@@ -122,6 +122,63 @@ python -m boardphase.cli verify "$out/live.bs.json" --json | tee "$out/verify.js
 python -m boardphase.cli review "$out/live.bs.json" --json > "$out/review.json"
 
 
+# The versioned machine interface independently checks a second disposable copy.
+# This is an actual editor run, not an imported/mock replay.
+cat > "$root/agent-native-request.json" <<'JSON'
+{"schema":"boardphase.agent-request/1","id":"public-native","action":"native_check","args":{"engine":"easyeda","project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","out":"agent-check"}}
+JSON
+python -m boardphase.cli agent --workspace "$root" --eda-engine "$wrapper" --request agent-native-request.json > "$out/agent-native-response.json"
+python - "$out/agent-native-response.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+assert x["status"]=="ok" and x["model_calls"]==0
+assert x["result"]["board"]["counts"]["components"]==295
+assert x["result"]["board"]["counts"]["connection_records"]==693
+assert x["result"]["board"]["coverage"]["pcb_drc"]=="declared_complete"
+print("Agent native evidence:",x["result"]["board"]["counts"])
+PY2
+cat > "$root/agent-context-request.json" <<'JSON'
+{"schema":"boardphase.agent-request/1","id":"board-functions","action":"inspect","args":{"evidence":"agent-check/evidence.bs.json","section":"functions","limit":20}}
+JSON
+python -m boardphase.cli agent --workspace "$root" --request agent-context-request.json > "$out/agent-context-response.json"
+python - "$out/agent-context-response.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+assert x["status"]=="ok"
+f=x["result"]["items"]
+assert all(r["status"]=="hypothesis_not_confirmed" for r in f)
+assert any(r["role"]=="led_display_or_matrix" and r["connected_labelled_led_count"]==256 for r in f)
+print("Agent context hypotheses:",[r["role"] for r in f])
+PY2
+# Pin CGK source and run its real LearningLoop without installing conflicting
+# AGH dependencies or calling any model. Only the derived presence agreement.
+cat > "$root/agent-cgk-request.json" <<'JSON'
+{"schema":"boardphase.agent-request/1","id":"cgk-learning","action":"cgk_learn_presence","args":{"project":"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3","netlist":"agent-check/native/netlist.json","ref":"U1"}}
+JSON
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --enable-cgk-local-learning --request agent-cgk-request.json > "$out/agent-cgk-response.json"
+python - "$out/agent-cgk-response.json" <<'PY2'
+import json,sys
+x=json.load(open(sys.argv[1],encoding="utf-8"))
+assert x["status"]=="ok" and x["result"]["cgk_memory_verified"] is True and x["result"]["model_calls"]==0
+assert x["result"]["journal_added"] is True
+print("CGK verified artifact presence receipt; zero model calls")
+PY2
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root/cgk/src:$PWD" python - "$root" <<'PY2' > "$out/agent-cgk-governed.json"
+import json,sys
+from pathlib import Path
+from agh_cgk.loop import CGKContext
+from boardphase.agent import Agent
+from boardphase.cgk_bridge import build_cgk_read_tools
+ctx=CGKContext()
+a=Agent(Path(sys.argv[1]))
+tools=build_cgk_read_tools(a,ctx)
+r=tools["boardphase_inspect"](evidence="agent-check/evidence.bs.json",section="overview",idempotency_key="native-board-context")
+events=[e.event_type for e in ctx.store.events]
+assert r["status"]=="ok" and "framework.invoked" in events and "tool.called" in events and ctx.llm is None
+print(json.dumps({"governed":True,"model_calls":0,"event_types":events,"counts":r["result"]["overview"]["counts"]},ensure_ascii=False))
+PY2
+
+
 # Real native repair case: inject a width problem on the already-disposable
 # official complex board copy, save, close, then run public CLI on a new copy.
 timeout 180 "$wrapper" invoke --session "$session" --code-file "$PWD/scripts/inject_native_test_width.js" --timeout 120000 > "$out/inject-width.json" 2>"$out/inject-width.stderr"
@@ -138,13 +195,17 @@ assert json.load(open(sys.argv[1],encoding="utf-8"))["ok"] is True
 PY2
 repair_out="$root/repair-result"
 set +e
-python -m boardphase.cli eda-repair --project "$project" --out "$repair_out" --engine "$wrapper" --max-attempts 1
+cat > "$root/agent-repair-request.json" <<'JSON'
+{"schema":"boardphase.agent-request/1","id":"native-repair","action":"repair_copy","args":{"engine":"easyeda","project":"board-copy/prompt-badge-4layer.eprj3","out":"repair-result","max_attempts":1}}
+JSON
+python -m boardphase.cli agent --workspace "$root" --journal agent-learning.sqlite3 --eda-engine "$wrapper" --request agent-repair-request.json > "$out/agent-repair-response.json"
 repair_rc=$?
+cat "$out/agent-repair-response.json"
 set -e
 # Keep diagnostic evidence, not the modified source design.
 mkdir -p "$out/repair"
 if [[ -d "$repair_out" ]]; then
-    find "$repair_out" -maxdepth 1 -type f -name '*.json' -exec cp {} "$out/repair/" \;
+    find "$repair_out" -maxdepth 1 -type f \( -name '*.json' -o -name '*.md' \) -exec cp {} "$out/repair/" \;
     for name in before after; do
         if [[ -d "$repair_out/$name" ]]; then
             mkdir -p "$out/repair/$name"
@@ -159,6 +220,12 @@ x=json.load(open(sys.argv[1],encoding="utf-8"))
 print("Native repair result:",json.dumps(x,ensure_ascii=False))
 assert x["accepted_count"]==1 and x["reopened_verified"] is True and x["source_unchanged"] is True
 assert x["pcb_observations_after"]+1==x["pcb_observations_before"]
+from pathlib import Path
+r=Path(sys.argv[1]).parent
+report=json.load(open(r/"repair-report.json",encoding="utf-8"))
+assert report["candidate_verification"]=="candidate_files_verified" and report["whole_board_verified"] is False
+assert report["counts"]["accepted"]==1 and (r/"repair-report.md").is_file()
+print("Agent native automatic repair reports verified")
 PY2
 # Independent rollback challenge on the original (already injected) disposable
 # board-copy, never on the accepted candidate or upstream source.
@@ -196,7 +263,7 @@ if [[ "$challenge" == yes ]]; then
     set -e
     if [[ -d "$challenge_out" ]]; then
         mkdir -p "$out/challenge"
-        find "$challenge_out" -maxdepth 1 -type f -name '*.json' -exec cp {} "$out/challenge/" \;
+        find "$challenge_out" -maxdepth 1 -type f \( -name '*.json' -o -name '*.md' \) -exec cp {} "$out/challenge/" \;
     fi
     test "$challenge_rc" -eq 0
     python - "$challenge_out/repair.json" <<'PY2'

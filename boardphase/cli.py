@@ -140,6 +140,20 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
+    rrpt = sub.add_parser("repair-report", help="从保存的试修证据生成或重算详细 Markdown/JSON 报告")
+    rrpt.add_argument("repair_dir")
+    rrpt.add_argument("--json", action="store_true")
+    rrpt.add_argument("--write", action="store_true", help="新建两个报告文件（不覆盖已存在文件）")
+
+    ag = sub.add_parser("agent", help="本地 AI 工具接口，严格 JSON 请求和响应")
+    ag.add_argument("--describe", action="store_true", help="输出机器可读工具契约")
+    ag.add_argument("--workspace", help="操作方批准的工作目录")
+    ag.add_argument("--request", default="-", help="工作目录内请求 JSON 文件，或 - 从 stdin")
+    ag.add_argument("--journal", help="工作目录内可选本地学习 SQLite 日志")
+    ag.add_argument("--kicad-engine", default="kicad-cli", help="操作方可信引擎，不从 AI 请求读取")
+    ag.add_argument("--eda-engine", help="操作方可信原生 EDA 引擎路径")
+    ag.add_argument("--enable-cgk-local-learning", action="store_true", help="允许本地 CGK 记录一致性学习")
+
     ef = sub.add_parser("eda-repair", help="在嘉立创离线副本上执行受约束线宽试修并重开复检")
     ef.add_argument("--project", required=True)
     ef.add_argument("--out", required=True, help="工程目录外的新目录")
@@ -721,11 +735,64 @@ def main(argv: list[str] | None = None) -> int:
             return fail(str(exc), EXIT_INCOMPLETE)
         return EXIT_OK
 
+    if args.command == "agent":
+        from .agent import Agent, AgentError, RESPONSE, describe
+        import sqlite3
+
+        request_id = None
+        try:
+            if args.describe:
+                print(json.dumps(describe(), ensure_ascii=False))
+                return EXIT_OK
+            if not args.workspace:
+                raise AgentError("需要操作方提供 --workspace")
+            runner = Agent(Path(args.workspace), journal=args.journal, kicad_engine=args.kicad_engine,
+                           eda_engine=args.eda_engine, allow_cgk_learning=args.enable_cgk_local_learning)
+            if args.request == "-":
+                raw = sys.stdin.read(65537)
+            else:
+                path = runner.path(args.request)
+                if path.stat().st_size > 65536:
+                    raise AgentError("请求超过 64 KiB")
+                raw = path.read_text(encoding="utf-8-sig")
+            if len(raw.encode("utf-8")) > 65536:
+                raise AgentError("请求超过 64 KiB")
+            def no_duplicates(pairs):
+                result = {}
+                for k, v in pairs:
+                    if k in result:
+                        raise AgentError("重复的 JSON 请求字段")
+                    result[k] = v
+                return result
+            request = json.loads(raw, object_pairs_hook=no_duplicates)
+            if isinstance(request, dict) and isinstance(request.get("id"), str):
+                request_id = request["id"][:100]
+            result = runner.execute(request)
+            print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+            return EXIT_OK
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError, AttributeError, sqlite3.Error) as exc:
+            result = {"schema": RESPONSE, "id": request_id, "status": "error", "message": str(exc),
+                      "limits": "不将失败、缺失数据或未完成候选视为通过"}
+            print(json.dumps(result, ensure_ascii=False))
+            return EXIT_INCOMPLETE
+
+    if args.command == "repair-report":
+        from .repair_report import build_report, render_markdown, write_report
+        try:
+            result = write_report(Path(args.repair_dir)) if args.write else build_report(Path(args.repair_dir))
+            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render_markdown(result))
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+        return EXIT_OK
+
     if args.command == "eda-repair":
         from .eda_repair import easyeda_repair
+        from .repair_report import write_report
 
         try:
             result = easyeda_repair(Path(args.project), Path(args.out), args.engine, args.max_attempts)
+            write_report(Path(args.out))
+            print(f"修复报告：{Path(args.out) / 'repair-report.md'}（另含 JSON）")
             print(f"离线试修副本：{result['candidate']}；候选接受 {result['accepted_count']}，"
                   f"回滚 {result['rolled_back_count']}，保存重开复检通过。原工程未修改。")
         except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
@@ -734,9 +801,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "kicad-repair":
         from .repair import repair
+        from .repair_report import write_report
 
         try:
             result = repair(Path(args.board), Path(args.out), args.engine, args.max_attempts)
+            write_report(Path(args.out))
+            print(f"修复报告：{Path(args.out) / 'repair-report.md'}（另含 JSON）")
             print(f"试修副本：{result['candidate']}；候选接受 {result['accepted_count']}，"
                   f"回滚 {result['rolled_back_count']}，剩余观察 {result['remaining_engine_observations']} 条")
             print("原工程未修改。请人工确认副本与设计意图。")

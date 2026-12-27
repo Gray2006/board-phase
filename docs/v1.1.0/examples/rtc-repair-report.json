@@ -1,0 +1,607 @@
+{
+  "schema": "boardphase.repair-report/1",
+  "engine": "KiCad",
+  "verification": "evidence_consistent",
+  "candidate_verification": "candidate_files_verified",
+  "whole_board_verified": false,
+  "evidence": {
+    "source": "source-check.json",
+    "before": "initial.json",
+    "after": "final.json",
+    "source_sha256": "922880c2f04dbcbf789bf1e20c5f1e410fe192a618300a79b52b96adfa38a5da",
+    "before_sha256": "2094ced72197747b98c6617feb3d9ba2ee1cdaedbf9a268ab47c63fb5f1642a8",
+    "after_sha256": "80e0126fc806de8497d132573af4739f1918f6413e02dc9e4de597aee48225eb",
+    "engine": "10.0.8",
+    "policy": {
+      "drc": {
+        "ignored_rules": [
+          "footprint_filters_mismatch",
+          "footprint_type_mismatch",
+          "missing_courtyard",
+          "npth_inside_courtyard",
+          "pth_inside_courtyard",
+          "track_not_centered_on_via",
+          "tuning_profile_track_geometries"
+        ],
+        "included_severities": [
+          "error",
+          "exclusion",
+          "warning"
+        ]
+      },
+      "erc": {
+        "ignored_rules": [
+          "footprint_filter",
+          "four_way_junction",
+          "simulation_model_issue",
+          "single_global_label"
+        ],
+        "included_severities": [
+          "error",
+          "exclusion",
+          "warning"
+        ]
+      }
+    }
+  },
+  "counts": {
+    "before": 10,
+    "after": 9,
+    "attempted": 1,
+    "accepted": 1,
+    "rolled_back": 0
+  },
+  "attempts": [
+    {
+      "index": 0,
+      "status": "accepted_candidate",
+      "recorded_reason": "真实引擎复检通过本次候选门禁",
+      "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+      "kind": "minimum_width",
+      "rule": "track_width",
+      "target_observations": [
+        {
+          "side": "drc",
+          "group": "violations",
+          "sheet": "",
+          "sheet_id": "",
+          "rule": "track_width",
+          "severity": "error",
+          "excluded": false,
+          "message": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)",
+          "identity": "b6cdeebc78f223e2ec8beb56992462a970522149a9141aba6a18eac9b0f9cdd3",
+          "category": "制造线宽复核",
+          "action": "定位该走线，对照原始规则阈值与制造约束；确认后调整并重跑相同检查。",
+          "objects": [
+            {
+              "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+              "position": {
+                "x": 152.3,
+                "y": 109.15,
+                "unit": "mm"
+              }
+            }
+          ]
+        }
+      ],
+      "parameters": {
+        "before_mm": "0.0001",
+        "trial_mm": "0.1500",
+        "basis": "引擎报告值及计划限定值",
+        "retained": "trial"
+      },
+      "evidence": {
+        "before_sha256": "2094ced72197747b98c6617feb3d9ba2ee1cdaedbf9a268ab47c63fb5f1642a8",
+        "trial_sha256": "80e0126fc806de8497d132573af4739f1918f6413e02dc9e4de597aee48225eb",
+        "trial_file": "attempt-00-check.json",
+        "diff_file": "attempt-00-diff.json"
+      },
+      "trial_new_observations": [],
+      "trial_cleared_observations": [
+        {
+          "side": "drc",
+          "group": "violations",
+          "sheet": "",
+          "sheet_id": "",
+          "rule": "track_width",
+          "severity": "error",
+          "excluded": false,
+          "message": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)",
+          "identity": "b6cdeebc78f223e2ec8beb56992462a970522149a9141aba6a18eac9b0f9cdd3",
+          "category": "制造线宽复核",
+          "action": "定位该走线，对照原始规则阈值与制造约束；确认后调整并重跑相同检查。",
+          "objects": [
+            {
+              "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+              "position": {
+                "x": 152.3,
+                "y": 109.15,
+                "unit": "mm"
+              }
+            }
+          ]
+        }
+      ],
+      "verification": "trial_consistent"
+    }
+  ],
+  "original_observations": [
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "track_width",
+      "severity": "error",
+      "excluded": false,
+      "message": "Track width (rule 'EC 6C track width' min width 0.1500 mm; actual 0.0001 mm)",
+      "identity": "b6cdeebc78f223e2ec8beb56992462a970522149a9141aba6a18eac9b0f9cdd3",
+      "category": "制造线宽复核",
+      "action": "定位该走线，对照原始规则阈值与制造约束；确认后调整并重跑相同检查。",
+      "objects": [
+        {
+          "uuid": "2ff86aa9-27c7-4889-95ea-a9e4ce14563d",
+          "position": {
+            "x": 152.3,
+            "y": 109.15,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'SOIC-16W_7.5x10.3mm_P1.27mm' does not match copy in library 'Package_SO'",
+      "identity": "94d8df53a2c171c057faabf6ff59b7d68fe1c89fdfc63aa01596a6113a18807e",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "45aa54c1-36a4-4a95-a13c-a4ba5cee5742",
+          "position": {
+            "x": 148.35,
+            "y": 103.4246,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+      "identity": "df1124d10579c62dc1b3609996265cc76708b6397dc847cb3b054f1800dee178",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "5d891be6-ae50-4abb-94f3-1621e4068a34",
+          "position": {
+            "x": 155.3591,
+            "y": 107.2896,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'",
+      "identity": "b94f39f9b14b747f805c5c755c9200cdaea58bad34a9c149a5b9796b01efc79a",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "60f05c4e-5abf-4081-87e4-0564ec543646",
+          "position": {
+            "x": 140.1191,
+            "y": 107.7976,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'",
+      "identity": "ee47451aa87240d78230918d47752a55b8e8686fa5ab29f67d502babdbe2ceec",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "c2ffa4a4-edbb-46ec-9868-073553899c79",
+          "position": {
+            "x": 140.1191,
+            "y": 105.7656,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'",
+      "identity": "b2098cc8880570cd662ad8a1256f68ceb7ad25710a8ba3f4383e984edceb3b2a",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "0834b052-9096-4037-ab0b-14e36e71a4ff",
+          "position": {
+            "x": 139.58,
+            "y": 111.42,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "silk_edge_clearance",
+      "severity": "warning",
+      "excluded": true,
+      "message": "Silkscreen clipped by board edge",
+      "identity": "a67358800b3effb32cb1b9198cbb5ca34ee2d48d4d21d37a491644aa9117897c",
+      "category": "可制造性/可读性",
+      "action": "查看引擎标注的丝印对象和层，核对装配可读性；确认重叠后再调整丝印并重跑 DRC。",
+      "objects": [
+        {
+          "uuid": "f6d04772-891b-43b3-966e-0bfa9b828743",
+          "position": {
+            "x": 139.6111,
+            "y": 96.1136,
+            "unit": "mm"
+          }
+        },
+        {
+          "uuid": "bcff5850-4198-4b86-b746-6bde1d7c8b78",
+          "position": {
+            "x": 144.45,
+            "y": 95.97,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "silk_edge_clearance",
+      "severity": "warning",
+      "excluded": true,
+      "message": "Silkscreen clipped by board edge",
+      "identity": "9e2bdc2b11839ba5ccf9dde374d6139b38f003d6c3b2fabfc2aa8f1de6ad93e1",
+      "category": "可制造性/可读性",
+      "action": "查看引擎标注的丝印对象和层，核对装配可读性；确认重叠后再调整丝印并重跑 DRC。",
+      "objects": [
+        {
+          "uuid": "f6d04772-891b-43b3-966e-0bfa9b828743",
+          "position": {
+            "x": 139.6111,
+            "y": 96.1136,
+            "unit": "mm"
+          }
+        },
+        {
+          "uuid": "19d2e9ca-b4fd-4c7c-95f3-8b22e08c78fd",
+          "position": {
+            "x": 152.75,
+            "y": 96.77,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "erc",
+      "group": "violations",
+      "sheet": "/",
+      "sheet_id": "/3054a26c-491b-4a2c-bd9e-2e89ff40ccf1",
+      "rule": "lib_symbol_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Symbol 'Battery_Cell' doesn't match copy in library 'Device'",
+      "identity": "a9ef9bb9991b573ff49c10823a619598eebbaa323b0ddbb8b8f2de860f4ee132",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "3891fda3-71d9-49ad-b321-0bd52f19afaf",
+          "position": {
+            "x": 184.15,
+            "y": 106.68,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "erc",
+      "group": "violations",
+      "sheet": "/",
+      "sheet_id": "/3054a26c-491b-4a2c-bd9e-2e89ff40ccf1",
+      "rule": "lib_symbol_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Symbol 'C_Small' doesn't match copy in library 'Device'",
+      "identity": "68b398e44cb90fca613310485447e01b8e2a90ddc41a0e660b0faaa5644d40b7",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "6f81a9ff-f2ed-42ac-9c29-4fd154e98790",
+          "position": {
+            "x": 198.12,
+            "y": 105.41,
+            "unit": "mm"
+          }
+        }
+      ]
+    }
+  ],
+  "remaining_observations": [
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'SOIC-16W_7.5x10.3mm_P1.27mm' does not match copy in library 'Package_SO'",
+      "identity": "94d8df53a2c171c057faabf6ff59b7d68fe1c89fdfc63aa01596a6113a18807e",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "45aa54c1-36a4-4a95-a13c-a4ba5cee5742",
+          "position": {
+            "x": 148.35,
+            "y": 103.4246,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+      "identity": "df1124d10579c62dc1b3609996265cc76708b6397dc847cb3b054f1800dee178",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "5d891be6-ae50-4abb-94f3-1621e4068a34",
+          "position": {
+            "x": 155.3591,
+            "y": 107.2896,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'",
+      "identity": "b94f39f9b14b747f805c5c755c9200cdaea58bad34a9c149a5b9796b01efc79a",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "60f05c4e-5abf-4081-87e4-0564ec543646",
+          "position": {
+            "x": 140.1191,
+            "y": 107.7976,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'",
+      "identity": "ee47451aa87240d78230918d47752a55b8e8686fa5ab29f67d502babdbe2ceec",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "c2ffa4a4-edbb-46ec-9868-073553899c79",
+          "position": {
+            "x": 140.1191,
+            "y": 105.7656,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "lib_footprint_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'",
+      "identity": "b2098cc8880570cd662ad8a1256f68ceb7ad25710a8ba3f4383e984edceb3b2a",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "0834b052-9096-4037-ab0b-14e36e71a4ff",
+          "position": {
+            "x": 139.58,
+            "y": 111.42,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "silk_edge_clearance",
+      "severity": "warning",
+      "excluded": true,
+      "message": "Silkscreen clipped by board edge",
+      "identity": "a67358800b3effb32cb1b9198cbb5ca34ee2d48d4d21d37a491644aa9117897c",
+      "category": "可制造性/可读性",
+      "action": "查看引擎标注的丝印对象和层，核对装配可读性；确认重叠后再调整丝印并重跑 DRC。",
+      "objects": [
+        {
+          "uuid": "f6d04772-891b-43b3-966e-0bfa9b828743",
+          "position": {
+            "x": 139.6111,
+            "y": 96.1136,
+            "unit": "mm"
+          }
+        },
+        {
+          "uuid": "bcff5850-4198-4b86-b746-6bde1d7c8b78",
+          "position": {
+            "x": 144.45,
+            "y": 95.97,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "drc",
+      "group": "violations",
+      "sheet": "",
+      "sheet_id": "",
+      "rule": "silk_edge_clearance",
+      "severity": "warning",
+      "excluded": true,
+      "message": "Silkscreen clipped by board edge",
+      "identity": "9e2bdc2b11839ba5ccf9dde374d6139b38f003d6c3b2fabfc2aa8f1de6ad93e1",
+      "category": "可制造性/可读性",
+      "action": "查看引擎标注的丝印对象和层，核对装配可读性；确认重叠后再调整丝印并重跑 DRC。",
+      "objects": [
+        {
+          "uuid": "f6d04772-891b-43b3-966e-0bfa9b828743",
+          "position": {
+            "x": 139.6111,
+            "y": 96.1136,
+            "unit": "mm"
+          }
+        },
+        {
+          "uuid": "19d2e9ca-b4fd-4c7c-95f3-8b22e08c78fd",
+          "position": {
+            "x": 152.75,
+            "y": 96.77,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "erc",
+      "group": "violations",
+      "sheet": "/",
+      "sheet_id": "/3054a26c-491b-4a2c-bd9e-2e89ff40ccf1",
+      "rule": "lib_symbol_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Symbol 'Battery_Cell' doesn't match copy in library 'Device'",
+      "identity": "a9ef9bb9991b573ff49c10823a619598eebbaa323b0ddbb8b8f2de860f4ee132",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "3891fda3-71d9-49ad-b321-0bd52f19afaf",
+          "position": {
+            "x": 184.15,
+            "y": 106.68,
+            "unit": "mm"
+          }
+        }
+      ]
+    },
+    {
+      "side": "erc",
+      "group": "violations",
+      "sheet": "/",
+      "sheet_id": "/3054a26c-491b-4a2c-bd9e-2e89ff40ccf1",
+      "rule": "lib_symbol_mismatch",
+      "severity": "warning",
+      "excluded": false,
+      "message": "Symbol 'C_Small' doesn't match copy in library 'Device'",
+      "identity": "68b398e44cb90fca613310485447e01b8e2a90ddc41a0e660b0faaa5644d40b7",
+      "category": "库或环境复核",
+      "action": "核对对应库版本及项目库表，再重跑相同规则；不能仅凭库告警判定电气故障。",
+      "objects": [
+        {
+          "uuid": "6f81a9ff-f2ed-42ac-9c29-4fd154e98790",
+          "position": {
+            "x": 198.12,
+            "y": 105.41,
+            "unit": "mm"
+          }
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "limitations": [
+    "只验证保存的证据间一致性，未重新执行引擎，哈希并非数字签名。",
+    "判词减少不等于电路正确；原理图设计意图、实际电气性能、阻抗、热、EMC、制造与实物均须独立验证。",
+    "含排除项或忽略规则的检查不能当成全板无误。候选须工程师确认，不覆盖原工程。"
+  ]
+}

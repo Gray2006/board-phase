@@ -323,7 +323,7 @@ def _copy_project(source: Path, dest: Path, manifest: dict[str, str]) -> Path:
     return dest / source.name
 
 
-def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int = 16) -> dict:
+def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int = 16, *, priority: dict | None = None) -> dict:
     """Run read-only checks, then modify only a newly-created disposable copy."""
     board = board.resolve()
     out = out.resolve()
@@ -333,7 +333,7 @@ def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int 
         raise KiCadError("max-attempts 必须在 1 到 32 之间")
     out.mkdir(parents=True, exist_ok=False)
     try:
-        return _transaction(board, out, engine, max_attempts)
+        return _transaction(board, out, engine, max_attempts, priority)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         for name in ("working", "candidate"):
             path = out / name
@@ -344,7 +344,17 @@ def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int 
         raise
 
 
-def _transaction(board: Path, out: Path, engine: str, max_attempts: int) -> dict:
+def order_plans(pending: list[dict], version: str, priority: dict | None) -> list[dict]:
+    """Reorder only already-permitted proposals; history cannot create a plan."""
+    if not priority:
+        return list(pending)
+    def key(plan):
+        weight=priority.get((version,plan["rule"],plan["kind"]),0)
+        return weight if type(weight) is int and weight in (-1,0,1) else 0
+    return sorted(pending,key=key)
+
+
+def _transaction(board: Path, out: Path, engine: str, max_attempts: int, priority: dict | None = None) -> dict:
     source_manifest = _manifest(board)
     before = collect(board, engine)
     if before["project_files"] != source_manifest:
@@ -365,7 +375,8 @@ def _transaction(board: Path, out: Path, engine: str, max_attempts: int) -> dict
         pending = [p for p in plans(current) if _plan_key(p) not in attempted]
         if not pending:
             break
-        plan = pending[0]
+        # Optional evidence-derived ORDERING only.
+        plan = order_plans(pending,current["engine_version"],priority)[0]
         attempted.add(_plan_key(plan))
         original = draft.read_bytes()
         attempt = {"plan": plan, "status": "skipped", "before_sha256": current["sha256"]}
@@ -414,7 +425,7 @@ def _transaction(board: Path, out: Path, engine: str, max_attempts: int) -> dict
     report = {"schema": SCHEMA, "candidate": str(Path("candidate") / board.name), "attempts": attempts,
               "accepted_count": sum(a["status"] == "accepted_candidate" for a in attempts),
               "rolled_back_count": sum(a["status"] == "rolled_back" for a in attempts),
-              "source_unchanged": True,
+              "source_unchanged": True, "history_priority_ordering": bool(priority),
               "remaining_engine_observations": len(current["result"]["issues"]),
               "remaining_eligible": len(plans(current)),
               "before_sha256": before["sha256"], "final_sha256": current["sha256"],

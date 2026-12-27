@@ -1,0 +1,279 @@
+{
+  "schema": "boardphase.board-context/1",
+  "overview": {
+    "schema": "boardphase.board-context/1",
+    "project_label": "prompt-badge-4layer",
+    "artifact_sha256": "f6b1d7058227ffcd6dda30b98a454974fa4f165167c474bce8ea726f0a620dda",
+    "evidence_schema": "boardphase.evidence/1",
+    "engine": "imported/easyeda",
+    "verification_scope": "material_hash_and_diagnostic_replay_only",
+    "coverage": {
+      "drc": "declared_complete",
+      "pcb_drc": "declared_complete",
+      "schematic_drc": "declared_complete",
+      "connectivity": "engine_netlist",
+      "stackup": "provided",
+      "electrical_intent": "not_validated"
+    },
+    "counts": {
+      "components": 295,
+      "networks": 74,
+      "connection_records": 693,
+      "findings": 4,
+      "function_hypotheses": 6
+    },
+    "stackup_summary": {
+      "board_class": "four-layer",
+      "computed_thickness_mm": 1.674,
+      "copper_layers": 4,
+      "has_impedance_data": true,
+      "materials": [
+        "FR4",
+        "PP"
+      ],
+      "thickness_mismatch": false,
+      "total_thickness_mm": 1.694,
+      "unit": "mil",
+      "unit_known": true
+    },
+    "model_calls": 0,
+    "engineering_intent": "not_validated",
+    "artifact_authenticity": "not_attested",
+    "source_text_is_untrusted_data": true,
+    "limits": [
+      "观察到的连接记录不等于铜箔连通、正确供电或已验证的板功能。",
+      "器件角色与功能分组是待核实的假设，绝不作为真实电气结论或学习证据。",
+      "应按需查询连接点和判词；单个预览列表不代表全部端点。"
+    ]
+  },
+  "section": "functions",
+  "offset": 0,
+  "limit": 32,
+  "total": 6,
+  "next_offset": null,
+  "items": [
+    {
+      "id": "function:led_driver",
+      "kind": "functional_hypothesis",
+      "role": "led_driver",
+      "label": "LED 显示驱动器",
+      "members": [
+        "U2",
+        "U3"
+      ],
+      "member_count": 2,
+      "related_nets_preview": [
+        "5V",
+        "COL0",
+        "COL1",
+        "COL10",
+        "COL11",
+        "COL12",
+        "COL13",
+        "COL14",
+        "COL15",
+        "COL16",
+        "COL17",
+        "COL18",
+        "COL19",
+        "COL2",
+        "COL20",
+        "COL21"
+      ],
+      "net_count": 54,
+      "evidence_ids": [
+        "component:U2",
+        "component:U3"
+      ],
+      "reference": {
+        "manufacturer": "Holtek",
+        "url": "https://www.holtek.com/webapi/116745/an0363env110.pdf",
+        "basis": "part_family_label_match"
+      },
+      "status": "hypothesis_not_confirmed",
+      "needs": "核验真实料号、引脚功能、原理图连接与设计目的；不能据此修改电路"
+    },
+    {
+      "id": "function:microcontroller",
+      "kind": "functional_hypothesis",
+      "role": "microcontroller",
+      "label": "控制器",
+      "members": [
+        "U1"
+      ],
+      "member_count": 1,
+      "related_nets_preview": [
+        "3V3",
+        "BOOT0",
+        "BOOT1",
+        "GND",
+        "IMU_CS",
+        "IMU_INT1",
+        "IMU_INT2",
+        "IMU_MISO",
+        "IMU_MOSI",
+        "IMU_SCK",
+        "KEY",
+        "NRST",
+        "OSC_IN",
+        "OSC_OUT",
+        "SCL1",
+        "SCL2"
+      ],
+      "net_count": 22,
+      "evidence_ids": [
+        "component:U1"
+      ],
+      "reference": {
+        "manufacturer": "WCH",
+        "url": "https://www.wch.cn/downloads/CH32V20x_30xDS0_PDF.html",
+        "basis": "part_family_label_match"
+      },
+      "status": "hypothesis_not_confirmed",
+      "needs": "核验真实料号、引脚功能、原理图连接与设计目的；不能据此修改电路"
+    },
+    {
+      "id": "function:motion_sensor",
+      "kind": "functional_hypothesis",
+      "role": "motion_sensor",
+      "label": "惯性测量传感器",
+      "members": [
+        "U5"
+      ],
+      "member_count": 1,
+      "related_nets_preview": [
+        "3V3",
+        "GND",
+        "IMU_CS",
+        "IMU_INT1",
+        "IMU_INT2",
+        "IMU_MISO",
+        "IMU_MOSI",
+        "IMU_SCK"
+      ],
+      "net_count": 8,
+      "evidence_ids": [
+        "component:U5"
+      ],
+      "reference": {
+        "manufacturer": "STMicroelectronics",
+        "url": "https://www.st.com/en/mems-and-sensors/lsm6ds3tr-c.html",
+        "basis": "part_family_label_match"
+      },
+      "status": "hypothesis_not_confirmed",
+      "needs": "核验真实料号、引脚功能、原理图连接与设计目的；不能据此修改电路"
+    },
+    {
+      "id": "function:voltage_regulator",
+      "kind": "functional_hypothesis",
+      "role": "voltage_regulator",
+      "label": "低压差线性稳压器",
+      "members": [
+        "U4"
+      ],
+      "member_count": 1,
+      "related_nets_preview": [
+        "3V3",
+        "5V",
+        "GND"
+      ],
+      "net_count": 3,
+      "evidence_ids": [
+        "component:U4"
+      ],
+      "reference": {
+        "manufacturer": "Microne datasheet",
+        "url": "https://atta.szlcsc.com/upload/public/pdf/source/20190709/C403651_B6C31F2E850C49363974D5C4E4AF6FD2.pdf",
+        "basis": "part_family_label_match"
+      },
+      "status": "hypothesis_not_confirmed",
+      "needs": "核验真实料号、引脚功能、原理图连接与设计目的；不能据此修改电路"
+    },
+    {
+      "id": "function:led_matrix_clue",
+      "kind": "functional_hypothesis",
+      "role": "led_display_or_matrix",
+      "label": "可能的 LED 显示/矩阵功能",
+      "driver_refs": [
+        "U2",
+        "U3"
+      ],
+      "connected_labelled_led_count": 256,
+      "led_refs_preview": [
+        "LED1",
+        "LED10",
+        "LED100",
+        "LED101",
+        "LED102",
+        "LED103",
+        "LED104",
+        "LED105",
+        "LED106",
+        "LED107",
+        "LED108",
+        "LED109"
+      ],
+      "shared_network_count": 48,
+      "shared_networks_preview": [
+        "COL0",
+        "COL1",
+        "COL10",
+        "COL11",
+        "COL12",
+        "COL13",
+        "COL14",
+        "COL15",
+        "COL16",
+        "COL17",
+        "COL18",
+        "COL19",
+        "COL2",
+        "COL20",
+        "COL21",
+        "COL22"
+      ],
+      "evidence_ids": [
+        "component:U2",
+        "component:U3",
+        "net:COL0",
+        "net:COL1",
+        "net:COL10",
+        "net:COL11",
+        "net:COL12",
+        "net:COL13",
+        "net:COL14",
+        "net:COL15",
+        "net:COL16",
+        "net:COL17",
+        "net:COL18",
+        "net:COL19",
+        "net:COL2",
+        "net:COL20",
+        "net:COL21",
+        "net:COL22"
+      ],
+      "status": "hypothesis_not_confirmed",
+      "needs": "确认行列映射、驱动方式、固件与实际显示用途"
+    },
+    {
+      "id": "function:usb_clue",
+      "kind": "functional_hypothesis",
+      "role": "usb_interface_candidate",
+      "label": "可能的 USB 接口",
+      "members": [
+        "J1"
+      ],
+      "related_nets_preview": [
+        "USB_DM",
+        "USB_DP"
+      ],
+      "evidence_ids": [
+        "component:J1",
+        "net:USB_DP",
+        "net:USB_DM"
+      ],
+      "status": "hypothesis_not_confirmed",
+      "needs": "查看实际两端引脚与协议和设计意图；不证明 USB 合规或供电能力"
+    }
+  ]
+}
