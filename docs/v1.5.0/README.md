@@ -58,3 +58,14 @@ bs design --board dual/BME680.kicad_pcb --evidence dualfix/forward/source-check.
 #嘉立创EDA AI生态热身赛
 
 BoardPhase v1.5.0 通过嘉立创官方 Prompt Badge 演示切层、定位电源、查看回流复核项和按 ST 手册检查传感器去耦。再用 KiCad BME680 副本展示双方案试修和同步对比，最后演示拒绝截断工程。画面为实测界面操作截帧和命令结果摘要。BME680 原设计为 Limor Fried / Adafruit，KiCad 移植为 solar-cooker-UHasselt，试修投影按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 分享，原始署名见上游 README。视频需另行发布并保留本话题。
+
+交付视频 BoardPhase-v1.5.0-demo.mp4，时长 62 秒，SHA-256 为 `9ebcd383ce6d7facbfded0f3f961bc0d68d5055f5b1215e693ff5db9bfa71353`。视频单独交付，仓库未托管 MP4。
+
+| 位置 | 画面 |
+|---|---|
+| 00:00 | 四层板审板与工程输入 |
+| 00:08 | 顶层、内层及局部缩放 |
+| 00:19 | 电源、回流与布局候选 |
+| 00:30 | U5 手册与模型复核 |
+| 00:35 | 双顺序试修、交互对照和原生图 |
+| 00:57 | 截断工程的异常退出 |
