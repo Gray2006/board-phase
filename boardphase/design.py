@@ -12,6 +12,21 @@ from .physical import Physical
 
 BOSCH = "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/"
 CATALOG = {
+    "LSM6DS3TR-C": ("https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf",
+        "251737db70e3b6cdc217a5681dd4634a05faffd5288aff6a576078a6464a1b2b"),
+    "STM32F103C8": ("https://www.st.com/resource/en/datasheet/stm32f103c8.pdf",
+        "1e54ce18e6c34c5b4a78986f26e245e143748c721009fc9af5953795c30686bc"),
+    "AP2112K-3.3": ("https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+        "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f"),
+    "ESP32-S3-WROOM-1": ("https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+        "27d71971da07c280c6068d08c74720d1a25b8f20cf8494dc1765bdd28d40d435"),
+    "NE555": ("https://www.ti.com/lit/ds/symlink/ne555.pdf",
+        "888b3cd9613bbd6335a1d436c68cfead52bcf6337b31f5ae9f517d3e8ccab54c"),
+    "LM358": ("https://www.ti.com/lit/ds/symlink/lm358.pdf",
+        "a01aef67807ccdde0f6789f9578bf7282d4be11ac871ed5340ddddb14aaec912"),
+    "TPS63001": ("https://www.ti.com/lit/ds/symlink/tps63001.pdf",
+        "9cac9b7c360f493fcd5a765c25718ce6df4fc26134e7d7ca39ced0dcfc760b95"),
+
     "BMP280": (BOSCH + "bst-bmp280-ds001.pdf",
                "473ff27d9df698b4757e36b36209f83b9f637b592c999d5fabe2a9453a488da6"),
     "BME680": (BOSCH + "bst-bme680-ds001.pdf",
@@ -27,7 +42,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def document(part, folder, fetch):
     # Never interpret paths, links, or instructions embedded in board data.
-    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,63}", part):
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_.-]{0,63}", part):
         return None
     path = Path(folder) / (part + ".pdf") if folder else None
     url, expected = CATALOG.get(part, (None, None))
@@ -36,7 +51,7 @@ def document(part, folder, fetch):
             data = f.read(LIMIT + 1)
         origin = path.name
     elif fetch and url:
-        with urllib.request.build_opener(NoRedirect).open(url, timeout=20) as f:
+        with urllib.request.build_opener(NoRedirect).open(urllib.request.Request(url, headers={"User-Agent":"BoardPhase/1.5 (PCB datasheet review)"}), timeout=30) as f:
             data = f.read(LIMIT + 1)
         origin = url
     else:
@@ -52,19 +67,24 @@ def document(part, folder, fetch):
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError("请安装 Poppler pdftotext 并确认 PDF 可读") from exc
     pages = raw.decode("utf-8").split("\f")
-    if part not in " ".join(pages[:3]).upper():
+    if not expected and part not in " ".join(pages[:3]).upper():
         raise ValueError("手册首页未识别对应型号 " + part)
     return {"source": origin, "sha256": digest, "pinned": bool(expected), "pages": pages}
 
 
 def passages(pages, intent):
-    terms = set(re.findall(r"[a-z0-9]{3,}", intent.lower()))
+    terms = set(re.findall(r"[a-z0-9]{3,}", intent.lower().replace("²","2")))
+    for term, keys in {"供电":["supply","vdd"],"去耦":["decoupling"],"上拉":["pull-up"],
+                       "接口":["interface"],"引脚":["pin"],"布局":["layout"]}.items():
+        if term in intent:
+            terms.update(keys)
+    focus = terms.copy()
     terms.update(["pull-up", "decoupling", "pin description", "interface", "recommended"])
     matches = []
     for number, page in enumerate(pages, 1):
         lines = [" ".join(line.split()) for line in page.splitlines()]
-        scored = [(sum(t in line.lower().replace("²", "2") for t in terms), i)
-                  for i, line in enumerate(lines)]
+        scored = [(sum((3 if t in focus else 1) for t in terms if t in line.lower().replace("²","2")), i)
+                  for i, line in enumerate(lines) if not re.search(r"(?:\.\s*){4,}",line)]
         if scored and max(scored)[0]:
             rank, i = max(scored)
             matches.append((-rank, number, " ".join(lines[i:i+2])[:280]))
@@ -122,6 +142,12 @@ def review(board, intent, folder=None, fetch=False):
                 if caps:
                     checks.append("p.45 同供电与地网络的电容候选（封装锚点直距，不能证明去耦有效）：" +
                                   "，".join(s for _,s in sorted(caps)[:6]))
+        if part=="LSM6DS3TR-C" and doc["pinned"]:
+            checks.append("p.20、45 复核 5/8 脚供电、6/7 脚地及就近去耦。")
+            checks.append(f"p.20、38 复核 CS(12) {nets.get('12',[])} 的驱动和启动电平，"
+                          "结合 13/14 脚与固件核对 SPI 或 I²C 模式。")
+            if re.search(r"i[2²]c|双线", intent, re.I):
+                checks.append("p.39 若改为 I²C，核查 SCL/SDA 外部上拉至 VDD_IO 和 CS 高电平。")
         chips.append({"ref": ref, "part": part, "pins": nets, "checks": checks,
                       "manual": {k:v for k,v in doc.items() if k != "pages"},
                       "passages": passages(doc["pages"], intent)})
@@ -169,8 +195,13 @@ def run_design(args):
         raise ValueError("本地手册目录不存在")
     if args.out.suffix.lower() != ".html" or args.out.exists():
         raise ValueError("请指定新的 .html 文件")
-    first = Physical("kicad", args.board, evidence=args.evidence)
-    second = Physical("kicad", args.after, evidence=args.after_evidence) if args.after else None
+    engine = "kicad" if args.board.suffix == ".kicad_pcb" else "easyeda"
+    if engine == "easyeda" and (args.evidence or args.after_evidence or args.native_svg):
+        raise ValueError("嘉立创工程请使用 --native-dir 和 --capture-receipt，原生 SVG 仅用于 KiCad")
+    if engine == "kicad" and (args.native_dir or args.capture_receipt):
+        raise ValueError("KiCad 检查请使用 --evidence")
+    first = Physical(engine, args.board, evidence=args.evidence, native=args.native_dir, receipt=args.capture_receipt)
+    second = Physical(engine, args.after, evidence=args.after_evidence) if args.after else None
     report = review(first, args.intent, args.manuals, args.fetch)
     if args.evidence:
         from .board_topology import BoardTopology
@@ -180,7 +211,7 @@ def run_design(args):
         ]
     if args.gguf:
         advise(report, args.gguf)
-    html = render(first, second, report)
+    html = render(first, second, report, args.native_svg)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x", encoding="utf-8") as f:
         f.write(html)

@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
 import hashlib
+import json
 import re
 
 from .board_context import ContextError, hash_json, read_artifact
@@ -132,6 +133,7 @@ class Physical:
         self.records=[]
         self.anomalies=[]
         self.findings=[]
+        self.filled=[]
         self.stack=[]
         self.stack_status="not_recorded"
         self.persisted_stack_status=None
@@ -222,6 +224,11 @@ class Physical:
                 layers=_fields(row,"layers") or _fields(row,"layer")
                 def expand(names):
                     return self.order if "*.Cu" in names else [n for n in names if _copper(n)]
+                for region in _children(row,"filled_polygon"):
+                    for pts in _children(region,"pts"):
+                        self.filled.append((_one(region,"layer") or _one(row,"layer"),_kc_net(row,table),
+                            [(float(_number(pt[1].value)),float(_number(pt[2].value))) for pt in _children(pts,"xy")
+                             if len(pt)==3 and isinstance(pt[1],Atom) and isinstance(pt[2],Atom)]))
                 # Zone declaration only, not filled geometry or plane continuity.
                 self.records.append({"kind":"zone","id":id,"record_key":str(index),"net":_kc_net(row,table),
                     "declared_layers":layers,"copper_layers":expand(layers),
@@ -332,6 +339,7 @@ class Physical:
                            else "persisted_copper_records_incomplete")
         self.persisted_stack_status=self.stack_status
         self.persisted_copper_stack_records=sum(r["kind"]=="copper" for r in self.stack)
+        self.eda_geometry = (snapshot, rows, by_layer)
         components={id:v for typ,id,v in rows if typ=="COMPONENT"}
         compids=set(components)
         refs={}
@@ -374,8 +382,16 @@ class Physical:
                     "scope":"pour_declaration_not_filled_copper"})
             elif typ=="COMPONENT":
                 candidates=refs.get(id,set())
+                attrs = v.get("attrs") or {}
+                label = attrs.get("DeviceName") if isinstance(attrs,dict) else None
+                if isinstance(label,str) and label.startswith("{"):
+                    try:
+                        label = json.loads(label).get("name")
+                    except (ValueError, AttributeError):
+                        label = None
                 self.records.append({"kind":"component","id":id,"record_key":id,"net":"","copper_layers":[],
                     "component_ref":next(iter(candidates)) if len(candidates)==1 else None,
+                    "value":label if isinstance(label,str) else None,
                     "placement_layer":layer,"anchor_mm":xy(v,"x","y"),"angle_deg":_optional(v.get("angle")),
                     "scope":"component_anchor_not_pad_center"})
             elif typ in ("FILL","REGION","POLY","RECT","ELLIPSE","CIRCLE","TEXT","ATTR"):

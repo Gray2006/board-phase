@@ -1,0 +1,26 @@
+{
+  "trials": [
+    {
+      "strategy": "forward",
+      "baseline": 85,
+      "remaining": 84,
+      "accepted": 1,
+      "rollbacks": 0,
+      "candidate": "forward/candidate/BME680.kicad_pcb"
+    },
+    {
+      "strategy": "reverse",
+      "baseline": 85,
+      "remaining": 84,
+      "accepted": 1,
+      "rollbacks": 0,
+      "candidate": "reverse/candidate/BME680.kicad_pcb"
+    }
+  ],
+  "distinct_files": true,
+  "recommended": [
+    "forward",
+    "reverse"
+  ],
+  "scope": "相同原生基线，按剩余提示、回滚和采纳次数从少到多排序。并列保留，需人工复核。"
+}

@@ -2,6 +2,7 @@
 from html import escape
 from math import isfinite
 from .physical import compare
+from .copper import analyze, describe, native_views
 
 
 def esc(value):
@@ -9,7 +10,7 @@ def esc(value):
 
 
 def geometry(r):
-    if r["kind"] == "trace" and r["subtype"] in ("segment", "line"):
+    if r["kind"] == "trace":
         pts = [r["start_mm"], r["end_mm"]]
     elif r["kind"] in ("component", "via"):
         pts = [r.get("anchor_mm") or r.get("center_mm")]
@@ -21,7 +22,28 @@ def geometry(r):
     return result if all(isfinite(v) and abs(v)<1e7 for p in result for v in p) else []
 
 
-def render(first, second=None, research=None):
+def arc_path(r, start, end):
+    from math import hypot, radians, sin
+    x,y=start
+    u,v=end
+    if r.get("mid_mm"):
+        m,n=map(float,r["mid_mm"])
+        cross=(m-x)*(v-y)-(n-y)*(u-x)
+        if not cross:
+            return None
+        radius=hypot(m-x,n-y)*hypot(m-u,n-v)*hypot(u-x,v-y)/(2*abs(cross))
+        large=int((x-m)*(u-m)+(y-n)*(v-n)>0)
+        sweep=int(cross>0)
+    elif r.get("arc_angle_deg") and 0<abs(float(r["arc_angle_deg"]))<360:
+        angle=float(r["arc_angle_deg"])
+        radius=hypot(u-x,v-y)/(2*abs(sin(radians(angle)/2)))
+        large,sweep=int(abs(angle)>180),int(angle>0)
+    else:
+        return None
+    return f'path d="M{x},{y} A{radius},{radius} 0 {large} {sweep} {u},{v}"'
+
+
+def render(first, second=None, research=None, native=False):
     boards = [first] + ([second] if second else [])
     delta = compare(first, second, limit=100) if second else None
     changed = set()
@@ -31,15 +53,19 @@ def render(first, second=None, research=None):
             if max(len(a),len(b)) == 1 and (not a or not b or any(
                     a[0].get(k)!=b[0].get(k) for k in (a[0].keys()|b[0].keys())-{"record_key"})):
                 changed.add(ident)
-    points, links, panels = [], {}, []
+    points, links, panels, analyses = [], {}, [], []
+    sign = -1 if first.engine=="easyeda" else 1
     for i,board in enumerate(boards):
         issues = {o["id"] for f in board.findings if not f.get("excluded") for o in f["resolved_objects"]}
+        metrics=analyze(board)
+        analyses.append(metrics)
+        points.extend((x,y*sign) for x,y in metrics["bounds"])
         shapes = []
         for r in board.records:
             pts = geometry(r)
             if not pts:
                 continue
-            points.extend(pts)
+            points.extend((x,y*sign) for x,y in pts)
             ident = r["id"]
             kind = "issue" if ident in issues else "diff" if ident in changed else "normal"
             layer = ", ".join(r.get("span_layers") or r["copper_layers"]) or r.get("placement_layer") or "跨度未知"
@@ -50,15 +76,22 @@ def render(first, second=None, research=None):
             if len(pts)==2:
                 u,v = pts[1]
                 shape = f'line x1="{x}" y1="{y}" x2="{u}" y2="{v}"'
+                if r["subtype"]=="arc":
+                    shape=arc_path(r,pts[0],pts[1])
+                    if shape is None:
+                        continue
                 x,y = (x+u)/2,(y+v)/2
             else:
                 shape = f'circle cx="{x}" cy="{y}" r="{0.38 if r["kind"]=="component" else 0.14}"'
-            if kind != "normal":
-                links.setdefault(ident, (x,y))
+            if ident and len(board.by_id[ident])==1:
+                links.setdefault(ident, (x,y*sign))
+            if r.get("width_mm") and kind=="normal":
+                shape+=f' style="stroke-width:{float(r["width_mm"])}"'
             shapes.append((kind!="normal",f'<{shape} class="{kind}" data-layer="{esc(layer)}"><title>{esc(label)}</title></{shape.split()[0]}>'))
         status = f'已载入 {len(board.findings)} 条 PCB 提示' if board.finding_scope!="not_supplied" else "未提供原生复检证据"
         panels.append(f'<section><b>{["原板","候选板"][i]}</b> · {status}<svg role="img" aria-label="PCB {i+1}">'
-                      + "".join(s for _,s in sorted(shapes,key=lambda t:t[0])) + '</svg></section>')
+                      + f'<g transform="scale(1 {sign})">'+metrics["svg"]+"".join(s for _,s in sorted(shapes,key=lambda t:t[0])) + '</g></svg>'
+                      + (native_views(board) if native else "") + '</section>')
     if not points:
         points = [(0,0)]
     xs,ys = zip(*points)
@@ -68,6 +101,9 @@ def render(first, second=None, research=None):
             return esc(text)
         x,y = links[ident]
         return f'<button data-box="{x-3} {y-3} 6 6">{esc(text)}</button>'
+    analysis = "<h2>电源、回流与布局</h2><p>按网络名和几何关系初筛。地孔 2 mm、电容 3 mm 为提示阈值。未计算电流、阻抗或实际回流，缺少参考时需查原板。</p>"
+    for index, metrics in enumerate(analyses):
+        analysis += "<h3>"+["原板","候选板"][index]+"</h3>"+describe(metrics,locate)
     changes = ""
     if delta:
         changes = f'<h2>源记录差异 · {delta["total"]} 项（最多列出 100 项）</h2>'
@@ -99,20 +135,20 @@ def render(first, second=None, research=None):
             notes += f'<details><summary>模型优先复核项 · 未验证 · {esc(a["model"])} · {esc(a["finish"])}</summary><pre>{esc(a["text"])}</pre></details>'
     layers = ''.join(f'<option>{esc(l)}</option>' for l in dict.fromkeys(l for b in boards for l in b.order))
     hashes = '<details><summary>源板 SHA-256</summary>' + ''.join('<p>'+esc(b.source_hash)+'</p>' for b in boards) + '</details>'
-    return HEAD + hashes + f'<button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select><main>'+''.join(panels)+'</main>'+changes+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
+    return HEAD + hashes + f'<button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
 
 
 HEAD = """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BoardPhase · 设计复核</title><style>
 body{max-width:1220px;margin:3% auto;padding:0 18px;color:#17364a;font:16px/1.65 system-ui;overflow-wrap:anywhere}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px;margin:16px 0}
-svg{display:block;width:100%;height:45vh;background:#092c36;border-radius:12px}
-line,circle{stroke:#77a7af;stroke-width:.065;fill:none;stroke-linecap:round}
+svg{display:block;width:100%;height:50vh;touch-action:none;cursor:grab;background:#092c36;border-radius:12px}
+line,circle,path.normal,path.issue,path.diff{stroke:#77a7af;stroke-width:.065;fill:none;stroke-linecap:round}
 .issue{stroke:#ff735c;stroke-width:.19}.diff{stroke:#ffda70;stroke-width:.16}
 button,select,summary{cursor:pointer;background:#e3f4f3;border:none;color:#095766;padding:8px;border-radius:6px}
 li{margin:10px 0}pre{white-space:pre-wrap}h2{border-top:1px solid #cadcdf;padding-top:12px}
 </style><h1>BoardPhase · 设计复核</h1>
-<p>红色为原生提示，黄色为源记录变化，提示优先。仅投影直线、过孔及器件锚点，线宽示意。未显示圆弧、焊盘、铺铜和无法定位的对象。差异不代表修复通过。</p>"""
+<p>滚轮缩放，拖动平移。红色为原生提示，黄色为源记录变化，提示优先。显示可定位走线、过孔、焊盘和填充。高亮线宽和封装形状为示意。差异不代表修复通过。</p>"""
 SCRIPT = """<script>
 const views=document.querySelectorAll('svg'),layer=document.querySelector('select');
 function filter(){document.querySelectorAll('[data-layer]').forEach(e=>e.style.display=
@@ -121,5 +157,21 @@ layer.onchange=filter;
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
  layer.value='';filter();views.forEach(v=>v.setAttribute('viewBox',b.dataset.box));
  document.querySelector('main').scrollIntoView()});
+function sync(box){views.forEach(v=>v.setAttribute('viewBox',box.join(' ')))}
+for(const v of views){
+ let drag=null;
+ const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(v.getScreenCTM().inverse());
+ v.addEventListener('wheel',e=>{
+   e.preventDefault();
+   const p=point(e),r=v.viewBox.baseVal,k=e.deltaY<0?.8:1.25;
+   if(r.width*k<.25||r.width*k>10000)return;
+   sync([p.x+(r.x-p.x)*k,p.y+(r.y-p.y)*k,r.width*k,r.height*k]);
+ },{passive:false});
+ v.onpointerdown=e=>{drag=point(e);v.setPointerCapture(e.pointerId)};
+ v.onpointermove=e=>{if(!drag)return;
+   const p=point(e),r=v.viewBox.baseVal;
+   sync([r.x+drag.x-p.x,r.y+drag.y-p.y,r.width,r.height])};
+ v.onlostpointercapture=v.onpointerup=v.onpointercancel=()=>drag=null;
+}
 document.getElementById('reset').click();window.scrollTo(0,0);
 </script></html>"""
