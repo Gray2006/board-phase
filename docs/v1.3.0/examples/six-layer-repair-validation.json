@@ -1,0 +1,720 @@
+{
+  "schema": "boardphase.multilayer-validation/1",
+  "public_commit": "57f0c95ff2905fd9cea43c359137010a1105f00e",
+  "kicad_version": "10.0.8",
+  "original_public_board_sha256": "9900ce9f32723a1b02315ecd0727cb86cbe2f9ef2f47c15efdcbd9be8d4dcf61",
+  "injection": {
+    "uuid": "0d41719c-f12e-424a-8f64-1e90cc32725d",
+    "net": "STP",
+    "layer": "In2.Cu",
+    "before_mm": "0.1",
+    "injected_mm": "0.0001"
+  },
+  "before": {
+    "schema": "boardphase.physical/1",
+    "engine": "kicad",
+    "source_sha256": "7147c9e052c7c870d2ce082dc2c18f5867ab4f29762c52560f36b8203f011f64",
+    "copper_layer_count": 6,
+    "copper_order": [
+      "F.Cu",
+      "In1.Cu",
+      "In2.Cu",
+      "In3.Cu",
+      "In4.Cu",
+      "B.Cu"
+    ],
+    "layers": [
+      {
+        "name": "F.Cu",
+        "source_layer_id": "0",
+        "declared_type": "signal",
+        "alias": null,
+        "order": 1,
+        "trace_records": 6657,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 3245,
+        "declared_pad_records": 2479
+      },
+      {
+        "name": "In1.Cu",
+        "source_layer_id": "4",
+        "declared_type": "power",
+        "alias": "GND1",
+        "order": 2,
+        "trace_records": 50,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 24,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "In2.Cu",
+        "source_layer_id": "6",
+        "declared_type": "signal",
+        "alias": "SIGNAL1",
+        "order": 3,
+        "trace_records": 639,
+        "min_recorded_width_mm": "0.0001",
+        "declared_via_spans": 1647,
+        "zone_declarations": 101,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "In3.Cu",
+        "source_layer_id": "8",
+        "declared_type": "signal",
+        "alias": "GND2",
+        "order": 4,
+        "trace_records": 0,
+        "min_recorded_width_mm": null,
+        "declared_via_spans": 1647,
+        "zone_declarations": 4,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "In4.Cu",
+        "source_layer_id": "10",
+        "declared_type": "power",
+        "alias": "SIGNAL2",
+        "order": 5,
+        "trace_records": 68,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 32,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "B.Cu",
+        "source_layer_id": "2",
+        "declared_type": "signal",
+        "alias": null,
+        "order": 6,
+        "trace_records": 3984,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 1947,
+        "declared_pad_records": 1367
+      }
+    ],
+    "stack_status": "declared_order_matches",
+    "stackup": [
+      {
+        "name": "F.SilkS",
+        "kind": "other",
+        "type": "Top Silk Screen",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "F.Paste",
+        "kind": "other",
+        "type": "Top Solder Paste",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "F.Mask",
+        "kind": "other",
+        "type": "Top Solder Mask",
+        "thickness_mm": "0.01",
+        "sublayer_thickness_mm": [
+          "0.01"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "F.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 1",
+        "kind": "dielectric",
+        "type": "prepreg",
+        "thickness_mm": "0.1",
+        "sublayer_thickness_mm": [
+          "0.1"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In1.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 2",
+        "kind": "dielectric",
+        "type": "core",
+        "thickness_mm": "0.535",
+        "sublayer_thickness_mm": [
+          "0.535"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In2.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 3",
+        "kind": "dielectric",
+        "type": "prepreg",
+        "thickness_mm": "0.1",
+        "sublayer_thickness_mm": [
+          "0.1"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In3.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 4",
+        "kind": "dielectric",
+        "type": "core",
+        "thickness_mm": "0.535",
+        "sublayer_thickness_mm": [
+          "0.535"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In4.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 5",
+        "kind": "dielectric",
+        "type": "prepreg",
+        "thickness_mm": "0.1",
+        "sublayer_thickness_mm": [
+          "0.1"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "B.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "B.Mask",
+        "kind": "other",
+        "type": "Bottom Solder Mask",
+        "thickness_mm": "0.01",
+        "sublayer_thickness_mm": [
+          "0.01"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "B.Paste",
+        "kind": "other",
+        "type": "Bottom Solder Paste",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "B.SilkS",
+        "kind": "other",
+        "type": "Bottom Silk Screen",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      }
+    ],
+    "persisted_stack_status": null,
+    "persisted_copper_stack_records": null,
+    "reported_board_thickness_mm": "1.6",
+    "record_counts": {
+      "component": 940,
+      "graphic": 20245,
+      "pad": 3645,
+      "trace": 11398,
+      "via": 1647,
+      "zone": 5346
+    },
+    "via_span_resolved": 1647,
+    "via_span_unresolved": 0,
+    "native_findings": 571,
+    "exact_localized_findings": 571,
+    "finding_scope": "native_evidence_matches_current_project_files",
+    "anomaly_count": 0,
+    "scope": "source_records_not_copper_continuity_or_fabrication_truth",
+    "model_calls": 0,
+    "limits": [
+      "不计算阻抗、实际过孔连通、铜皮填充、实际板厚或工艺能力。",
+      "数值是源记录的单位换算，不代表物理测量精度；焊盘局部坐标不冒充板坐标。",
+      "无法解析的过孔跨层或 DRC 对象保持未知，不猜测名称或位置。"
+    ]
+  },
+  "after": {
+    "schema": "boardphase.physical/1",
+    "engine": "kicad",
+    "source_sha256": "c5ccd584d3f3bb5e25de6d2fbc893f5b331b6c70ab0d4551d395a9bc6b54a0f5",
+    "copper_layer_count": 6,
+    "copper_order": [
+      "F.Cu",
+      "In1.Cu",
+      "In2.Cu",
+      "In3.Cu",
+      "In4.Cu",
+      "B.Cu"
+    ],
+    "layers": [
+      {
+        "name": "F.Cu",
+        "source_layer_id": "0",
+        "declared_type": "signal",
+        "alias": null,
+        "order": 1,
+        "trace_records": 6657,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 3245,
+        "declared_pad_records": 2479
+      },
+      {
+        "name": "In1.Cu",
+        "source_layer_id": "4",
+        "declared_type": "power",
+        "alias": "GND1",
+        "order": 2,
+        "trace_records": 50,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 24,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "In2.Cu",
+        "source_layer_id": "6",
+        "declared_type": "signal",
+        "alias": "SIGNAL1",
+        "order": 3,
+        "trace_records": 639,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 101,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "In3.Cu",
+        "source_layer_id": "8",
+        "declared_type": "signal",
+        "alias": "GND2",
+        "order": 4,
+        "trace_records": 0,
+        "min_recorded_width_mm": null,
+        "declared_via_spans": 1647,
+        "zone_declarations": 4,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "In4.Cu",
+        "source_layer_id": "10",
+        "declared_type": "power",
+        "alias": "SIGNAL2",
+        "order": 5,
+        "trace_records": 68,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 32,
+        "declared_pad_records": 251
+      },
+      {
+        "name": "B.Cu",
+        "source_layer_id": "2",
+        "declared_type": "signal",
+        "alias": null,
+        "order": 6,
+        "trace_records": 3984,
+        "min_recorded_width_mm": "0.1",
+        "declared_via_spans": 1647,
+        "zone_declarations": 1947,
+        "declared_pad_records": 1367
+      }
+    ],
+    "stack_status": "declared_order_matches",
+    "stackup": [
+      {
+        "name": "F.SilkS",
+        "kind": "other",
+        "type": "Top Silk Screen",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "F.Paste",
+        "kind": "other",
+        "type": "Top Solder Paste",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "F.Mask",
+        "kind": "other",
+        "type": "Top Solder Mask",
+        "thickness_mm": "0.01",
+        "sublayer_thickness_mm": [
+          "0.01"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "F.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 1",
+        "kind": "dielectric",
+        "type": "prepreg",
+        "thickness_mm": "0.1",
+        "sublayer_thickness_mm": [
+          "0.1"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In1.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 2",
+        "kind": "dielectric",
+        "type": "core",
+        "thickness_mm": "0.535",
+        "sublayer_thickness_mm": [
+          "0.535"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In2.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 3",
+        "kind": "dielectric",
+        "type": "prepreg",
+        "thickness_mm": "0.1",
+        "sublayer_thickness_mm": [
+          "0.1"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In3.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 4",
+        "kind": "dielectric",
+        "type": "core",
+        "thickness_mm": "0.535",
+        "sublayer_thickness_mm": [
+          "0.535"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "In4.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "dielectric 5",
+        "kind": "dielectric",
+        "type": "prepreg",
+        "thickness_mm": "0.1",
+        "sublayer_thickness_mm": [
+          "0.1"
+        ],
+        "material_values": [
+          "FR4"
+        ],
+        "epsilon_r_values": [
+          "4.5"
+        ]
+      },
+      {
+        "name": "B.Cu",
+        "kind": "copper",
+        "type": "copper",
+        "thickness_mm": "0.035",
+        "sublayer_thickness_mm": [
+          "0.035"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "B.Mask",
+        "kind": "other",
+        "type": "Bottom Solder Mask",
+        "thickness_mm": "0.01",
+        "sublayer_thickness_mm": [
+          "0.01"
+        ],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "B.Paste",
+        "kind": "other",
+        "type": "Bottom Solder Paste",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      },
+      {
+        "name": "B.SilkS",
+        "kind": "other",
+        "type": "Bottom Silk Screen",
+        "thickness_mm": null,
+        "sublayer_thickness_mm": [],
+        "material_values": [],
+        "epsilon_r_values": []
+      }
+    ],
+    "persisted_stack_status": null,
+    "persisted_copper_stack_records": null,
+    "reported_board_thickness_mm": "1.6",
+    "record_counts": {
+      "component": 940,
+      "graphic": 20245,
+      "pad": 3645,
+      "trace": 11398,
+      "via": 1647,
+      "zone": 5346
+    },
+    "via_span_resolved": 1647,
+    "via_span_unresolved": 0,
+    "native_findings": 570,
+    "exact_localized_findings": 570,
+    "finding_scope": "native_evidence_matches_current_project_files",
+    "anomaly_count": 0,
+    "scope": "source_records_not_copper_continuity_or_fabrication_truth",
+    "model_calls": 0,
+    "limits": [
+      "不计算阻抗、实际过孔连通、铜皮填充、实际板厚或工艺能力。",
+      "数值是源记录的单位换算，不代表物理测量精度；焊盘局部坐标不冒充板坐标。",
+      "无法解析的过孔跨层或 DRC 对象保持未知，不猜测名称或位置。"
+    ]
+  },
+  "repair_counts": {
+    "before": 8025,
+    "after": 8024,
+    "attempted": 1,
+    "accepted": 1,
+    "rolled_back": 0
+  },
+  "candidate_verification": "candidate_files_verified",
+  "source_sha_matches_before": true,
+  "physical_diff": {
+    "schema": "boardphase.physical-diff/1",
+    "engine": "kicad",
+    "before_sha256": "7147c9e052c7c870d2ce082dc2c18f5867ab4f29762c52560f36b8203f011f64",
+    "after_sha256": "c5ccd584d3f3bb5e25de6d2fbc893f5b331b6c70ab0d4551d395a9bc6b54a0f5",
+    "copper_order_changed": false,
+    "stack_records_changed": false,
+    "board_thickness_record_changed": false,
+    "untracked_before": 5333,
+    "untracked_after": 5333,
+    "counts": {
+      "changed": 1
+    },
+    "total": 1,
+    "offset": 0,
+    "limit": 32,
+    "next_offset": null,
+    "items": [
+      {
+        "id": "0d41719c-f12e-424a-8f64-1e90cc32725d",
+        "change": "changed",
+        "changed_fields": [
+          "width_mm"
+        ],
+        "before": {
+          "kind": "trace",
+          "subtype": "segment",
+          "id": "0d41719c-f12e-424a-8f64-1e90cc32725d",
+          "record_key": "2663",
+          "net": "STP",
+          "copper_layers": [
+            "In2.Cu"
+          ],
+          "start_mm": [
+            "81.90402",
+            "68.6562"
+          ],
+          "end_mm": [
+            "82.11615",
+            "68.86833"
+          ],
+          "mid_mm": null,
+          "width_mm": "0.0001"
+        },
+        "after": {
+          "kind": "trace",
+          "subtype": "segment",
+          "id": "0d41719c-f12e-424a-8f64-1e90cc32725d",
+          "record_key": "2663",
+          "net": "STP",
+          "copper_layers": [
+            "In2.Cu"
+          ],
+          "start_mm": [
+            "81.90402",
+            "68.6562"
+          ],
+          "end_mm": [
+            "82.11615",
+            "68.86833"
+          ],
+          "mid_mm": null,
+          "width_mm": "0.1"
+        }
+      }
+    ],
+    "scope": "selected_matched_source_fields_not_complete_geometry_or_verified_revision_identity_or_electrical_connectivity",
+    "data_not_instruction": true
+  },
+  "model_calls": 0
+}
