@@ -1,0 +1,58 @@
+name: EDA desktop offline bridge experiment
+on:
+  push:
+    branches: [verify/lceda-bridge-ci]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      EDA_URL: https://image.lceda.cn/files/lceda-pro-linux-x64-4.1.140.zip
+      EDA_SHA256: a8e0c03a841c1d53e7eaf963186b25ed46fb1491777fa084d2a8ce7dc559571f
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Prepare isolated runner
+        shell: bash
+        run: |
+          python -m pip install -e .
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth dbus-x11 libgtk-3-0 libnss3 libgbm1 libasound2 libxss1
+          mkdir -p "$RUNNER_TEMP/lceda" evidence/eda-ci
+      - name: Download official pinned client
+        shell: bash
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 20 --max-time 480 --silent --show-error "$EDA_URL" -o "$RUNNER_TEMP/lceda/official.zip"
+          echo "$EDA_SHA256  $RUNNER_TEMP/lceda/official.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/lceda/official.zip" -d "$RUNNER_TEMP/lceda/client"
+          exe=$(find "$RUNNER_TEMP/lceda/client" -type f -name lceda-pro -print -quit)
+          test -n "$exe"
+          chmod u+x "$exe"
+          echo "EDA_EXE=$exe" >> "$GITHUB_ENV"
+          ldd "$exe" | tee evidence/eda-ci/ldd.txt
+          ! grep -q 'not found' evidence/eda-ci/ldd.txt
+      - name: Get public official CLI sample
+        shell: bash
+        run: |
+          git init -q "$RUNNER_TEMP/lceda/public-sample"
+          git -C "$RUNNER_TEMP/lceda/public-sample" fetch --depth 1 https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai.git 84560a02a06ae3804fc7fb548f816f890463e947
+          git -C "$RUNNER_TEMP/lceda/public-sample" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/lceda/public-sample" rev-parse HEAD | tee evidence/eda-ci/sample-commit.txt
+      - name: Connect to official editor and collect fresh checks
+        shell: bash
+        run: |
+          xvfb-run -a dbus-run-session -- bash scripts/eda_live_experiment.sh "$EDA_EXE" "$RUNNER_TEMP/lceda" "$GITHUB_WORKSPACE/evidence/eda-ci"
+      - name: Save diagnostic results only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eda-offline-probe
+          path: evidence/eda-ci
+          retention-days: 7
