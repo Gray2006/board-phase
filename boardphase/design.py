@@ -1,5 +1,7 @@
-"""Read-only design review. Only pinned manufacturer documents may go online."""
+"""Read-only design review. Network retrieval is opt-in and limited to manufacturer endpoints."""
 import hashlib
+import os
+import tempfile
 import math
 import json
 import re
@@ -40,18 +42,33 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("厂商文档地址已变化，需要复核")
 
 
-def document(part, folder, fetch):
+def manufacturer(part):
+    """Only route supported families. Never follow a URL from board data."""
+    if re.fullmatch(r"STM32[A-Z][0-9]{3}[A-Z0-9]{2}", part):
+        return "https://www.st.com/resource/en/datasheet/" + part.lower() + ".pdf"
+    if re.fullmatch(r"(?:TPS|ADS|INA|OPA|TLV|SN74HC)[0-9]{2,7}[A-Z]?", part):
+        return "https://www.ti.com/lit/ds/symlink/" + part.lower() + ".pdf"
+
+
+def document(part, folder, fetch, cache=None):
     # Never interpret paths, links, or instructions embedded in board data.
     if not re.fullmatch(r"[A-Z0-9][A-Z0-9_.-]{0,63}", part):
         return None
     path = Path(folder) / (part + ".pdf") if folder else None
     url, expected = CATALOG.get(part, (None, None))
+    if not url and fetch:
+        url = manufacturer(part)
+    cached = Path(cache) / (expected + ".pdf") if cache and expected else None
     if path and path.is_file() and not path.is_symlink():
         with path.open("rb") as f:
             data = f.read(LIMIT + 1)
         origin = path.name
+    elif cached and cached.is_file() and not cached.is_symlink():
+        with cached.open("rb") as f:
+            data = f.read(LIMIT + 1)
+        origin = url
     elif fetch and url:
-        with urllib.request.build_opener(NoRedirect).open(urllib.request.Request(url, headers={"User-Agent":"BoardPhase/1.5 (PCB datasheet review)"}), timeout=30) as f:
+        with urllib.request.build_opener(NoRedirect).open(urllib.request.Request(url, headers={"User-Agent":"BoardPhase/2.1 (PCB datasheet review)"}), timeout=30) as f:
             data = f.read(LIMIT + 1)
         origin = url
     else:
@@ -67,8 +84,17 @@ def document(part, folder, fetch):
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError("请安装 Poppler pdftotext 并确认 PDF 可读") from exc
     pages = raw.decode("utf-8").split("\f")
-    if not expected and part not in " ".join(pages[:3]).upper():
+    if not expected and not re.search(r"(?<![A-Z0-9_-])" + re.escape(part) + r"(?![A-Z0-9_-])",
+                                      " ".join(pages[:3]).upper()):
         raise ValueError("手册首页未识别对应型号 " + part)
+    if cached and origin == url and not cached.exists():
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=cached.parent, delete=False) as temp:
+            temp.write(data)
+        try:
+            os.replace(temp.name, cached)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
     return {"source": origin, "sha256": digest, "pinned": bool(expected), "pages": pages}
 
 
@@ -91,10 +117,14 @@ def passages(pages, intent):
     return [{"page": n, "text": line} for _, n, line in sorted(matches)[:5]]
 
 
-def review(board, intent, folder=None, fetch=False):
+def review(board, intent, folder=None, fetch=False, cache=None):
+    from .circuit import circuit
     pins = defaultdict(lambda: defaultdict(set))
     parts, anchors = {}, {}
     for r in board.records:
+        # KiCad logos and mounting graphics can share an unassigned reference.
+        if (r.get("component_ref") or "").upper() in {"REF**", "REF?", "?"}:
+            continue
         if r["kind"] == "component" and r.get("value") and r.get("component_ref"):
             ref = r["component_ref"]
             if ref in parts:
@@ -104,13 +134,23 @@ def review(board, intent, folder=None, fetch=False):
         if r["kind"] == "pad" and r.get("pin") and r.get("net"):
             pins[r["component_ref"]][r["pin"]].add(r["net"])
     docs, chips, unknown = {}, [], set()
+    errors = {}
     for ref, part in sorted(parts.items()):
         if not (ref.upper().startswith(("U", "IC")) or part in CATALOG):
             continue
         if part not in docs:
             if len(docs) >= 64:
-                raise ValueError("手册型号过多，建议分板复核")
-            docs[part] = document(part, folder, fetch)
+                unknown.add(part)
+                errors.setdefault("查询上限", "已达到 64 种型号，剩余型号请分板复核")
+                continue
+            try:
+                docs[part] = (document(part, folder, fetch, cache) if cache else
+                              document(part, folder, fetch))
+            except (OSError, ValueError) as exc:
+                if not cache and (not fetch or folder):
+                    raise
+                errors[part] = str(exc)[:240]
+                docs[part] = None
         doc = docs[part]
         if not doc:
             unknown.add(part)
@@ -151,7 +191,8 @@ def review(board, intent, folder=None, fetch=False):
         chips.append({"ref": ref, "part": part, "pins": nets, "checks": checks,
                       "manual": {k:v for k,v in doc.items() if k != "pages"},
                       "passages": passages(doc["pages"], intent)})
-    return {"intent": intent, "chips": chips, "unknown": sorted(unknown)}
+    return {"intent": intent, "chips": chips, "unknown": sorted(unknown),
+            "manual_errors": errors, "circuit": circuit(parts, pins, intent)}
 
 
 def advise(report, model):

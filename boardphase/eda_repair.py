@@ -122,7 +122,7 @@ def _close(cli: Engine, sid: str) -> None:
         raise ValueError("独立候选会话未正常关闭")
 
 
-def easyeda_repair(project: Path, out: Path, engine: str | None = None, max_attempts: int = 4, *, reverse=False) -> dict:
+def easyeda_repair(project: Path, out: Path, engine: str | None = None, max_attempts: int = 4, *, reverse=False, minimal=False) -> dict:
     src=_manifest_of(project)
     root=src.parent
     out=out.resolve()
@@ -151,7 +151,7 @@ def easyeda_repair(project: Path, out: Path, engine: str | None = None, max_atte
         before=_fresh_collect(board,out/"before",cli.exe)
         records=_snapshot(board)
         raw=cli.run("invoke","--session",sid,"--code-file",str(script_dir()/"repair_easyeda_width.js"),
-                    "--args",json.dumps({"maxAttempts":max_attempts, "reverse":reverse}),"--timeout","360000",timeout=380)
+                    "--args",json.dumps({"maxAttempts":max_attempts, "reverse":reverse, "minimal":minimal}),"--timeout","360000",timeout=380)
         write_json_new(out/"native-attempts.json",raw)
         if raw.get("ok") is not True or not isinstance(raw.get("value"),dict) or raw["value"].get("ok") is not True:
             raise ValueError("原生试修或内存回滚失败")

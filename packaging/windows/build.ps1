@@ -7,7 +7,7 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed --name BoardPhase 
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 & $compiler "packaging/windows/boardphase.iss"
 if ($LASTEXITCODE) { throw "Installer compilation failed" }
-$installer = Get-Item "dist/BoardPhase-2.0.0-windows-x64.exe"
+$installer = Get-Item "dist/BoardPhase-2.1.0-windows-x64.exe"
 $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  $($installer.Name)" | Set-Content -Encoding ascii -Path "$($installer.FullName).sha256"
 Write-Output "Installer SHA256 $hash"

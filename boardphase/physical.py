@@ -20,15 +20,17 @@ SCHEMA="boardphase.physical/1"
 DIFF="boardphase.physical-diff/1"
 MIL=Decimal("0.0254")
 MAX_SOURCE=64*1024*1024
+MAX_PCB=96*1024*1024
 SECTIONS=("overview","layers","traces","vias","pads","zones","components","graphics","nets","findings","anomalies")
 
 class PhysicalError(ValueError):
     pass
 
-def _sha(path):
-    if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_SOURCE:
+def _sha(path, limit=MAX_SOURCE):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>limit:
         raise PhysicalError("源/证据文件不存在、过大或为符号链接")
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 def _number(value,unit="mm"):
     if type(value) not in (int,float,str,Decimal) or len(str(value))>80:
@@ -173,10 +175,11 @@ class Physical:
 
     def _kicad(self,evidence):
         if self.project.suffix!=".kicad_pcb":raise PhysicalError("需要明确 KiCad PCB 文件")
-        source_sha=_sha(self.project)
+        source_sha=_sha(self.project, MAX_PCB)
         manifest=kicad._manifest(self.project) if evidence else None
         raw=self.project.read_text(encoding="utf-8-sig")
         root=_atoms(raw)
+        del raw
         layer_rows=_children(root,"layers")
         if len(layer_rows)!=1:raise PhysicalError("缺少唯一铜层声明")
         self.layers={}
@@ -294,7 +297,7 @@ class Physical:
             self.raw_issues=[x for x in ev["result"]["issues"] if x["side"]=="drc"]
             self.finding_scope="native_evidence_matches_current_project_files"
             if kicad._manifest(self.project)!=manifest:raise PhysicalError("工程在查询期间变化")
-        if _sha(self.project)!=source_sha:raise PhysicalError("PCB 文件在查询期间变化")
+        if _sha(self.project, MAX_PCB)!=source_sha:raise PhysicalError("PCB 文件在查询期间变化")
 
     def _easyeda(self,native,receipt):
         from .eda_repair import _snapshot,_files

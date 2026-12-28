@@ -1,6 +1,8 @@
 """Native window for BoardPhase, using an isolated local report viewer."""
 import json
 import sys
+import sqlite3
+from .project_memory import notes
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
@@ -121,6 +123,8 @@ class Window(QMainWindow):
         strip.addWidget(self.info,1)
         self.views=QComboBox()
         self.views.currentIndexChanged.connect(self.view)
+        self.memory=button("工程记忆", self.edit_notes)
+        strip.addWidget(self.memory)
         strip.addWidget(self.views)
         self.restore=button("返回原板",lambda: self.views.setCurrentIndex(0))
         strip.addWidget(self.restore)
@@ -162,7 +166,7 @@ class Window(QMainWindow):
         self.progress.setVisible(not ready)
         for widget in (self.open,self.sample,self.create,self.configure):
             widget.setEnabled(ready)
-        for widget in (self.manual,self.audit,self.results,self.send,self.views):
+        for widget in (self.manual,self.audit,self.results,self.send,self.views,self.memory):
             widget.setEnabled(ready and self.current is not None)
         self.audit.setEnabled(ready and self.current is not None and self.current.source!=DEMO)
         self.restore.setEnabled(ready and len(self.snapshots)>1)
@@ -228,11 +232,26 @@ class Window(QMainWindow):
             return inspect_board(path,self.root,intent=goal,native=True,engine=engine)
         self.start("生成原理图和布线，检查 ERC、DRC 与一致性…",build,self.loaded)
 
+    def edit_notes(self):
+        snap = self.current
+        body, ok = QInputDialog.getMultiLineText(
+            self, "工程记忆 · 仅保存在本机",
+            "记录需求、预算、选型依据、否决方案和待办。按文件路径恢复，换板需复核。\n"
+            "清空并保存可删除。请勿填写密钥。提问时会加入模型上下文。", snap.facts.get("notes", ""))
+        if ok:
+            try:
+                snap.check()
+                snap.facts["notes"] = notes(self.root, snap.source, body)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                QMessageBox.warning(self, "记忆未保存", str(exc))
+                return
+            self.history.appendPlainText("工程记忆已更新。" if body.strip() else "工程记忆已清除。")
+
     def research(self):
         intent,ok=QInputDialog.getText(self,"查手册","复核目标（需安装 pdftotext）",text="供电、接口与去耦")
         if not ok or not intent.strip():
             return
-        if not self.confirm("访问厂商网站","按已知型号请求固定厂商 PDF，厂商可看到所查型号。不会上传工程。刷新报告将清空对话和候选视图。"):
+        if not self.confirm("访问厂商网站","按登记型号或受支持的 TI、ST 系列请求厂商 PDF，固定版本会在本机缓存，厂商可看到所查型号。不会上传工程。刷新报告将清空对话和候选视图。"):
             return
         self.load(self.current.source,self.current.facts["issues"] is not None,intent,True)
 
@@ -251,6 +270,16 @@ class Window(QMainWindow):
         status="未运行原生检查" if f["issues"] is None else f'PCB 提示 {len(f["issues"])}'
         self.info.setText(f'{len(snap.board.order)} 层  ·  {f["counts"].get("component",0)} 器件  ·  {status}')
         self.history.setPlainText(f"已读取 {snap.source.name}\n{status}。\n\n几何提示需结合原理图和设计目标复核。")
+        try:
+            f["notes"] = notes(self.root, snap.source)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.history.appendPlainText("工程记忆不可用 · " + str(exc))
+        if f.get("notes"):
+            self.history.appendPlainText("已恢复工程记忆，点击「工程记忆」复核或编辑。")
+        graph = f["research"]["circuit"]
+        self.history.appendPlainText(graph["summary"])
+        for question in graph["questions"][:3]:
+            self.history.appendPlainText("请确认 · " + question)
         if f.get("intent"):
             self.history.appendPlainText(f["intent"]+" · "+str(snap.source.parent)+"\n匹配手册 "+str(len(f["research"]["chips"]))+" 份")
         self.snapshots=[snap]
@@ -266,13 +295,13 @@ class Window(QMainWindow):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.snapshots[self.views.currentIndex()].report.parent)))
 
     def check(self):
-        self.load(self.current.source,True)
+        self.load(self.current.source,True,self.current.facts["intent"])
 
     def preview(self):
         s=self.current
         engine=self.settings.value(s.board.engine,"") or None
         if s.board.engine=="kicad":
-            from .repair import plans
+            from .repair import plans, change_size
             try:
                 available=plans(json.loads((s.report.parent/"native.json").read_text(encoding="utf-8")))
             except (ValueError, OSError, TypeError, KeyError):
@@ -281,15 +310,15 @@ class Window(QMainWindow):
             detail="\n".join(f'{r["rule"]} · {r["uuid"]} · '+(
                 f'{r["reported_actual_mm"]} → {r["min_width_mm"]} mm' if r["kind"]=="minimum_width"
                 else f'丝印偏移 {r["dx_mm"]}, {r["dy_mm"]} mm')
-                for r in (available[:1]+(available[-1:] if len(available)>1 else [])))
+                for r in (available[:1] + available[-1:] + [min(available, key=change_size)] if available else []))
         else:
             detail="仅尝试未锁定顶层直线的最小线宽调整。具体对象由编辑器复检后确定。"
         if not detail:
             QMessageBox.information(self,"预览","当前没有受支持的试修项。")
             return
         if self.confirm("仅在独立副本上试修",s.source.name+"\n"+detail+
-                        "\n正序、逆序各一次。新增违规会自动回滚。候选保存在报告目录，原板始终不变。"):
-            self.start("在两个副本上试修并重新打开复检…",lambda:try_copy(s,self.root,engine),self.repaired)
+                        "\n正序、逆序、最小改动优先各一次。新增违规会自动回滚。候选保存在报告目录，原板始终不变。"):
+            self.start("在三个副本上试修并重新打开复检…",lambda:try_copy(s,self.root,engine),self.repaired)
 
     def confirm(self,title,text):
         box=QMessageBox(self)
@@ -307,6 +336,8 @@ class Window(QMainWindow):
         self.views.addItem("原板报告")
         for r in summary["trials"]:
             self.history.appendPlainText(f'{r["strategy"]} · {r["baseline"]} → {r["remaining"]} 条提示，回滚 {r["rollbacks"]} 次')
+            if r.get("same_as"):
+                self.history.appendPlainText("文件与 " + r["same_as"] + " 相同")
         for c in candidates:
             self.snapshots.append(c)
             self.views.addItem("对照 · "+c.report.parent.name)

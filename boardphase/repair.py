@@ -24,7 +24,7 @@ _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _MAX_WIDTH = Decimal("1.0")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Atom:
     value: str
     start: int
@@ -340,7 +340,7 @@ def _copy_project(source: Path, dest: Path, manifest: dict[str, str]) -> Path:
     return dest / source.name
 
 
-def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int = 16, *, priority: dict | None = None, reverse=False) -> dict:
+def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int = 16, *, priority: dict | None = None, reverse=False, minimal=False) -> dict:
     """Run read-only checks, then modify only a newly-created disposable copy."""
     board = board.resolve()
     out = out.resolve()
@@ -350,7 +350,7 @@ def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int 
         raise KiCadError("max-attempts 必须在 1 到 32 之间")
     out.mkdir(parents=True, exist_ok=False)
     try:
-        return _transaction(board, out, engine, max_attempts, priority, reverse)
+        return _transaction(board, out, engine, max_attempts, priority, reverse, minimal)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         for name in ("working", "candidate"):
             path = out / name
@@ -396,7 +396,14 @@ def order_plans(pending: list[dict], version: str, priority: dict | None) -> lis
         return list(pending)
     return sorted(pending,key=lambda plan:_priority_weight(plan,version,priority))
 
-def _transaction(board: Path, out: Path, engine: str, max_attempts: int, priority: dict | None = None, reverse=False) -> dict:
+def change_size(plan):
+    """Prefer the smallest displacement or width increase, in mm."""
+    if plan["kind"] == "minimum_width":
+        return Decimal(plan["min_width_mm"]) - Decimal(plan["reported_actual_mm"])
+    return Decimal(abs(plan["dx_mm"]) + abs(plan["dy_mm"]))
+
+
+def _transaction(board: Path, out: Path, engine: str, max_attempts: int, priority: dict | None = None, reverse=False, minimal=False) -> dict:
     source_manifest = _manifest(board)
     before = collect(board, engine)
     if before["project_files"] != source_manifest:
@@ -418,7 +425,8 @@ def _transaction(board: Path, out: Path, engine: str, max_attempts: int, priorit
         if not pending:
             break
         # Optional evidence-derived ORDERING only.
-        plan = order_plans(pending,current["engine_version"],priority)[-1 if reverse else 0]
+        ordered = order_plans(pending, current["engine_version"], priority)
+        plan = min(ordered, key=change_size) if minimal else ordered[-1 if reverse else 0]
         attempted.add(_plan_key(plan))
         original = draft.read_bytes()
         attempt = {"plan": plan, "status": "skipped", "before_sha256": current["sha256"],

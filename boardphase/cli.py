@@ -142,7 +142,7 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
-    trials = sub.add_parser("trials", help="独立副本比较两种原生试修顺序")
+    trials = sub.add_parser("trials", help="独立副本比较三种原生试修顺序")
     trials.add_argument("--board", type=Path, required=True)
     trials.add_argument("--out", type=Path, required=True)
     trials.add_argument("--engine", help="原生 CLI 路径")
@@ -157,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     design.add_argument("--native-svg", action="store_true", help="用 KiCad CLI 生成各铜层原生图")
     design.add_argument("--intent", default="复核供电和接口", help="预期用途、接口和约束")
     design.add_argument("--manuals", type=Path, help="本地手册目录，文件名为大写型号.pdf")
-    design.add_argument("--fetch", action="store_true", help="允许下载已固定版本的厂商手册")
+    design.add_argument("--fetch", action="store_true", help="允许查询登记手册和受支持的 TI、ST 系列厂商手册")
     design.add_argument("--gguf", type=Path, help="可选本地模型文件")
     design.add_argument("--out", required=True, type=Path, help="新建离线 HTML")
     ph=sub.add_parser("physical",help="只读多层 PCB 与对象精细定位报告")

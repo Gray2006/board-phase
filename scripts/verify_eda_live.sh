@@ -63,6 +63,7 @@ timeout 30 "$wrapper" mode query > "$out/mode.json" 2>"$out/mode.stderr"
 cat "$out/mode.json"
 # The global mode is not the session mode; verify the project session below.
 # Copy the official repository fixture to a disposable local folder.
+echo "desktop startup" > "$out/stage.txt"
 cp -a "$root/public-sample/board/rev3-4layer" "$root/board-copy"
 project="$root/board-copy/prompt-badge-4layer.eprj3"
 mkdir -p "$out/official-cli-board"
@@ -257,13 +258,14 @@ assert not r["physical_comparison"]["copper_order_changed"] and not r["physical_
 print("Autonomous native repair cycle and repeated topology verified")
 PY2
 test -s "$root/repair-cycle/physical-comparison.html"
+echo "trial comparison" > "$out/stage.txt"
 python -m boardphase.cli trials --board "$root/board-copy/prompt-badge-4layer.eprj3" --engine "$wrapper" --budget 1 --out "$root/native-trials" > "$out/trials.json"
 python - "$out/trials.json" <<'PY2'
 import json,sys
 r=json.load(open(sys.argv[1],encoding="utf-8"))
-assert len(r["trials"])==2
+assert [x["strategy"] for x in r["trials"]]==["forward","reverse","minimal"]
 assert all(row["accepted"]==1 and row["remaining"]<row["baseline"] for row in r["trials"])
-print("Both EasyEDA repair orders passed independent checks")
+print("Three EasyEDA repair orders passed independent checks")
 PY2
 cp "$root/repair-cycle/workflow.json" "$out/repair/workflow.json"
 cp "$root/repair-cycle/physical-diff.json" "$out/repair/physical-diff.json"
@@ -286,6 +288,7 @@ print("Agent native automatic repair reports verified")
 PY2
 # Independent rollback challenge on the original (already injected) disposable
 # board-copy, never on the accepted candidate or upstream source.
+echo "rollback setup" > "$out/stage.txt"
 timeout 90 "$wrapper" open --path "$project" --headless true > "$out/challenge-open.json"
 challenge_session=$(python - "$out/challenge-open.json" <<'PY2'
 import json,sys
@@ -313,6 +316,7 @@ PY2
 cat "$out/challenge.json"
 timeout 30 "$wrapper" session close "$challenge_session" --destroy > "$out/challenge-close.json"
 if [[ "$challenge" == yes ]]; then
+echo "rollback verification" > "$out/stage.txt"
     challenge_out="$root/challenge-result"
     set +e
     python -m boardphase.cli eda-repair --project "$project" --out "$challenge_out" --engine "$wrapper" --max-attempts 1
@@ -334,6 +338,7 @@ else
     exit 1
 fi
 
+echo "desktop evidence capture" > "$out/stage.txt"
 # Exercise the same native capture backend as the desktop window, without Qt.
 python - "$root" "$wrapper" <<'PY2'
 from pathlib import Path
@@ -347,3 +352,4 @@ assert snap.facts["issues"] is not None and snap.facts["counts"]["trace"]==2475
 assert evidence_for(snap,"U5")["components"]
 print("Desktop capture, source evidence and U5 lookup verified")
 PY2
+echo "complete" > "$out/stage.txt"
