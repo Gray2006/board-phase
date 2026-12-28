@@ -23,3 +23,9 @@ Windows x64 用户可选择 Assets 中的 EXE 或 ZIP。ZIP 内为同一安装�
 嘉立创案例来自 [官方示例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer)。其余板来自 Debian trixie-backports 的 kicad-demos 10.0.9+dfsg-1~bpo13+1，使用 KiCad CLI 10.0.9。观察含排除项和库警告，并非错误数。使用命令 `bs design --board 文件.kicad_pcb --intent 多层板 --out report.html` 可生成报告。未重新分发工程。
 
 KiCad PCB 文件读取上限 96 MiB。大文件可能占用数 GB 内存。无法可靠解析的填充只作近似显示，不纳入覆盖结论。16 层仅跑构造测试。尚未验证多层自动布线或制造可行性。
+
+## 模型与试修验证方法
+
+在源码版选用本地 GGUF，问「列出疑似 I2C 总线的网络名」。模型负责把问题分到 I2C、电源、地或其他类别，程序从工程快照提取候选名。前述 Prompt Badge 的期望集合为 SCL1、SDA1、SCL2、SDA2。模型截断或越界选择会被拒绝。这项检查不测量通用问答准确率。
+
+使用 [DS3231 和 MAX31865 的固定提交与配套库](../v1.0.0/VALIDATION.md) 运行 `scripts/verify_kicad_repair.py`。KiCad 10.0.9 下，RTC 和温度接口分别接受 1、4 处线宽修改，独立丝印案例接受 1 处移动。强制规则冲突的案例回滚 5 次，无故障对照组未修改。五组输入 PCB 均通过哈希复核。

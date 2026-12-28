@@ -141,7 +141,16 @@ def evidence_for(snapshot, question, turns=()):
                      for b in graph.get("buses", [])[:6])
     inference.extend(graph.get("links", [])[:8])
     inference.extend(graph.get("questions", [])[:6])
-    return dict(question=question, stack=f.get("stack", []) if re.search("层|参考面", question) else [],
+    groups = {}
+    if re.search(r"列出|哪些|列举|list", question, re.I) and re.search(r"网络名|网名|net names", question, re.I):
+        from .copper import ground, power
+        names = {r["net"] for r in snapshot.board.records if r.get("net")}
+        groups = {
+            "I2C": [name for bus in graph.get("buses", []) for name in (bus["scl"], bus["sda"])],
+            "POWER": sorted(name for name in names if power(name)),
+            "GROUND": sorted(name for name in names if ground(name)),
+        }
+    return dict(question=question, net_groups=groups, stack=f.get("stack", []) if re.search("层|参考面", question) else [],
                 project_notes=f.get("notes", ""), inference=inference,
                 previous=context, goal=f["intent"], manuals=chips,
                 hypotheses=research.get("interfaces",[])[:5], layers=f["copper_layers"], counts=f["counts"],
@@ -196,6 +205,28 @@ def offline(data):
     return f'当前有 {len(data["layers"])} 个铜层。离线查询支持位号、供电、回流、去耦和 DRC。开放式提问请配置模型。'
 
 
+def network_answer(local, question, groups):
+    """The model selects the question category. Names come only from the snapshot."""
+    categories = ["I2C", "POWER", "GROUND", "OTHER"]
+    schema = {"type":"object", "properties":{"category":{"enum":categories}},
+              "required":["category"], "additionalProperties":False}
+    result = local.create_chat_completion(messages=[
+        {"role":"system", "content":"Classify which network names the question requests. "
+         "I2C = SCL/SDA bus, POWER = supply rails, GROUND = ground nets, OTHER = ambiguous or other."},
+        {"role":"user", "content":question}
+    ], temperature=0, max_tokens=48, response_format={"type":"json_object","schema":schema})
+    choice = result["choices"][0]
+    if choice["finish_reason"] != "stop":
+        raise ValueError("模型分类未完成，不采纳结果。")
+    parsed = json.loads(choice["message"]["content"])
+    if not isinstance(parsed, dict) or set(parsed) != {"category"} or parsed["category"] not in categories:
+        raise ValueError("模型分类无效，不采纳结果。")
+    category = parsed["category"]
+    if category == "OTHER":
+        return None
+    return category + " 候选网络 · " + ("、".join(groups[category]) or "未识别，需核实网络名称")
+
+
 def ask(data,provider,model,key="",approved=False):
     exact = pin_answer(data)
     if exact:
@@ -207,6 +238,10 @@ def ask(data,provider,model,key="",approved=False):
     if provider=="gguf":
         from .models import load_local
         local,_=load_local(model.strip() or None)
+        if data.get("net_groups"):
+            answer = network_answer(local, data["question"], data["net_groups"])
+            if answer is not None:
+                return answer
         result=local.create_chat_completion(messages=messages,max_tokens=384,temperature=0)
         choice=result["choices"][0]
         if choice["finish_reason"]!="stop":

@@ -47,19 +47,26 @@ jobs:
               print('::error::Inference failed', type(exc).__name__, str(exc)[:180])
               raise
           print(answer)
-          assert answer.strip()
+          assert answer == 'I2C 候选网络 · SCL1、SDA1、SCL2、SDA2', answer
           print('::notice::Evidence matches', [n for n in ('SCL1','SDA1','SCL2','SDA2') if n in answer])
           snap.check()
           PY
       - name: Verify pinned datasheet and offline cache
+        if: success() || failure()
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq poppler-utils
+          if ! command -v pdftotext; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq poppler-utils
+          fi
           python - <<'PY'
           from pathlib import Path
           from boardphase.design import document, passages
           cache = Path('/tmp/verified-manuals')
-          doc = document('BME680', None, True, cache)
+          try:
+              doc = document('BME680', None, True, cache)
+          except (ValueError, OSError) as exc:
+              print('::error::BME680 retrieval failed', str(exc)[:180])
+              raise
           assert doc['pinned'] and doc == document('BME680', None, False, cache)
           assert passages(doc['pages'], 'I2C')
           print('::notice::BME680 SHA-256', doc['sha256'])

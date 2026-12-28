@@ -98,3 +98,25 @@ def test_ground_via_must_cover_signal_span():
         dict(kind="via", net="GND", span_layers=order, center_mm=[1,5]),
         dict(kind="via", net="CLK", id="signal", span_layers=order[1:4], center_mm=[1,1])])
     assert "4.00 mm" in analyze(board)["gaps"][0][2]
+
+
+@pytest.mark.parametrize("reason,content", [
+    ("length", '{"category":"I2C"}'),
+    ("stop", '{"category":"FAKE"}'),
+    ("stop", '{"category":"I2C","names":["NOT_REAL"]}'),
+])
+def test_reject_unverified_model_routing(reason, content):
+    model = SimpleNamespace(create_chat_completion=lambda **kw: {
+        "choices":[{"finish_reason":reason, "message":{"content":content}}]})
+    with pytest.raises(ValueError):
+        workbench.network_answer(model, "列出 I2C 网名", {"I2C":["SDA","SCL"]})
+
+
+def test_network_names_from_board_only(tmp_path, monkeypatch):
+    from boardphase import models
+    snap = workbench.inspect_board(Path("boardphase/demo.kicad_pcb"), tmp_path)
+    model = SimpleNamespace(create_chat_completion=lambda **kw: {
+        "choices":[{"finish_reason":"stop", "message":{"content":'{"category":"I2C"}'}}]})
+    monkeypatch.setattr(models, "load_local", lambda path: (model, path))
+    data = workbench.evidence_for(snap, "列出 I2C 网络名")
+    assert workbench.ask(data, "gguf", "demo") == "I2C 候选网络 · SCL、SDA"
