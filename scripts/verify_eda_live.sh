@@ -333,3 +333,17 @@ else
     echo "Native rollback challenge could not be constructed; no rollback result claimed." >&2
     exit 1
 fi
+
+# Exercise the same native capture backend as the desktop window, without Qt.
+python - "$root" "$wrapper" <<'PY2'
+from pathlib import Path
+import sys
+from boardphase.workbench import inspect_board, evidence_for
+root = Path(sys.argv[1])
+snap = inspect_board(root/"public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3",
+                     root/"desktop-reviews", native=True, engine=sys.argv[2])
+assert snap.report.is_file() and len(snap.board.order)==4
+assert snap.facts["issues"] is not None and snap.facts["counts"]["trace"]==2475
+assert evidence_for(snap,"U5")["components"]
+print("Desktop capture, source evidence and U5 lookup verified")
+PY2

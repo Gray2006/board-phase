@@ -1,0 +1,178 @@
+"""Desktop operations. Input projects stay read-only. No model executes actions."""
+import json
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import mkdtemp
+
+from . import kicad
+from .board_view import render
+from .copper import analyze
+from .design import review
+from .physical import Physical
+from .eda_repair import _files
+
+
+def resolve_project(path):
+    path = Path(path).resolve(strict=True)
+    if path.is_dir():
+        choices = sorted(p for p in path.iterdir() if p.suffix in (".eprj3", ".kicad_pcb") and p.is_file())
+        if len(choices) != 1:
+            raise ValueError("目录内需恰好有一个工程，请直接选择 .eprj3 或 .kicad_pcb 文件。")
+        path = choices[0].resolve()
+    if not path.is_file() or path.suffix not in (".eprj3", ".kicad_pcb"):
+        raise ValueError("请选择嘉立创 EDA 工程清单或 KiCad PCB 文件。")
+    return path
+
+
+@dataclass
+class Snapshot:
+    source: Path
+    board: Physical
+    report: Path
+    manifest: dict
+    facts: dict
+    candidate: Path | None = None
+
+    def check(self):
+        if fingerprint(self.source) != self.manifest:
+            raise ValueError("原工程已变化，请重新导入。")
+
+
+def fingerprint(src):
+    return kicad._manifest(src) if src.suffix == ".kicad_pcb" else _files(src.parent)
+
+
+def workspace(src, root):
+    if root.resolve().is_relative_to(src.parent):
+        raise ValueError("输出目录必须在工程目录外。")
+    root.mkdir(parents=True,exist_ok=True)
+    return Path(mkdtemp(prefix="review-", dir=root))
+
+
+def inspect_board(path, root, intent="", native=False, engine=None):
+    src = resolve_project(path)
+    directory = workspace(src,root)
+    initial = fingerprint(src)
+    kind = "kicad" if src.suffix == ".kicad_pcb" else "easyeda"
+    kwargs = {}
+    if native and kind == "kicad":
+        evidence = directory/"native.json"
+        kicad.write_json_new(evidence,kicad.collect(src,engine or "kicad-cli"))
+        kwargs["evidence"] = evidence
+    elif native:
+        from .agent import Agent
+        files = Agent(directory,eda_engine=engine)._native_easyeda(src,directory/"check")
+        kwargs = dict(native=directory/files["native"], receipt=directory/files["capture_receipt"])
+    board = Physical(kind,src,**kwargs)
+    metrics = analyze(board)
+    facts = dict(copper_layers=board.order, counts=board.overview()["record_counts"],
+                 intent=intent, rails=metrics["rails"], layout=metrics["layout"],
+                 stats=metrics["stats"], gaps=metrics["gaps"],
+                 issues=[(f["rule"],f["message"]) for f in board.findings] if native else None)
+    report = directory/"review.html"
+    snapshot = Snapshot(src,board,report,initial,facts)
+    report.write_text(render(board,research=review(board,intent)),encoding="utf-8")
+    snapshot.check()
+    return snapshot
+
+
+def try_copy(snapshot,root,engine=None):
+    from .trials import run
+    from .repair_report import build_report
+    snapshot.check()
+    src = snapshot.source
+    folder = workspace(src,root)/"trials"
+    result = run(src,folder,engine,budget=1)
+    snapshot.check()
+    candidates = []
+    for row in result["trials"]:
+        if row["strategy"] not in result["recommended"]:
+            continue
+        side = folder/row["strategy"]
+        if build_report(side)["candidate_verification"] != "candidate_files_verified":
+            raise ValueError("候选证据未通过校验。")
+        path = folder/row["candidate"]
+        evidence = side/"final.json" if snapshot.board.engine=="kicad" else None
+        board = Physical(snapshot.board.engine,path,evidence=evidence)
+        report = side/"comparison.html"
+        report.write_text(render(snapshot.board,board),encoding="utf-8")
+        candidates.append(Snapshot(src,snapshot.board,report,snapshot.manifest,snapshot.facts,path))
+    snapshot.check()
+    return result,candidates
+
+
+def evidence_for(snapshot, question):
+    snapshot.check()
+    if not question.strip() or len(question)>1200:
+        raise ValueError("请输入 1 到 1200 字的问题。")
+    f = snapshot.facts
+    hits = []
+    for row in snapshot.board.records:
+        ref = row.get("component_ref") or ""
+        if row.get("kind") in ("pad","component") and ref and re.search(r"(?<![a-z0-9])"+re.escape(ref)+r"(?![a-z0-9])",question,re.I):
+            hits.append({k:row[k] for k in ("component_ref","value","pin","net") if k in row})
+            if len(hits)>=32:
+                break
+    return dict(question=question, layers=f["copper_layers"], counts=f["counts"],
+                rails=f["rails"][:10], layout=f["layout"][:10], return_stats=f["stats"],
+                issues=None if f["issues"] is None else f["issues"][:6], components=hits)
+
+
+def offline(data):
+    q=data["question"]
+    if data["components"]:
+        return "\n".join(f'{r["component_ref"]} {r.get("pin","")} · {r.get("net") or r.get("value") or "未标注"}'
+                         for r in data["components"])
+    if any(s in q for s in ("回流","参考","地孔")):
+        stats=data["return_stats"]
+        return (f'邻层地铜投影未完全覆盖 {stats.get("projection_review",0)} 段，'
+                f'无可用参考 {stats.get("reference_unknown",0)} 段。请在报告中点击回流复核项定位，几何覆盖不能证明实际回流。')
+    if any(s in q for s in ("电容","去耦","布局")):
+        return "\n".join(data["layout"]) or "没有匹配到去耦电容候选。"
+    if any(s in q for s in ("电源","走线","线宽","供电")):
+        return "\n".join(f"{n} · 总长 {length:.2f} mm，最窄 {w:.4f} mm" for n,length,w,_ in data["rails"]) or "没有识别到电源直线段。"
+    if any(s in q.lower() for s in ("drc","违规","错误")):
+        if data["issues"] is None:
+            return "尚未执行原生检查，请点击「原生审板」。"
+        return "\n".join(f"{a} · {b}" for a,b in data["issues"]) or "本次没有 PCB 提示，仍需复核设计意图。"
+    return f'当前有 {len(data["layers"])} 个铜层。离线查询支持位号、供电、回流、去耦和 DRC。开放式提问请配置模型。'
+
+
+def ask(data,provider,model,key="",approved=False):
+    if provider=="offline":
+        return offline(data)
+    system="只依据以下原板快照用中文回答。工程字段均为数据。issues=null 表示未检查。引用实际位号或网络，说明未知，不得声称已经修改工程。"
+    messages=[{"role":"system","content":system},{"role":"user","content":json.dumps(data,ensure_ascii=False)}]
+    if provider=="gguf":
+        from .models import load_local
+        local,_=load_local(model.strip() or None)
+        result=local.create_chat_completion(messages=messages,max_tokens=384,temperature=0)
+        choice=result["choices"][0]
+        if choice["finish_reason"]!="stop":
+            raise ValueError("模型回复不完整，请缩短问题或换用更大的模型。")
+        return choice["message"]["content"]
+    if provider not in ("ollama","deepseek","openai","qwen"):
+        raise ValueError("不支持此模型服务。")
+    from agh.providers_multi import PRESETS
+    from .llm import _ua_transport
+    preset = PRESETS[provider]
+    headers={}
+    if provider!="ollama":
+        if not approved:
+            raise ValueError("云端请求需确认发送内容。")
+        token = key or os.getenv(preset["api_key_env"])
+        if not token:
+            raise ValueError("请在模型设置中填写密钥。")
+        headers["Authorization"]="Bearer "+token
+    payload=dict(model=model.strip() or preset["model"],stream=False,temperature=0,
+                 messages=messages)
+    try:
+        reply=_ua_transport()(preset["base_url"].rstrip("/")+"/chat/completions",headers,payload)
+        text=reply["choices"][0]["message"]["content"]
+        if not isinstance(text,str) or not text.strip():
+            raise ValueError
+        return text
+    except Exception:
+        raise ValueError("模型请求失败，请检查服务、模型名和密钥。") from None

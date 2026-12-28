@@ -87,7 +87,7 @@ def render(first, second=None, research=None, native=False):
                 links.setdefault(ident, (x,y*sign))
             if r.get("width_mm") and kind=="normal":
                 shape+=f' style="stroke-width:{float(r["width_mm"])}"'
-            shapes.append((kind!="normal",f'<{shape} class="{kind}" data-layer="{esc(layer)}"><title>{esc(label)}</title></{shape.split()[0]}>'))
+            shapes.append((kind!="normal",f'<{shape} class="{kind}" data-name="{esc(r.get("component_ref") or r["net"])}" data-layer="{esc(layer)}"><title>{esc(label)}</title></{shape.split()[0]}>'))
         status = f'已载入 {len(board.findings)} 条 PCB 提示' if board.finding_scope!="not_supplied" else "未提供原生复检证据"
         panels.append(f'<section><b>{["原板","候选板"][i]}</b> · {status}<svg role="img" aria-label="PCB {i+1}">'
                       + f'<g transform="scale(1 {sign})">'+metrics["svg"]+"".join(s for _,s in sorted(shapes,key=lambda t:t[0])) + '</g></svg>'
@@ -135,7 +135,7 @@ def render(first, second=None, research=None, native=False):
             notes += f'<details><summary>模型优先复核项 · 未验证 · {esc(a["model"])} · {esc(a["finish"])}</summary><pre>{esc(a["text"])}</pre></details>'
     layers = ''.join(f'<option>{esc(l)}</option>' for l in dict.fromkeys(l for b in boards for l in b.order))
     hashes = '<details><summary>源板 SHA-256</summary>' + ''.join('<p>'+esc(b.source_hash)+'</p>' for b in boards) + '</details>'
-    return HEAD + hashes + f'<button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
+    return HEAD + hashes + f'<button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select> <input id="lookup" placeholder="位号或网络，回车定位" aria-label="位号或网络"><output id="selected" aria-live="polite"></output><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
 
 
 HEAD = """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -145,6 +145,9 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1
 svg{display:block;width:100%;height:50vh;touch-action:none;cursor:grab;background:#092c36;border-radius:12px}
 line,circle,path.normal,path.issue,path.diff{stroke:#77a7af;stroke-width:.065;fill:none;stroke-linecap:round}
 .issue{stroke:#ff735c;stroke-width:.19}.diff{stroke:#ffda70;stroke-width:.16}
+input{border:1px solid #99c3c5;padding:8px;border-radius:6px;width:175px}
+output{display:block;min-height:1.7em;font-size:14px;color:#08545d}
+svg .picked{stroke:#fff;stroke-width:.26;filter:drop-shadow(0 0 .18px #0cf)}
 button,select,summary{cursor:pointer;background:#e3f4f3;border:none;color:#095766;padding:8px;border-radius:6px}
 li{margin:10px 0}pre{white-space:pre-wrap}h2{border-top:1px solid #cadcdf;padding-top:12px}
 </style><h1>BoardPhase · 设计复核</h1>
@@ -153,8 +156,34 @@ SCRIPT = """<script>
 const views=document.querySelectorAll('svg'),layer=document.querySelector('select');
 function filter(){document.querySelectorAll('[data-layer]').forEach(e=>e.style.display=
  !layer.value||e.dataset.layer.split(', ').includes(layer.value)?'':'none')}
+const lookup=document.getElementById('lookup'),selected=document.getElementById('selected');
+function pick(el,zoom){
+ document.querySelectorAll('.picked').forEach(o=>o.classList.remove('picked'));
+ if(!el){selected.textContent='未找到可定位的器件或网络';return}
+ const name=el.dataset.name;
+ for(const item of document.querySelectorAll('[data-name]')){
+   if(name&&item.dataset.name===name||item===el)item.classList.add('picked')
+ }
+ selected.textContent=el.querySelector('title').textContent;
+ if(zoom){
+   layer.value='';filter();
+   const b=el.getBBox();
+   const point=new DOMPoint(b.x+b.width/2,b.y+b.height/2).matrixTransform(el.parentNode.transform.baseVal.consolidate().matrix);
+   const size=Math.max(8,b.width*1.5,b.height*1.5);
+   sync([point.x-size/2,point.y-size/2,size,size])
+ }
+}
+lookup.onkeydown=e=>{
+ if(e.key==='Enter'){
+  const query=lookup.value.trim().toUpperCase();
+  pick(query&&Array.from(document.querySelectorAll('[data-name]')).find(el=>el.dataset.name.toUpperCase()===query),true)
+ }
+};
+document.querySelectorAll('[data-name]').forEach(o=>o.onclick=()=>pick(o,false));
 layer.onchange=filter;
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.picked').forEach(o=>o.classList.remove('picked'));
+ selected.textContent='';lookup.value='';
  layer.value='';filter();views.forEach(v=>v.setAttribute('viewBox',b.dataset.box));
  document.querySelector('main').scrollIntoView()});
 function sync(box){views.forEach(v=>v.setAttribute('viewBox',box.join(' ')))}

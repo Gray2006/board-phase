@@ -1,0 +1,404 @@
+"""Native window for BoardPhase, using an isolated local report viewer."""
+import json
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
+    QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
+    QDialogButtonBox, QFileDialog, QMessageBox, QSplitter, QProgressBar,
+)
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebEngineCore import QWebEngineSettings
+
+from . import __version__
+from .workbench import inspect_board, evidence_for, ask, try_copy
+
+DEMO = Path(__file__).with_name("demo.kicad_pcb")
+
+STYLE = """
+QMainWindow,QDialog,QWidget {background:#f2f5f6;color:#173544;font:14px "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
+QWidget#top,QWidget#top QLabel{background:#092f38;color:white}
+QLabel#mark{font-size:19px;font-weight:700}
+QLabel#section{color:#137268;font-weight:bold}
+QPushButton,QComboBox,QLineEdit,QPlainTextEdit{background:#fff;border:1px solid #c9d8db;border-radius:6px;padding:8px}
+QPushButton:hover{background:#deefef}
+QPushButton#primary{background:#007b71;color:#fff;border:none;font-weight:bold;padding:10px 16px}
+QPushButton#primary:hover{background:#0a9181}
+QPushButton:disabled,QPushButton#primary:disabled{color:#839397;background:#e3ebed}
+QProgressBar{max-height:3px;border:none}
+QProgressBar::chunk{background:#1cc3a9}
+QSplitter::handle{background:#d8e3e5;width:2px}
+"""
+WELCOME = """<!doctype html><meta charset="utf-8"><style>
+body{background:#fff;font:16px/1.8 system-ui;color:#294852;margin:7%}
+header{background:#09353e;color:#fff;border-radius:18px;padding:32px}
+h1{font-size:28px;margin:12px 0}small{letter-spacing:2px;color:#77e5d2}
+strong{color:#007a71}section{margin:24px 0;padding:18px;border:2px dashed #bfd7d7;border-radius:14px}
+</style><header><small>BOARDPHASE　 /　 PCB REVIEW</small>
+<h1>从一块板开始</h1>打开本地工程，看清供电走线、地铜覆盖与需要核对的器件。</header>
+<section><strong>拖入工程文件，或点击左上角「打开工程」</strong><br>
+嘉立创 EDA　.eprj3　 ·　 KiCad　.kicad_pcb<br>请保留工程目录内的原理图和关联文件。</section>
+<p>01　导入后可直接切换图层，输入位号或网络名定位。</p>
+<p>02　安装对应编辑器后，运行原生检查，查看违规证据。</p>
+<p>03　确认后仅在副本试修，可随时返回原板视图。</p>"""
+
+
+def label(text, name=""):
+    item=QLabel()
+    item.setTextFormat(Qt.TextFormat.PlainText)
+    item.setText(text)
+    item.setObjectName(name)
+    return item
+
+
+def button(text, callback, primary=False):
+    b=QPushButton(text)
+    if primary:
+        b.setObjectName("primary")
+    b.clicked.connect(callback)
+    return b
+
+
+class Job(QThread):
+    def __init__(self, fn):
+        super().__init__()
+        self.fn=fn
+        self.value=self.error=None
+
+    def run(self):
+        try:
+            self.value=self.fn()
+        except Exception as exc:
+            self.error=str(exc) or type(exc).__name__
+
+
+class Window(QMainWindow):
+    def __init__(self, root=None):
+        super().__init__()
+        self.setWindowTitle("板相 · BoardPhase "+__version__)
+        self.resize(1360,860)
+        self.setMinimumSize(990,650)
+        self.setAcceptDrops(True)
+        self.root=root or Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))/"reviews"
+        self.settings=QSettings("BoardPhase","Desktop")
+        self.key=""
+        self.current=self.job=None
+        self.snapshots=[]
+        central=QWidget()
+        self.setCentralWidget(central)
+        layout=QVBoxLayout(central)
+        layout.setContentsMargins(0,0,0,0)
+        top=QWidget()
+        top.setObjectName("top")
+        bar=QHBoxLayout(top)
+        bar.setContentsMargins(20,12,20,12)
+        bar.addWidget(label("板相  /  BoardPhase","mark"))
+        self.open=button("打开工程",self.choose,True)
+        self.sample=button("体验示例",lambda: self.load(DEMO))
+        self.audit=button("原生审板",self.check)
+        self.repair=button("预览试修",self.preview)
+        self.configure=button("模型与引擎",self.config)
+        self.results=button("报告目录",self.folder)
+        bar.addStretch()
+        for item in (self.open,self.sample,self.audit,self.repair,self.results,self.configure):
+            bar.addWidget(item)
+        layout.addWidget(top)
+        self.progress=QProgressBar()
+        self.progress.setRange(0,0)
+        self.progress.setTextVisible(False)
+        layout.addWidget(self.progress)
+        strip=QHBoxLayout()
+        strip.setContentsMargins(20,2,20,2)
+        self.title=label("未打开工程","section")
+        self.title.setMaximumWidth(290)
+        strip.addWidget(self.title)
+        self.info=label("本地只读模式")
+        strip.addWidget(self.info,1)
+        self.views=QComboBox()
+        self.views.currentIndexChanged.connect(self.view)
+        strip.addWidget(self.views)
+        self.restore=button("返回原板",lambda: self.views.setCurrentIndex(0))
+        strip.addWidget(self.restore)
+        layout.addLayout(strip)
+        split=QSplitter(Qt.Orientation.Horizontal)
+        layout.addWidget(split,1)
+        self.web=QWebEngineView()
+        self.web.setAcceptDrops(False)
+        self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        for attr in ("LocalContentCanAccessRemoteUrls","LocalContentCanAccessFileUrls","JavascriptCanOpenWindows"):
+            self.web.settings().setAttribute(getattr(QWebEngineSettings.WebAttribute,attr),False)
+        self.web.setHtml(WELCOME)
+        split.addWidget(self.web)
+        side=QWidget()
+        panel=QVBoxLayout(side)
+        panel.setContentsMargins(16,16,16,16)
+        self.mode=label("","section")
+        panel.addWidget(self.mode)
+        self.history=QPlainTextEdit()
+        self.history.setReadOnly(True)
+        self.history.setPlaceholderText("打开工程后，可以询问原板上的器件、供电、回流与检查结果。")
+        panel.addWidget(self.history,1)
+        for q in ("哪些电源线最窄？","哪些回流区域需要复核？","有哪些去耦电容候选？"):
+            panel.addWidget(button(q,lambda checked=False,text=q:self.question.setText(text)))
+        self.question=QLineEdit()
+        self.question.setPlaceholderText("例如 U1 接到了哪些网络？")
+        self.question.setMaxLength(1200)
+        self.question.returnPressed.connect(self.submit)
+        panel.addWidget(self.question)
+        self.send=button("询问原板",self.submit,True)
+        panel.addWidget(self.send)
+        split.addWidget(side)
+        split.setSizes([995,365])
+        self.statusBar().showMessage("就绪 · 默认离线，不上传工程")
+        self.enabled()
+
+    def enabled(self):
+        ready=self.job is None
+        self.progress.setVisible(not ready)
+        for widget in (self.open,self.sample,self.configure):
+            widget.setEnabled(ready)
+        for widget in (self.audit,self.results,self.send,self.views):
+            widget.setEnabled(ready and self.current is not None)
+        self.audit.setEnabled(ready and self.current is not None and self.current.source!=DEMO)
+        self.restore.setEnabled(ready and len(self.snapshots)>1)
+        self.repair.setEnabled(bool(ready and self.current and self.current.facts["issues"] is not None))
+        self.mode.setText("原板问答   /   "+self.settings.value("provider","offline"))
+
+    def start(self, text, action, done):
+        if self.job:
+            return
+        self.job=Job(action)
+        self.done=done
+        self.job.finished.connect(self.finish)
+        self.enabled()
+        self.statusBar().showMessage(text)
+        self.job.start()
+
+    def finish(self):
+        task=self.job
+        self.job=None
+        self.statusBar().showMessage("操作完成")
+        if task.error:
+            self.statusBar().showMessage("操作失败，当前视图保留")
+            QMessageBox.warning(self,"操作未完成",task.error[:900])
+        else:
+            self.done(task.value)
+        task.deleteLater()
+        self.enabled()
+
+    def closeEvent(self,event):
+        if self.job:
+            self.statusBar().showMessage("任务执行中，请等待副本校验完成后再关闭。")
+            event.ignore()
+        else:
+            event.accept()
+
+    def dragEnterEvent(self,event):
+        urls=event.mimeData().urls()
+        if not self.job and len(urls)==1 and urls[0].isLocalFile():
+            event.acceptProposedAction()
+
+    def dropEvent(self,event):
+        urls=event.mimeData().urls()
+        if not self.job and len(urls)==1 and urls[0].isLocalFile():
+            self.load(urls[0].toLocalFile())
+            event.acceptProposedAction()
+
+    def choose(self):
+        path,_=QFileDialog.getOpenFileName(self,"选择工程","","PCB (*.eprj3 *.kicad_pcb)")
+        if path:
+            self.load(path)
+
+    def load(self,path,native=False):
+        key="kicad" if Path(path).suffix==".kicad_pcb" else "easyeda"
+        engine=self.settings.value(key,"") or None
+        self.start("原生检查中…" if native else "读取工程…",
+                   lambda:inspect_board(path,self.root,native=native,engine=engine),self.loaded)
+
+    def loaded(self,snap):
+        self.current=snap
+        self.title.setText("教学片段 · 仅演示" if snap.source==DEMO else snap.source.name)
+        self.title.setToolTip(str(snap.source))
+        f=snap.facts
+        status="未运行原生检查" if f["issues"] is None else f'PCB 提示 {len(f["issues"])}'
+        self.info.setText(f'{len(snap.board.order)} 层  ·  {f["counts"].get("component",0)} 器件  ·  {status}')
+        self.history.setPlainText(f"已读取 {snap.source.name}\n{status}。\n\n几何提示需结合原理图和设计目标复核。")
+        self.snapshots=[snap]
+        self.views.clear()
+        self.views.addItem("原板报告")
+        self.enabled()
+
+    def view(self,index):
+        if 0<=index<len(self.snapshots):
+            self.web.setUrl(QUrl.fromLocalFile(str(self.snapshots[index].report)))
+
+    def folder(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.snapshots[self.views.currentIndex()].report.parent)))
+
+    def check(self):
+        self.load(self.current.source,True)
+
+    def preview(self):
+        s=self.current
+        engine=self.settings.value(s.board.engine,"") or None
+        if s.board.engine=="kicad":
+            from .repair import plans
+            try:
+                available=plans(json.loads((s.report.parent/"native.json").read_text(encoding="utf-8")))
+            except (ValueError, OSError, TypeError, KeyError):
+                QMessageBox.warning(self,"预览","无法核验证据，请重新执行原生检查。")
+                return
+            detail="\n".join(f'{r["rule"]} · {r["uuid"]} · '+(
+                f'{r["reported_actual_mm"]} → {r["min_width_mm"]} mm' if r["kind"]=="minimum_width"
+                else f'丝印偏移 {r["dx_mm"]}, {r["dy_mm"]} mm')
+                for r in (available[:1]+(available[-1:] if len(available)>1 else [])))
+        else:
+            detail="仅尝试未锁定顶层直线的最小线宽调整。具体对象由编辑器复检后确定。"
+        if not detail:
+            QMessageBox.information(self,"预览","当前没有受支持的试修项。")
+            return
+        if self.confirm("仅在独立副本上试修",s.source.name+"\n"+detail+
+                        "\n正序、逆序各一次。新增违规会自动回滚。候选保存在报告目录，原板始终不变。"):
+            self.start("在两个副本上试修并重新打开复检…",lambda:try_copy(s,self.root,engine),self.repaired)
+
+    def confirm(self,title,text):
+        box=QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(text)
+        box.setStandardButtons(QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        return box.exec()==QMessageBox.StandardButton.Yes
+
+    def repaired(self,result):
+        summary,candidates=result
+        self.snapshots=[self.current]
+        self.views.clear()
+        self.views.addItem("原板报告")
+        for r in summary["trials"]:
+            self.history.appendPlainText(f'{r["strategy"]} · {r["baseline"]} → {r["remaining"]} 条提示，回滚 {r["rollbacks"]} 次')
+        for c in candidates:
+            self.snapshots.append(c)
+            self.views.addItem("对照 · "+c.report.parent.name)
+        self.views.setCurrentIndex(1 if candidates else 0)
+        self.history.appendPlainText("候选需人工确认。返回原板仅切换视图。" if candidates else "没有可推荐的候选。")
+
+    def config(self):
+        dialog=QDialog(self)
+        dialog.setWindowTitle("模型与原生引擎")
+        dialog.setMinimumWidth(500)
+        form=QFormLayout(dialog)
+        providers=QComboBox()
+        providers.addItems(["offline","ollama","deepseek","openai","qwen"])
+        if not getattr(sys,"frozen",False):
+            providers.addItem("gguf")
+        providers.setCurrentText(self.settings.value("provider","offline"))
+        form.addRow("服务",providers)
+        model=QLineEdit(self.settings.value("model",""))
+        model.setPlaceholderText("留空使用服务预设")
+        model_group=QHBoxLayout()
+        model_group.addWidget(model)
+        def pick_model():
+            filename,_=QFileDialog.getOpenFileName(dialog,"本地 GGUF 模型","","GGUF (*.gguf)")
+            if filename:
+                providers.setCurrentText("gguf")
+                model.setText(filename)
+        if providers.findText("gguf")>=0:
+            model_group.addWidget(button("选择 GGUF",pick_model))
+        form.addRow("模型名",model_group)
+        secret=QLineEdit(self.key)
+        secret.setEchoMode(QLineEdit.EchoMode.Password)
+        secret.setPlaceholderText("只在本次会话使用，留空读取环境变量")
+        form.addRow("API 密钥",secret)
+        providers.currentTextChanged.connect(lambda _: (secret.clear(),model.clear()))
+        fields={}
+        for name,caption in (("easyeda","嘉立创 EDA Pro"),("kicad","KiCad CLI")):
+            line=QLineEdit(self.settings.value(name,""))
+            line.setPlaceholderText("留空自动查找")
+            fields[name]=line
+            group=QHBoxLayout()
+            group.addWidget(line)
+            def browse(checked=False,target=line):
+                value,_=QFileDialog.getOpenFileName(dialog,"选择原生程序")
+                if value:
+                    target.setText(value)
+            group.addWidget(button("浏览",browse))
+            form.addRow(caption,group)
+        form.addRow(label("offline 为本地数据查询。云端逐次预览，回答只作参考。"))
+        controls=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel)
+        controls.accepted.connect(dialog.accept)
+        controls.rejected.connect(dialog.reject)
+        form.addRow(controls)
+        if dialog.exec():
+            for name,field in fields.items():
+                self.settings.setValue(name,field.text().strip())
+            self.settings.setValue("provider",providers.currentText())
+            self.settings.setValue("model",model.text().strip())
+            self.key=secret.text()
+            self.enabled()
+
+    def submit(self):
+        q=self.question.text().strip()
+        if not q or not self.current or self.job:
+            return
+        try:
+            data=evidence_for(self.current,q)
+        except (OSError,ValueError) as exc:
+            QMessageBox.warning(self,"请刷新工程",str(exc))
+            return
+        provider=self.settings.value("provider","offline")
+        model=self.settings.value("model","")
+        if provider not in ("offline","ollama","gguf"):
+            dialog=QDialog(self)
+            dialog.setWindowTitle("确认发送到 "+provider)
+            layout=QVBoxLayout(dialog)
+            layout.addWidget(label("以下内容将离开本机，服务可能计费。"))
+            preview=QPlainTextEdit(json.dumps(data,ensure_ascii=False,indent=2))
+            preview.setReadOnly(True)
+            layout.addWidget(preview)
+            layout.addWidget(button("确认发送",dialog.accept))
+            layout.addWidget(button("取消",dialog.reject))
+            dialog.resize(560,480)
+            if not dialog.exec():
+                return
+        self.question.clear()
+        self.history.appendPlainText("\n你　"+q)
+        self.start("查询中…",lambda:ask(data,provider,model,self.key,approved=True),
+                   lambda reply:self.history.appendPlainText("板相　"+reply))
+
+
+def main(argv=None):
+    app=QApplication([sys.argv[0]])
+    app.setApplicationName("BoardPhase")
+    app.setStyleSheet(STYLE)
+    window=Window()
+    window.show()
+    args=sys.argv[1:] if argv is None else argv
+    if args==["--self-test"]:
+        # Test the installed WebEngine process, Python resources and report JS together.
+        from .engine import script_dir
+        from agh.providers_multi import PRESETS
+        if not (script_dir()/"repair_easyeda_width.js").is_file() or "ollama" not in PRESETS:
+            return 2
+        def loaded(ok):
+            if window.current and window.web.url().isLocalFile():
+                if not ok:
+                    app.exit(3)
+                    return
+                window.web.page().runJavaScript(
+                    "lookup.value='U1';lookup.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));"
+                    "document.querySelectorAll('svg .picked').length>0 && document.querySelectorAll('option').length===3",
+                    lambda result: app.exit(0 if result else 4))
+        window.web.loadFinished.connect(loaded)
+        QTimer.singleShot(0,lambda: window.load(DEMO))
+        QTimer.singleShot(60000,lambda: app.exit(5))
+    elif args:
+        window.load(args[0])
+    return app.exec()
+
+
+if __name__=="__main__":
+    sys.exit(main())
