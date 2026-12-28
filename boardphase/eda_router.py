@@ -154,8 +154,21 @@ def _matches(row, task):
 
 
 def _check_records(before, after, task, ids):
-    """An editor save may add only the planned LINE primitives."""
-    if any(after.get(k) != v for k, v in before.items()):
+    """Only planned lines/vias and derived pour fills may change."""
+    cross = len(set(task.get("stack", []))) > 1
+
+    def unchanged(k, v):
+        if after.get(k) == v:
+            return True
+        if (
+            not cross
+            or k[2:4] != ("PCB", "POURED")
+            or not after.get(k, {}).get("pourFill")
+        ):
+            return False
+        return {**v, "pourFill": after[k]["pourFill"]} == after[k]
+
+    if not all(unchanged(k, v) for k, v in before.items()):
         raise ValueError("已有设计记录发生变化")
     additions = after.keys() - before.keys()
     if (

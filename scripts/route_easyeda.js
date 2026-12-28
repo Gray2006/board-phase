@@ -91,6 +91,7 @@ try {
     if(!id||base.has(id)||ids.includes(id))throw Error("INVALID_NEW_ID");
     ids.push(id); if(via)viaIDs.add(id);
   }
+  if(viaIDs.size) await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
   const after=(await fresh()).violations, current=await lines();
   for(const id of ids) if(!viaIDs.has(id)&&!current.delete(id))throw Error("MISSING_LINE");
   if(!equalLines(current,base)||stable(await config())!==stable(rules)||
@@ -99,6 +100,7 @@ try {
   return {ok:true,ids};
 } catch(err) {
   for(const id of ids.reverse())await (viaIDs.has(id)?eda.pcb_PrimitiveVia:eda.pcb_PrimitiveLine).delete(id);
+  if(viaIDs.size) await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
   const restored=bag((await fresh()).violations);
   return {ok:false,reason:String(err),restored:equalLines(base,await lines())&&
     subset(restored,bag(before))&&subset(bag(before),restored)&&stable(rules)===stable(await config())};
