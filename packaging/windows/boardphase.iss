@@ -1,7 +1,7 @@
 [Setup]
 AppId=BoardPhase.Desktop
 AppName=BoardPhase
-AppVersion=1.6.0
+AppVersion=2.0.0
 AppPublisher=Gray2006
 AppPublisherURL=https://github.com/Gray2006/board-phase
 DefaultDirName={localappdata}\Programs\BoardPhase
@@ -10,7 +10,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\dist
-OutputBaseFilename=BoardPhase-1.6.0-windows-x64
+OutputBaseFilename=BoardPhase-2.0.0-windows-x64
 Compression=lzma2/fast
 SolidCompression=yes
 UninstallDisplayIcon={app}\BoardPhase.exe

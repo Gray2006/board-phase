@@ -1,10 +1,10 @@
-name: BoardPhase desktop 1.6.0
+name: BoardPhase desktop 2.0.0
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
-    paths: ['docs/v1.6.0/RELEASE.md']
+    paths: ['docs/v2.0.0/RELEASE.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,17 +36,17 @@ jobs:
             if ($process.ExitCode -ne 0) { throw "$Program exited with $($process.ExitCode)" }
           }
           $folder = "$env:RUNNER_TEMP\BoardPhase Test"
-          Invoke-CheckedProcess (Resolve-Path "dist/BoardPhase-1.6.0-windows-x64.exe").Path "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$folder`""
+          Invoke-CheckedProcess (Resolve-Path "dist/BoardPhase-2.0.0-windows-x64.exe").Path "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$folder`""
           Invoke-CheckedProcess "$folder\BoardPhase.exe" "--self-test"
           Invoke-CheckedProcess "$folder\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           if (Test-Path "$folder\BoardPhase.exe") { throw "Uninstall incomplete" }
       - uses: actions/upload-artifact@v4
         with:
-          name: BoardPhase-1.6.0-windows-x64
+          name: BoardPhase-2.0.0-windows-x64
           if-no-files-found: error
           path: |
-            dist/BoardPhase-1.6.0-windows-x64.exe
-            dist/BoardPhase-1.6.0-windows-x64.exe.sha256
+            dist/BoardPhase-2.0.0-windows-x64.exe
+            dist/BoardPhase-2.0.0-windows-x64.exe.sha256
   publish:
     needs: windows
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Gray2006/board-phase'
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: BoardPhase-1.6.0-windows-x64
+          name: BoardPhase-2.0.0-windows-x64
           path: assets
       - name: Publish the verified installer from the merge commit
         env:
@@ -67,15 +67,25 @@ jobs:
         run: |
           set -euo pipefail
           (cd assets && sha256sum -c *.sha256)
-          grep -Fx 'version = "1.6.0"' pyproject.toml
+          grep -Fx 'version = "2.0.0"' pyproject.toml
           test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq '.sha')" = "$GITHUB_SHA"
-          if gh release view v1.6.0 >/dev/null 2>&1; then
+          if gh release view v2.0.0 >/dev/null 2>&1; then
             echo 'Release already exists. No changes made.'
             exit 0
           fi
-          if gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v1.6.0 >/dev/null 2>&1; then
+          if gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.0.0 >/dev/null 2>&1; then
             echo "Existing tag requires review"
             exit 1
           fi
-          gh release create v1.6.0 assets/* --target "$GITHUB_SHA" --title 'BoardPhase v1.6.0 · 板相桌面客户端' --notes-file docs/v1.6.0/RELEASE.md
-          gh release view v1.6.0 --json url,assets,tagName,isDraft
+          gh release create v2.0.0 assets/* --target "$GITHUB_SHA" --title 'BoardPhase v2.0.0 · 板相桌面客户端' --notes-file docs/v2.0.0/RELEASE.md
+          gh release view v2.0.0 --json url,assets,tagName,isDraft
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.0.0 --jq .object.sha)" = "$GITHUB_SHA"
+          mkdir downloaded
+          gh release download v2.0.0 --dir downloaded
+          cmp assets/BoardPhase-2.0.0-windows-x64.exe downloaded/BoardPhase-2.0.0-windows-x64.exe
+          (cd downloaded && sha256sum -c BoardPhase-2.0.0-windows-x64.exe.sha256)
+          # Retire only the superseded desktop release after verifying the replacement.
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v1.6.0 --jq .object.sha)" = "09bc51e2675819c27b6a6d7929b47452c6bf3319"
+          gh release delete v1.6.0 --cleanup-tag --yes
+          gh api repos/$GITHUB_REPOSITORY/releases --jq '.[].tag_name'
+          gh api repos/$GITHUB_REPOSITORY/tags --jq '.[].name'

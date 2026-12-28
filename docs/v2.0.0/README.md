@@ -1,11 +1,11 @@
 # 用板相打开第一块板
 
-[Windows x64 安装包](https://github.com/Gray2006/board-phase/releases/download/v1.6.0/BoardPhase-1.6.0-windows-x64.exe) · [SHA-256](https://github.com/Gray2006/board-phase/releases/download/v1.6.0/BoardPhase-1.6.0-windows-x64.exe.sha256)
+[Windows x64 安装包](https://github.com/Gray2006/board-phase/releases/download/v2.0.0/BoardPhase-2.0.0-windows-x64.exe) · [SHA-256](https://github.com/Gray2006/board-phase/releases/download/v2.0.0/BoardPhase-2.0.0-windows-x64.exe.sha256)
 
 安装包尚未签名。可在 PowerShell 执行下面的命令，比对下载页的 SHA-256，确认来源再安装。
 
 ```powershell
-Get-FileHash .\BoardPhase-1.6.0-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\BoardPhase-2.0.0-windows-x64.exe -Algorithm SHA256
 ```
 
 ### 先看教学板
@@ -42,3 +42,25 @@ python scripts/verify_release.py
 Windows 构建需要 Python 3.12、PyInstaller 6.16+ 和 Inno Setup 6，安装上面的源码依赖后运行 packaging/windows/build.ps1。桌面端使用 PySide6 和 Qt WebEngine。Windows 验证在独立目录中静默安装、启动真实窗口、加载教学板、验证 U1 和铜层菜单，然后卸载。
 
 [嘉立创四层工程、试修实验与赛事验收](../v1.5.0/README.md)
+
+## 从意图到教学原型
+
+Windows 安装客户端和 KiCad 10 后，打开「模型与引擎」选择 kicad-cli，再点「生成原型」。原型目录显示在对话区。安装源码版后也可在仓库根目录执行以下三个独立案例，需将 kicad-cli 加入 PATH，目标目录须不存在。
+
+| 命令 | 预期原理图与 PCB |
+| --- | --- |
+| `python -m boardphase.synthesis 分压 divider` | IN 经 R1 到 OUT，R2 接地，10k 等值分压 |
+| `python -m boardphase.synthesis 低通 lowpass` | R1 串联，C1 对地 |
+| `python -m boardphase.synthesis 高通 highpass` | C1 串联，R1 对地 |
+
+每个案例生成 Circuit.kicad_sch、Circuit.kicad_pcb 和 Circuit.kicad_pro，包含 3 个测试点、2 个无源器件、7 个焊盘和 4 段走线。RC 固定为 10kΩ、100nF。程序读取 KiCad 10 原生 ERC、DRC 与原理图一致性结果，仅在错误级检查通过后写入 verified.json。失败目录仅供诊断。符号、封装内嵌，未配置 BP 外部库时会有库警告。未验证负载、容差、加工约束或实物性能，禁止直接投产。
+
+## 工程追问与证据
+
+打开完整 KiCad 工程，点击「原生审板」，问「推断出哪些接口？」。引脚功能标签可能同时适用于多种协议，只作为线索。点击「查手册」输入目标并确认联网，需安装 Poppler 并将 pdftotext 加入 PATH。只访问内置厂商清单，校验 PDF 摘要。示例先问「U1 手册」，再问「它的 6 号脚连接什么网络？」。唯一匹配时直接展示工程记录。
+
+当前窗口使用最近三轮，每轮回答最多携带 500 字。重新加载、原生检查与查手册会刷新快照并清除旧对话。切换模型时注意核查云端发送预览中的历史、网络和手册摘录。开放式回答需自行核对，模型没有直接写板权限。
+
+## 实测边界
+
+在 KiCad 10.0.8 使用 BME680 实板工程及其人为收窄一段走线的测试副本。Bosch 本地 PDF 第 44–45 页提供复核依据，U1 第 6 脚为 3.3V。两种试修顺序均从 84 条综合提示降至 83 条，原件校验未变。小模型追问曾附带无关距离，因此明确引脚网络查询由工程记录回答。未进行云端实测或打样。嘉立创原生检查与副本试修沿用既有受控流程，原型生成目前只输出 KiCad。
