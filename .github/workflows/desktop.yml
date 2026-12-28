@@ -1,10 +1,10 @@
-name: BoardPhase desktop 2.1.0
+name: BoardPhase desktop
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
-    paths: ['docs/v2.1.0/RELEASE.md']
+    paths: ['docs/v2.2.0/RELEASE.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +13,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 35
     env:
+      BOARDPHASE_PREVIEW: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      BUILD_VERSION: ${{ github.event_name == 'workflow_dispatch' && '2.2.0-preview' || '2.2.0' }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v6
@@ -36,17 +38,17 @@ jobs:
             if ($process.ExitCode -ne 0) { throw "$Program exited with $($process.ExitCode)" }
           }
           $folder = "$env:RUNNER_TEMP\BoardPhase Test"
-          Invoke-CheckedProcess (Resolve-Path "dist/BoardPhase-2.1.0-windows-x64.exe").Path "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$folder`""
+          Invoke-CheckedProcess (Resolve-Path "dist/BoardPhase-${{ env.BUILD_VERSION }}-windows-x64.exe").Path "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$folder`""
           Invoke-CheckedProcess "$folder\BoardPhase.exe" "--self-test"
           Invoke-CheckedProcess "$folder\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           if (Test-Path "$folder\BoardPhase.exe") { throw "Uninstall incomplete" }
       - uses: actions/upload-artifact@v4
         with:
-          name: BoardPhase-2.1.0-windows-x64
+          name: BoardPhase-${{ env.BUILD_VERSION }}-windows-x64
           if-no-files-found: error
           path: |
-            dist/BoardPhase-2.1.0-windows-x64.exe
-            dist/BoardPhase-2.1.0-windows-x64.exe.sha256
+            dist/BoardPhase-${{ env.BUILD_VERSION }}-windows-x64.exe
+            dist/BoardPhase-${{ env.BUILD_VERSION }}-windows-x64.exe.sha256
   publish:
     needs: windows
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Gray2006/board-phase'
@@ -59,7 +61,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: BoardPhase-2.1.0-windows-x64
+          name: BoardPhase-2.2.0-windows-x64
           path: assets
       - name: Publish the verified installer from the merge commit
         env:
@@ -67,22 +69,22 @@ jobs:
         run: |
           set -euo pipefail
           (cd assets && sha256sum -c *.sha256)
-          grep -Fx 'version = "2.1.0"' pyproject.toml
+          grep -Fx 'version = "2.2.0"' pyproject.toml
           test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq '.sha')" = "$GITHUB_SHA"
-          if gh release view v2.1.0 >/dev/null 2>&1; then
+          if gh release view v2.2.0 >/dev/null 2>&1; then
             echo 'Release already exists. No changes made.'
             exit 0
           fi
-          if gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.1.0 >/dev/null 2>&1; then
+          if gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.2.0 >/dev/null 2>&1; then
             echo "Existing tag requires review"
             exit 1
           fi
-          (cd assets && zip -0 BoardPhase-2.1.0-windows-x64.zip *.exe *.exe.sha256 && unzip -t *.zip && sha256sum *.zip > BoardPhase-2.1.0-windows-x64.zip.sha256)
-          gh release create v2.1.0 assets/* --target "$GITHUB_SHA" --title 'BoardPhase v2.1.0 · 板相桌面客户端' --notes-file docs/v2.1.0/RELEASE.md
-          gh release view v2.1.0 --json url,assets,tagName,isDraft
-          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.1.0 --jq .object.sha)" = "$GITHUB_SHA"
+          (cd assets && zip -0 BoardPhase-2.2.0-windows-x64.zip *.exe *.exe.sha256 && unzip -t *.zip && sha256sum *.zip > BoardPhase-2.2.0-windows-x64.zip.sha256)
+          gh release create v2.2.0 assets/* --target "$GITHUB_SHA" --title 'BoardPhase v2.2.0 · 板相桌面客户端' --notes-file docs/v2.2.0/RELEASE.md
+          gh release view v2.2.0 --json url,assets,tagName,isDraft
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.2.0 --jq .object.sha)" = "$GITHUB_SHA"
           mkdir downloaded
-          gh release download v2.1.0 --dir downloaded
-          cmp assets/BoardPhase-2.1.0-windows-x64.exe downloaded/BoardPhase-2.1.0-windows-x64.exe
-          (cd downloaded && sha256sum -c BoardPhase-2.1.0-windows-x64.exe.sha256)
-          (cd downloaded && sha256sum -c *.zip.sha256 && unzip -p *.zip '*.exe' | cmp - BoardPhase-2.1.0-windows-x64.exe)
+          gh release download v2.2.0 --dir downloaded
+          cmp assets/BoardPhase-2.2.0-windows-x64.exe downloaded/BoardPhase-2.2.0-windows-x64.exe
+          (cd downloaded && sha256sum -c BoardPhase-2.2.0-windows-x64.exe.sha256)
+          (cd downloaded && sha256sum -c *.zip.sha256 && unzip -p *.zip '*.exe' | cmp - BoardPhase-2.2.0-windows-x64.exe)

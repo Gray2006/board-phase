@@ -2,9 +2,37 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v2.1.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v2.2.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 #嘉立创EDA AI生态热身赛
+
+## 自动布线（KiCad 10）
+
+打开 `.kicad_pcb` 后，点击 **自动布线**，选择网络、线宽、间距、是否允许换层和尝试次数。默认只使用 F.Cu 与 B.Cu。六层或更多层的板可在允许列表中加入指定信号内层，例如 `F.Cu,In2.Cu,B.Cu`。请先核对叠层，避免把参考面用于走线。
+
+```bash
+bs autoroute --board project/main.kicad_pcb --out route-result --width 0.2 --gap 0.2 --width-for GND=0.35 --budget 16
+bs autoroute --board project/main.kicad_pcb --out route-clk --net CLK --layer F.Cu --layer In2.Cu --layer B.Cu
+```
+
+- 输入需要闭合的 Edge.Cuts 轮廓和带 UUID 的焊盘。KiCad CLI 10 提供未连接项。仅处理两端均能定位到同一网络焊盘的项目。已有走线不会被删除或移动。
+- 搜索使用水平、垂直和 45° 线段，可增加直径 0.6 mm、孔径 0.3 mm 的通孔。使用 `--no-vias` 禁止新孔。按网络设置线宽时要匹配完整网络名。路径受局部搜索窗口、网格和节点数限制，失败时会尝试更细网格。
+- 程序只写入工程外的新目录。同网路径成组复检，目标未连接须消失且不能增加违规、未连接或原理图差异。失败时回滚并复检。只有接受了走线才会保留 `candidate/`。查看 `routing.json`、`before.json` 和 `final.json` 核对结果。退出码 0 表示没有剩余未连接项，5 表示仍有未连接项或检查未完成。已有 DRC 警告仍需人工核查。
+- 适用于普通低速信号补线。搜索考虑焊盘包围盒、已布走线、过孔、板框和板级多边形禁布区，其他几何约束依赖原生 DRC。封装内禁布区或特殊板框可能被拒绝。没有自动处理差分、等长、阻抗、回流或功率要求。
+
+### 嘉立创 EDA 专业版自动补线（实验）
+
+打开 `.eprj3`，在「自动布线」里选择一个尚无走线、过孔或覆铜的双焊盘网络。当前限矩形或圆角矩形板框、最多 64 段（含换层）。优先同层，默认可在顶层和底层间通过直径 0.6 mm、孔径 12 mil 的通孔换层。可用 `--no-vias` 禁用。使用桌面铜层列表或重复 `--layer` 指定实际层名，例如 `--layer "Top Layer" --layer Inner1 --layer "Bottom Layer"`。内层仅允许明确标记为信号层且没有覆铜声明的层。请自行核对参考平面、回流和过孔工艺。请仅用于普通低速信号。
+
+```bash
+bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778 --gap 0.127 --grid 0.1 --plan-only
+```
+
+预览成功退出码为 0，`plan.json` 中 points 和 width 单位为 mil，path 单位为 mm。预览不写板，未验证覆铜间距、特殊规则及电气性能。省略 `--plan-only` 或使用桌面按钮会尝试调用本机编辑器在离线副本内布线。程序要求原生未连接项与焊盘匹配，保存重开后目标消失、无新增判词、网表和叠层不变、仅新增计划走线。失败丢弃工作副本。
+
+已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。加上 `--cross` 并换用新的输出目录可测试 KEY 网络跨层寻路（移除 9 段线和 2 个过孔）。以下为 BOOT1 和 KEY 各自独立的测试结果。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52409526266)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52409520477) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。KEY 走线使用顶层、底层和两个通孔，编辑器重算覆铜后复检。六层板内层寻路仅通过模拟测试。此处的原生工作流只运行布线专项，未复跑独立线宽回滚挑战。
+
+[下载 Windows x64 正式版](#windows-桌面版)
 
 ## 先读懂一块板
 
@@ -12,7 +40,7 @@
 
 「工程记忆」用来保存已确认的预算、选型理由、否决方案和待办。内容以明文保存在本机应用数据目录，按工程路径恢复，清空保存即可删除。覆盖同名工程后请重新核对。不要记录密钥。模型问答会带上这些笔记，云端发送前可预览并取消。
 
-[本版说明与使用边界](docs/v2.1.0/RELEASE.md) · [Windows 下载](#windows-桌面版)
+[本版说明与使用边界](docs/v2.2.0/RELEASE.md) · [Windows 下载](#windows-桌面版)
 
 ## 从电路目标到可检查的原型
 
@@ -20,18 +48,18 @@
 
 ## Windows 桌面版
 
-[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.1.0/BoardPhase-2.1.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.1.0/BoardPhase-2.1.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
 
 下载中断时，可在 PowerShell 中进入下载目录，使用以下命令断点续传。若文件校验失败请勿运行。也可从 [v2.0.0](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) 获取上一版。
 
 ```powershell
-$file = "BoardPhase-2.1.0-windows-x64.zip"
-$url = "https://github.com/Gray2006/board-phase/releases/download/v2.1.0/$file"
+$file = "BoardPhase-2.2.0-windows-x64.zip"
+$url = "https://github.com/Gray2006/board-phase/releases/download/v2.2.0/$file"
 curl.exe -fL --retry 3 -C - -o $file $url
 if ($LASTEXITCODE) { throw "下载未完成" }
 $expected = ((Invoke-RestMethod "$url.sha256") -split '\s+')[0]
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "校验失败" }
-Expand-Archive $file -DestinationPath BoardPhase-2.1.0
+Expand-Archive $file -DestinationPath BoardPhase-2.2.0
 ```
 
 安装后打开 **BoardPhase → 体验示例**，输入 `U1` 并按 Enter 定位。在右侧问「哪些电源线最窄？」。无需 Python、Git 或模型密钥。安装包未签名，请核对 SHA-256。
