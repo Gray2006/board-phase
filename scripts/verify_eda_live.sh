@@ -62,15 +62,19 @@ PY
 timeout 30 "$wrapper" mode query > "$out/mode.json" 2>"$out/mode.stderr"
 cat "$out/mode.json"
 # The global mode is not the session mode; verify the project session below.
-echo "native routing" > "$out/stage.txt"
-if ! python scripts/verify_eda_route.py "$root/public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3" "$root/route-test" --engine "$wrapper" > "$out/route.log" 2>&1; then
-    echo "::error::Routing failed $(tail -1 "$out/route.log" | cut -c1-350)"
-    if test -f "$root/route-test/route/native.json"; then
-        echo "::error::Editor $(head -c 400 "$root/route-test/route/native.json" | tr '\n' ' ')"
+# Run in a clean profile so routing and the rollback fixture cannot share editor state.
+if [[ ${4:-} == routing ]]; then
+    echo "native routing" > "$out/stage.txt"
+    if ! python scripts/verify_eda_route.py "$root/public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3" "$root/route-test" --engine "$wrapper" > "$out/route.log" 2>&1; then
+        echo "::error::Routing failed $(tail -1 "$out/route.log" | cut -c1-350)"
+        if test -f "$root/route-test/route/native.json"; then
+            echo "::error::Editor $(head -c 400 "$root/route-test/route/native.json" | tr '\n' ' ')"
+        fi
+        exit 1
     fi
-    exit 1
+    echo "::notice::Routing passed $(head -c 160 "$out/route.log")"
+    exit 0
 fi
-echo "::notice::Routing passed $(head -c 160 "$out/route.log")"
 # Copy the official repository fixture to a disposable local folder.
 echo "desktop startup" > "$out/stage.txt"
 cp -a "$root/public-sample/board/rev3-4layer" "$root/board-copy"
@@ -299,6 +303,7 @@ PY2
 # board-copy, never on the accepted candidate or upstream source.
 echo "rollback setup" > "$out/stage.txt"
 timeout 90 "$wrapper" open --path "$project" --headless true > "$out/challenge-open.json"
+echo "rollback session" > "$out/stage.txt"
 challenge_session=$(python - "$out/challenge-open.json" <<'PY2'
 import json,sys
 x=json.load(open(sys.argv[1],encoding="utf-8")); assert x["ok"] and x["value"]["mode"]=="OFFLINE"
@@ -307,6 +312,7 @@ PY2
 )
 # A first native probe can return ready:false while the project is loading.
 # Use the same production polling and exact-path guard that repairs use.
+echo "rollback readiness" > "$out/stage.txt"
 python - "$wrapper" "$challenge_session" "$project" > "$out/challenge-ready.json" <<'PY2'
 import json,sys
 from pathlib import Path
@@ -315,7 +321,9 @@ ready=Engine(sys.argv[1]).wait_project_ready(sys.argv[2],Path(sys.argv[3]))
 assert ready is True
 print(json.dumps({"ready":ready}))
 PY2
+echo "rollback injection" > "$out/stage.txt"
 timeout 360 "$wrapper" invoke --session "$challenge_session" --code-file "$PWD/scripts/inject_native_rollback_challenge.js" --timeout 330000 > "$out/challenge.json"
+echo "rollback response" > "$out/stage.txt"
 challenge=$(python - "$out/challenge.json" <<'PY2'
 import json,sys
 x=json.load(open(sys.argv[1],encoding="utf-8"));assert x["ok"] and x["value"]["ok"]
@@ -323,6 +331,7 @@ print("yes" if x["value"]["constructed"] else "no")
 PY2
 )
 cat "$out/challenge.json"
+echo "rollback close" > "$out/stage.txt"
 timeout 30 "$wrapper" session close "$challenge_session" --destroy > "$out/challenge-close.json"
 if [[ "$challenge" == yes ]]; then
 echo "rollback verification" > "$out/stage.txt"

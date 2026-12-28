@@ -75,6 +75,13 @@ jobs:
             echo "::error::Native checks failed at $(cat evidence/eda-ci/stage.txt 2>/dev/null || echo startup)"
             exit 1
           fi
+      - name: Verify routing in a fresh offline editor profile
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/routing"
+          mkdir -p "$root/public-sample/board"
+          cp -a "$RUNNER_TEMP/lceda/public-sample/board/rev3-4layer" "$root/public-sample/board/"
+          xvfb-run -a dbus-run-session -- bash scripts/verify_eda_live.sh "$EDA_EXE" "$root" "$GITHUB_WORKSPACE/evidence/eda-ci/routing" routing
       - name: Save diagnostic results only
         if: always()
         uses: actions/upload-artifact@v4
