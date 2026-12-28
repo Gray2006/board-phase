@@ -1,16 +1,25 @@
+#ifdef RoutingPreview
+#define Product "BoardPhase Routing Preview"
+#define Identity "BoardPhase.Desktop.RoutingPreview"
+#define Version "2.2.0-preview"
+#else
+#define Product "BoardPhase"
+#define Identity "BoardPhase.Desktop"
+#define Version "2.1.0"
+#endif
 [Setup]
-AppId=BoardPhase.Desktop
-AppName=BoardPhase
-AppVersion=2.1.0
+AppId={#Identity}
+AppName={#Product}
+AppVersion={#Version}
 AppPublisher=Gray2006
 AppPublisherURL=https://github.com/Gray2006/board-phase
-DefaultDirName={localappdata}\Programs\BoardPhase
+DefaultDirName={localappdata}\Programs\{#Product}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\dist
-OutputBaseFilename=BoardPhase-2.1.0-windows-x64
+OutputBaseFilename=BoardPhase-{#Version}-windows-x64
 Compression=lzma2/fast
 SolidCompression=yes
 UninstallDisplayIcon={app}\BoardPhase.exe
@@ -20,8 +29,8 @@ WizardStyle=modern
 Source: "..\..\dist\BoardPhase\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\BoardPhase"; Filename: "{app}\BoardPhase.exe"
-Name: "{autodesktop}\BoardPhase"; Filename: "{app}\BoardPhase.exe"
+Name: "{autoprograms}\{#Product}"; Filename: "{app}\BoardPhase.exe"
+Name: "{autodesktop}\{#Product}"; Filename: "{app}\BoardPhase.exe"
 
 [Run]
 Filename: "{app}\BoardPhase.exe"; Description: "Open BoardPhase"; Flags: postinstall nowait skipifsilent
