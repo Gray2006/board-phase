@@ -17,7 +17,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       EDA_URL: ${{ inputs.variant == 'china' && 'https://image.lceda.cn/files/lceda-pro-linux-x64-4.1.140.zip' || 'https://image.easyeda.com/files/easyeda-pro-linux-x64-4.1.140.zip' }}
       EDA_SHA256: ${{ inputs.variant == 'china' && 'a8e0c03a841c1d53e7eaf963186b25ed46fb1491777fa084d2a8ce7dc559571f' || '16337af2a30a3f792641b4712e0fb1114b07cc42f593c5b36ec2251ea94f90f3' }}
@@ -38,7 +38,14 @@ jobs:
       - name: Download official pinned client
         shell: bash
         run: |
-          curl --fail --location --retry 2 --connect-timeout 20 --max-time 480 --silent --show-error "$EDA_URL" -o "$RUNNER_TEMP/lceda/official.zip"
+          if [[ "$EDA_URL" == https://image.lceda.cn/* ]]; then
+            sudo apt-get install -y -qq aria2
+            timeout 1200 aria2c --continue=true --split=6 --max-connection-per-server=6 \
+              --check-certificate=true --max-tries=5 --retry-wait=10 --auto-file-renaming=false \
+              --checksum="sha-256=$EDA_SHA256" --dir="$RUNNER_TEMP/lceda" --out=official.zip "$EDA_URL"
+          else
+            curl --fail --location --retry 2 --connect-timeout 20 --max-time 480 --silent --show-error "$EDA_URL" -o "$RUNNER_TEMP/lceda/official.zip"
+          fi
           echo "$EDA_SHA256  $RUNNER_TEMP/lceda/official.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/lceda/official.zip" -d "$RUNNER_TEMP/lceda/client"
           exe=$(find "$RUNNER_TEMP/lceda/client" -type f \( -name lceda-pro -o -name easyeda-pro \) -print -quit)
@@ -64,7 +71,10 @@ jobs:
       - name: Connect to official editor and collect fresh checks
         shell: bash
         run: |
-          xvfb-run -a dbus-run-session -- bash scripts/verify_eda_live.sh "$EDA_EXE" "$RUNNER_TEMP/lceda" "$GITHUB_WORKSPACE/evidence/eda-ci"
+          if ! xvfb-run -a dbus-run-session -- bash scripts/verify_eda_live.sh "$EDA_EXE" "$RUNNER_TEMP/lceda" "$GITHUB_WORKSPACE/evidence/eda-ci"; then
+            echo "::error::Native checks failed at $(cat evidence/eda-ci/stage.txt 2>/dev/null || echo startup)"
+            exit 1
+          fi
       - name: Save diagnostic results only
         if: always()
         uses: actions/upload-artifact@v4
