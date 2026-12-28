@@ -30,9 +30,9 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 预览成功退出码为 0，`plan.json` 中 points 和 width 单位为 mil，path 单位为 mm。预览不写板，未验证覆铜间距、特殊规则及电气性能。省略 `--plan-only` 或使用桌面按钮会尝试调用本机编辑器在离线副本内布线。程序要求原生未连接项与焊盘匹配，保存重开后目标消失、无新增判词、网表和叠层不变、仅新增计划走线。失败丢弃工作副本。
 
-已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。加上 `--cross` 并换用新的输出目录可测试 KEY 网络跨层寻路（移除 9 段线和 2 个过孔）。以下为 BOOT1 结果。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52403184283)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52405203526) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。独立回滚挑战验证的是线宽试修，自动布线失败路径另有模拟测试。
+已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。加上 `--cross` 并换用新的输出目录可测试 KEY 网络跨层寻路（移除 9 段线和 2 个过孔）。以下为 BOOT1 和 KEY 各自独立的测试结果。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52409526266)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52409520477) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。KEY 走线使用顶层、底层和两个通孔，编辑器重算覆铜后复检。六层板内层寻路仅通过模拟测试。此处的原生工作流只运行布线专项，未复跑独立线宽回滚挑战。
 
-[下载含自动布线的 Windows x64 预览版](https://github.com/Gray2006/board-phase/actions/runs/52403179344/artifacts/18094373459)（需登录 GitHub，构建产物有保存期限）。解压后运行安装程序，预览版与正式版分目录安装。
+[下载含自动布线的 Windows x64 预览版](https://github.com/Gray2006/board-phase/actions/runs/52409566637/artifacts/18098216224)（需登录 GitHub，构建产物有保存期限）。解压后运行安装程序，预览版与正式版分目录安装。
 
 ## 先读懂一块板
 
