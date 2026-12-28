@@ -57,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--after", help="待复核 material.md")
     bench.add_argument("--rollback", action="store_true")
 
+    desktop = sub.add_parser("desktop",help="启动独立桌面客户端")
+    desktop.add_argument("project",nargs="?")
     demo = sub.add_parser("demo", help="离线跑通示例，生成 HTML 并核验")
     demo.add_argument("--out", default="evidence/demo")
     models = sub.add_parser("models", help="列出供应商和配置状态，不联网")
@@ -751,6 +753,13 @@ def cmd_corpus(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "desktop":
+        try:
+            from .desktop import main as launch
+        except ImportError:
+            return fail('请安装桌面依赖：python -m pip install -e ".[desktop]"', EXIT_INCOMPLETE)
+        return launch([args.project] if args.project else [])
 
     if args.command == "recheck":
         from .kicad import write_json_new
