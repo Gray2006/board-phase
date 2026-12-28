@@ -165,3 +165,63 @@ const assert=require("assert");
         ],
         check=True,
     )
+
+
+@pytest.mark.parametrize(
+    "field", ["viaType", "holeDiameter", "centerX", "viaDiameter", "netName"]
+)
+def test_saved_through_via(field):
+    task = {
+        **TASK,
+        "points": [[10, 20], [30, 20], [30, 20], [50, 20]],
+        "stack": [1, 1, 2, 2],
+        "drill": 12,
+        "diameter": 24,
+    }
+    before = {(*KEY, "old"): LINE}
+    via = {
+        "netName": "BOOT1",
+        "viaType": "NORMAL",
+        "centerX": 30,
+        "centerY": 20,
+        "holeDiameter": 12,
+        "viaDiameter": 24,
+    }
+    after = {
+        **before,
+        (*KEY, "a"): LINE,
+        (*KEY[:3], "VIA", "v"): via,
+        (*KEY, "b"): {**LINE, "layerId": 2, "startX": 30, "endX": 50},
+    }
+    er._check_records(before, after, task, ["a", "v", "b"])
+    via[field] = 99
+    with pytest.raises(ValueError):
+        er._check_records(before, after, task, ["a", "v", "b"])
+
+
+def test_six_layer_signal_selection(monkeypatch):
+    layers = ["Top", "I1", "I2", "I3", "I4", "Bottom"]
+    board = NS(
+        order=layers,
+        layers={
+            l: {"declared_type": "SIGNAL", "source_layer_id": i}
+            for l, i in zip(layers, [1, 15, 16, 17, 18, 2])
+        },
+        records=[{"kind": "pad", "net": "N", "id": i} for i in range(2)],
+    )
+    board.records.append({"kind": "zone", "net": "GND", "copper_layers": ["I2"]})
+    from shapely.geometry import box
+
+    geo = NS(
+        area=box(0, 0, 20, 10),
+        pads={0: ("N", 3, 5, ["Top"], 0.3), 1: ("N", 17, 5, ["Bottom"], 0.3)},
+        blocks=[(["Top", "Bottom"], None, box(9, 0, 11, 10))],
+    )
+    monkeypatch.setattr(er, "EdaGeometry", lambda _: geo)
+    selected = ["Top", "I1", "Bottom"]
+    task = er.plan(board, "N", 0.2, 0.2, 0.2, selected)
+    assert set(task["stack"]) == {1, 15, 2}
+    with pytest.raises(ValueError, match="覆铜"):
+        er.plan(board, "N", 0.2, 0.2, 0.2, layers)
+    with pytest.raises(ValueError, match="路径"):
+        er.plan(board, "N", 0.2, 0.2, 0.2, selected, False)

@@ -22,7 +22,7 @@ bs autoroute --board project/main.kicad_pcb --out route-clk --net CLK --layer F.
 
 ### 嘉立创 EDA 专业版自动补线（实验）
 
-打开 `.eprj3`，在「自动布线」里选择一个尚无走线、过孔或覆铜的双焊盘网络。当前限矩形或圆角矩形板框、同一外层、最多 64 段，不添加过孔。多层板保留原叠层，嘉立创内层换层布线尚未实现。请仅用于普通低速信号。
+打开 `.eprj3`，在「自动布线」里选择一个尚无走线、过孔或覆铜的双焊盘网络。当前限矩形或圆角矩形板框、最多 64 段（含换层）。优先同层，默认可在顶层和底层间通过直径 0.6 mm、孔径 12 mil 的通孔换层。可用 `--no-vias` 禁用。使用桌面铜层列表或重复 `--layer` 指定实际层名，例如 `--layer "Top Layer" --layer Inner1 --layer "Bottom Layer"`。内层仅允许明确标记为信号层且没有覆铜声明的层。请自行核对参考平面、回流和过孔工艺。请仅用于普通低速信号。
 
 ```bash
 bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778 --gap 0.127 --grid 0.1 --plan-only
@@ -30,7 +30,7 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 预览成功退出码为 0，`plan.json` 中 points 和 width 单位为 mil，path 单位为 mm。预览不写板，未验证覆铜间距、特殊规则及电气性能。省略 `--plan-only` 或使用桌面按钮会尝试调用本机编辑器在离线副本内布线。程序要求原生未连接项与焊盘匹配，保存重开后目标消失、无新增判词、网表和叠层不变、仅新增计划走线。失败丢弃工作副本。
 
-已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52403184283)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52405203526) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。独立回滚挑战验证的是线宽试修，自动布线失败路径另有模拟测试。
+已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。加上 `--cross` 并换用新的输出目录可测试 KEY 网络跨层寻路（移除 9 段线和 2 个过孔）。以下为 BOOT1 结果。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52403184283)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52405203526) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。独立回滚挑战验证的是线宽试修，自动布线失败路径另有模拟测试。
 
 [下载含自动布线的 Windows x64 预览版](https://github.com/Gray2006/board-phase/actions/runs/52403179344/artifacts/18094373459)（需登录 GitHub，构建产物有保存期限）。解压后运行安装程序，预览版与正式版分目录安装。
 

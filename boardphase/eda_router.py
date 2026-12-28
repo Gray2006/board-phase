@@ -17,7 +17,7 @@ from .engine import Engine, script_dir
 from .kicad import write_json_new
 from .layout import check_layout
 from .physical import Physical
-from .router import DRILL, VIA, pathfind
+from .router import VIA, pathfind
 
 
 class EdaGeometry:
@@ -133,7 +133,7 @@ def plan(board, net, width, gap, grid, layers=None, vias=True):
                     "pads": ids,
                     "layer": stack[0],
                     "stack": stack,
-                    "drill": round(DRILL / MIL, 4),
+                    "drill": 12,
                     "diameter": round(VIA / MIL, 4),
                     "width": round(width / MIL, 4),
                     "points": points,

@@ -84,7 +84,7 @@ const ids=[];
 try {
   for(let i=1;i<p.points.length;i++){
     const via=stack[i]!==stack[i-1];
-    if(via&&(stable(p.points[i])!==stable(p.points[i-1])||p.drill!==11.811||p.diameter!==23.622))throw Error("BAD_VIA");
+    if(via&&(stable(p.points[i])!==stable(p.points[i-1])||p.drill!==12||p.diameter!==23.622))throw Error("BAD_VIA");
     const line=via ? await eda.pcb_PrimitiveVia.create(p.net,...p.points[i],p.drill,p.diameter)
       : await eda.pcb_PrimitiveLine.create(p.net,stack[i],...p.points[i-1],...p.points[i],p.width,false);
     const id=await line.getState_PrimitiveId();
@@ -94,7 +94,7 @@ try {
   const after=(await fresh()).violations, current=await lines();
   for(const id of ids) if(!viaIDs.has(id)&&!current.delete(id))throw Error("MISSING_LINE");
   if(!equalLines(current,base)||stable(await config())!==stable(rules)||
-     after.some(target)||!subset(bag(after),bag(before)))throw Error("DRC_OR_STATE_CHANGED");
+     after.some(target)||!subset(bag(after),bag(before)))throw Error("DRC_OR_STATE_CHANGED "+JSON.stringify(after.filter(r=>target(r)||!bag(before).has(observation(r))).slice(0,2)));
   if(!(await eda.pcb_Document.save()))throw Error("SAVE_FAILED");
   return {ok:true,ids};
 } catch(err) {

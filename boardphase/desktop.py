@@ -334,7 +334,7 @@ class Window(QMainWindow):
             field.setSingleStep(0.05)
             field.setValue(0.2)
             form.addRow(title, field)
-        vias = QCheckBox("允许通孔换层（直径 0.6 mm，孔径 0.3 mm）")
+        vias = QCheckBox("允许通孔换层（直径 0.6 mm，孔径 12 mil）" if eda else "允许通孔换层（直径 0.6 mm，孔径 0.3 mm）")
         vias.setChecked(True)
         form.addRow(vias)
         if not eda:
