@@ -2,13 +2,13 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v2.1.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v2.2.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 #嘉立创EDA AI生态热身赛
 
-## 自动布线（开发版，KiCad 10）
+## 自动布线（KiCad 10）
 
-源码版打开 `.kicad_pcb` 后，点击 **自动布线**，选择网络、线宽、间距、是否允许换层和尝试次数。默认只使用 F.Cu 与 B.Cu。六层或更多层的板可在允许列表中加入指定信号内层，例如 `F.Cu,In2.Cu,B.Cu`。请先核对叠层，避免把参考面用于走线。已发布的 v2.1.0 安装程序不含此功能。
+打开 `.kicad_pcb` 后，点击 **自动布线**，选择网络、线宽、间距、是否允许换层和尝试次数。默认只使用 F.Cu 与 B.Cu。六层或更多层的板可在允许列表中加入指定信号内层，例如 `F.Cu,In2.Cu,B.Cu`。请先核对叠层，避免把参考面用于走线。
 
 ```bash
 bs autoroute --board project/main.kicad_pcb --out route-result --width 0.2 --gap 0.2 --width-for GND=0.35 --budget 16
@@ -32,7 +32,7 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。加上 `--cross` 并换用新的输出目录可测试 KEY 网络跨层寻路（移除 9 段线和 2 个过孔）。以下为 BOOT1 和 KEY 各自独立的测试结果。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52409526266)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52409520477) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。KEY 走线使用顶层、底层和两个通孔，编辑器重算覆铜后复检。六层板内层寻路仅通过模拟测试。此处的原生工作流只运行布线专项，未复跑独立线宽回滚挑战。
 
-[下载含自动布线的 Windows x64 预览版](https://github.com/Gray2006/board-phase/actions/runs/52409566637/artifacts/18098216224)（需登录 GitHub，构建产物有保存期限）。解压后运行安装程序，预览版与正式版分目录安装。
+[下载 Windows x64 正式版](#windows-桌面版)
 
 ## 先读懂一块板
 
@@ -40,7 +40,7 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 「工程记忆」用来保存已确认的预算、选型理由、否决方案和待办。内容以明文保存在本机应用数据目录，按工程路径恢复，清空保存即可删除。覆盖同名工程后请重新核对。不要记录密钥。模型问答会带上这些笔记，云端发送前可预览并取消。
 
-[本版说明与使用边界](docs/v2.1.0/RELEASE.md) · [Windows 下载](#windows-桌面版)
+[本版说明与使用边界](docs/v2.2.0/RELEASE.md) · [Windows 下载](#windows-桌面版)
 
 ## 从电路目标到可检查的原型
 
@@ -48,18 +48,18 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 ## Windows 桌面版
 
-[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.1.0/BoardPhase-2.1.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.1.0/BoardPhase-2.1.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
 
 下载中断时，可在 PowerShell 中进入下载目录，使用以下命令断点续传。若文件校验失败请勿运行。也可从 [v2.0.0](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) 获取上一版。
 
 ```powershell
-$file = "BoardPhase-2.1.0-windows-x64.zip"
-$url = "https://github.com/Gray2006/board-phase/releases/download/v2.1.0/$file"
+$file = "BoardPhase-2.2.0-windows-x64.zip"
+$url = "https://github.com/Gray2006/board-phase/releases/download/v2.2.0/$file"
 curl.exe -fL --retry 3 -C - -o $file $url
 if ($LASTEXITCODE) { throw "下载未完成" }
 $expected = ((Invoke-RestMethod "$url.sha256") -split '\s+')[0]
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "校验失败" }
-Expand-Archive $file -DestinationPath BoardPhase-2.1.0
+Expand-Archive $file -DestinationPath BoardPhase-2.2.0
 ```
 
 安装后打开 **BoardPhase → 体验示例**，输入 `U1` 并按 Enter 定位。在右侧问「哪些电源线最窄？」。无需 Python、Git 或模型密钥。安装包未签名，请核对 SHA-256。
