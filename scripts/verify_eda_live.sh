@@ -62,6 +62,15 @@ PY
 timeout 30 "$wrapper" mode query > "$out/mode.json" 2>"$out/mode.stderr"
 cat "$out/mode.json"
 # The global mode is not the session mode; verify the project session below.
+echo "native routing" > "$out/stage.txt"
+if ! python scripts/verify_eda_route.py "$root/public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3" "$root/route-test" --engine "$wrapper" > "$out/route.log" 2>&1; then
+    echo "::error::Routing failed $(tail -1 "$out/route.log" | cut -c1-350)"
+    if test -f "$root/route-test/route/native.json"; then
+        echo "::error::Editor $(head -c 400 "$root/route-test/route/native.json" | tr '\n' ' ')"
+    fi
+    exit 1
+fi
+echo "::notice::Routing passed $(head -c 160 "$out/route.log")"
 # Copy the official repository fixture to a disposable local folder.
 echo "desktop startup" > "$out/stage.txt"
 cp -a "$root/public-sample/board/rev3-4layer" "$root/board-copy"

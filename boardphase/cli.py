@@ -142,6 +142,20 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
+    router = sub.add_parser("autoroute", help="KiCad 10 / 嘉立创实验版副本自动布线与原生 DRC 复检")
+    router.add_argument("--board", type=Path, required=True)
+    router.add_argument("--out", type=Path, required=True)
+    router.add_argument("--engine")
+    router.add_argument("--plan-only", action="store_true", help="嘉立创仅生成未验证路径")
+    router.add_argument("--net", action="append", default=[], help="只处理指定网络，可重复")
+    router.add_argument("--layer", action="append", help="允许的铜层，可重复。默认 F.Cu、B.Cu")
+    router.add_argument("--width", type=float, default=0.2, help="默认线宽 mm")
+    router.add_argument("--width-for", action="append", default=[], metavar="NET=MM")
+    router.add_argument("--gap", type=float, default=0.2, help="搜索间距 mm")
+    router.add_argument("--grid", type=float, default=0.2, help="初始网格 mm")
+    router.add_argument("--no-vias", action="store_true", help="禁止新增过孔")
+    router.add_argument("--budget", type=int, default=16, help="最多尝试的焊盘对数，1 到 64")
+
     trials = sub.add_parser("trials", help="独立副本比较三种原生试修顺序")
     trials.add_argument("--board", type=Path, required=True)
     trials.add_argument("--out", type=Path, required=True)
@@ -814,6 +828,23 @@ def main(argv: list[str] | None = None) -> int:
                       "limits": "不将失败、缺失数据或未完成候选视为通过"}
             print(json.dumps(result, ensure_ascii=False))
             return EXIT_INCOMPLETE
+
+    if args.command == "autoroute":
+        from .router import route
+        try:
+            widths = {}
+            for spec in args.width_for:
+                name, sep, value = spec.rpartition("=")
+                if not sep or not name or name in widths:
+                    raise ValueError("请按 --width-for 网络名=毫米 指定唯一线宽")
+                widths[name] = float(value)
+            result = route(args.board, args.out, args.engine, layers=args.layer, plan_only=args.plan_only,
+                           selected=args.net, widths=widths, width=args.width, gap=args.gap,
+                           grid=args.grid, vias=not args.no_vias, budget=args.budget)
+            print(json.dumps(result, ensure_ascii=False))
+            return EXIT_INCOMPLETE if result.get("remaining") else EXIT_OK
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
 
     if args.command == "trials":
         from .trials import run

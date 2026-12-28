@@ -8,7 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QInputDialog, QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
+    QCheckBox, QDoubleSpinBox, QSpinBox, QInputDialog, QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
     QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
     QDialogButtonBox, QFileDialog, QMessageBox, QSplitter, QProgressBar,
 )
@@ -123,6 +123,9 @@ class Window(QMainWindow):
         strip.addWidget(self.info,1)
         self.views=QComboBox()
         self.views.currentIndexChanged.connect(self.view)
+        self.router=button("自动布线",self.autoroute)
+        self.router.setToolTip("在副本上补齐未连接的焊盘对")
+        strip.addWidget(self.router)
         self.memory=button("工程记忆", self.edit_notes)
         strip.addWidget(self.memory)
         strip.addWidget(self.views)
@@ -169,6 +172,8 @@ class Window(QMainWindow):
         for widget in (self.manual,self.audit,self.results,self.send,self.views,self.memory):
             widget.setEnabled(ready and self.current is not None)
         self.audit.setEnabled(ready and self.current is not None and self.current.source!=DEMO)
+        self.router.setEnabled(bool(ready and self.current and self.current.source != DEMO
+                                    and self.current.board.engine in ("kicad","easyeda")))
         self.restore.setEnabled(ready and len(self.snapshots)>1)
         self.repair.setEnabled(bool(ready and self.current and self.current.facts["issues"] is not None))
         self.mode.setText("原板问答   /   "+self.settings.value("provider","offline"))
@@ -296,6 +301,75 @@ class Window(QMainWindow):
 
     def check(self):
         self.load(self.current.source,True,self.current.facts["intent"])
+
+    def autoroute(self):
+        from .workbench import route_copy
+        snap = self.current
+        dialog = QDialog(self)
+        eda = snap.board.engine == "easyeda"
+        dialog.setWindowTitle("自动布线 · " + ("嘉立创实验版" if eda else "KiCad 10"))
+        form = QFormLayout(dialog)
+        form.addRow(label("仅补连原板焊盘对。在新副本上逐条复检，新增违规自动回滚。"))
+        nets = QComboBox()
+        from collections import Counter
+        pads = Counter(r["net"] for r in snap.board.records if r["kind"]=="pad" and r["net"])
+        used = {r["net"] for r in snap.board.records if r["kind"] in ("trace","via","zone")}
+        if eda:
+            form.addRow(label("实验功能，仅支持同一外层双焊盘网络，需本地原生编辑器。"))
+        else:
+            nets.addItem("全部未连接网络", None)
+        for net in sorted(pads):
+            if not eda or (pads[net]==2 and net not in used):
+                nets.addItem(net, net)
+        if not nets.count():
+            QMessageBox.information(self,"自动布线","没有可补线的双焊盘网络。")
+            return
+        form.addRow("网络", nets)
+        if not eda:
+            layers = QLineEdit("F.Cu,B.Cu")
+            form.addRow("允许走线的铜层", layers)
+            form.addRow(label("可选层 · " + ", ".join(snap.board.order)))
+        width, gap = QDoubleSpinBox(), QDoubleSpinBox()
+        for field, title in ((width,"线宽 mm"), (gap,"间距 mm")):
+            field.setRange(0.05, 2)
+            field.setSingleStep(0.05)
+            field.setValue(0.2)
+            form.addRow(title, field)
+        if not eda:
+            vias = QCheckBox("允许通孔换层（直径 0.6 mm，孔径 0.3 mm）")
+            vias.setChecked(True)
+            form.addRow(vias)
+            budget = QSpinBox()
+            budget.setRange(1,64)
+            budget.setValue(16)
+            form.addRow("最多尝试焊盘对",budget)
+            form.addRow(label("内层须显式指定。差分、等长、阻抗及回流需另行复核。"))
+        form.addRow(button("生成布线副本", dialog.accept, True))
+        if not dialog.exec():
+            return
+        settings = dict(selected=[nets.currentData()] if nets.currentData() else [],
+                        width=width.value(), gap=gap.value())
+        if not eda:
+            settings.update(layers=[v.strip() for v in layers.text().replace("，",",").split(",")],
+                            vias=vias.isChecked(), budget=budget.value())
+        engine = self.settings.value(snap.board.engine,"") or None
+        self.start("自动布线并运行原生 DRC…",
+                   lambda: route_copy(snap, self.root, engine, **settings), self.routed)
+
+    def routed(self, payload):
+        result, folder, candidate = payload
+        self.history.appendPlainText(
+            f'自动布线 · 未连接 {result["before"]} → {result["remaining"]}，'
+            f'接受 {result["accepted"]}，回滚 {result["rolled_back"]}，'
+            f'其他 DRC 观察 {result["violations"]}。\n报告 · {folder}')
+        if candidate:
+            self.snapshots.append(candidate)
+            self.views.addItem(f'布线对照 · {len(self.snapshots)-1}')
+            self.views.setCurrentIndex(len(self.snapshots)-1)
+            self.history.appendPlainText(f"可编辑副本 · {candidate.candidate}\n请人工复核，问答仍针对原板。")
+        else:
+            self.views.setCurrentIndex(0)
+            self.history.appendPlainText("未生成可接受的新增走线，请查看 routing.json 和 before.json。")
 
     def preview(self):
         s=self.current

@@ -86,6 +86,26 @@ def inspect_board(path, root, intent="", native=False, engine=None, manuals=None
     return snapshot
 
 
+def route_copy(snapshot, root, engine, **settings):
+    from .router import route
+    snapshot.check()
+    folder = workspace(snapshot.source, root) / "routing"
+    result = route(snapshot.source, folder, engine, **settings)
+    snapshot.check()
+    candidate = None
+    if result["candidate"]:
+        path = folder / result["candidate"]
+        board = Physical(snapshot.board.engine, path)
+        if board.source_hash != result["board_sha256"]:
+            raise ValueError("布线候选已发生变化，请重新生成")
+        report = folder / "comparison.html"
+        report.write_text(render(snapshot.board, board), encoding="utf-8")
+        candidate = Snapshot(snapshot.source, snapshot.board, report, snapshot.manifest,
+                             snapshot.facts, path)
+    snapshot.check()
+    return result, folder, candidate
+
+
 def try_copy(snapshot,root,engine=None):
     from .trials import run
     from .repair_report import build_report

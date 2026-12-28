@@ -6,6 +6,32 @@
 
 #嘉立创EDA AI生态热身赛
 
+## 自动布线（开发版，KiCad 10）
+
+源码版打开 `.kicad_pcb` 后，点击 **自动布线**，选择网络、线宽、间距、是否允许换层和尝试次数。默认只使用 F.Cu 与 B.Cu。六层或更多层的板可在允许列表中加入指定信号内层，例如 `F.Cu,In2.Cu,B.Cu`。请先核对叠层，避免把参考面用于走线。已发布的 v2.1.0 安装程序不含此功能。
+
+```bash
+bs autoroute --board project/main.kicad_pcb --out route-result --width 0.2 --gap 0.2 --width-for GND=0.35 --budget 16
+bs autoroute --board project/main.kicad_pcb --out route-clk --net CLK --layer F.Cu --layer In2.Cu --layer B.Cu
+```
+
+- 输入需要闭合的 Edge.Cuts 轮廓和带 UUID 的焊盘。KiCad CLI 10 提供未连接项。仅处理两端均能定位到同一网络焊盘的项目。已有走线不会被删除或移动。
+- 搜索使用水平、垂直和 45° 线段，可增加直径 0.6 mm、孔径 0.3 mm 的通孔。使用 `--no-vias` 禁止新孔。按网络设置线宽时要匹配完整网络名。路径受局部搜索窗口、网格和节点数限制，失败时会尝试更细网格。
+- 程序只写入工程外的新目录。同网路径成组复检，目标未连接须消失且不能增加违规、未连接或原理图差异。失败时回滚并复检。只有接受了走线才会保留 `candidate/`。查看 `routing.json`、`before.json` 和 `final.json` 核对结果。退出码 0 表示没有剩余未连接项，5 表示仍有未连接项或检查未完成。已有 DRC 警告仍需人工核查。
+- 适用于普通低速信号补线。搜索考虑焊盘包围盒、已布走线、过孔、板框和板级多边形禁布区，其他几何约束依赖原生 DRC。封装内禁布区或特殊板框可能被拒绝。没有自动处理差分、等长、阻抗、回流或功率要求。
+
+### 嘉立创 EDA 专业版自动补线（实验）
+
+打开 `.eprj3`，在「自动布线」里选择一个尚无走线、过孔或覆铜的双焊盘网络。当前限矩形或圆角矩形板框、同一外层、最多 64 段，不添加过孔。多层板保留原叠层，嘉立创内层换层布线尚未实现。请仅用于普通低速信号。
+
+```bash
+bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778 --gap 0.127 --grid 0.1 --plan-only
+```
+
+预览成功退出码为 0，`plan.json` 中 points 和 width 单位为 mil，path 单位为 mm。预览不写板，未验证覆铜间距、特殊规则及电气性能。省略 `--plan-only` 或使用桌面按钮会尝试调用本机编辑器在离线副本内布线。程序要求原生未连接项与焊盘匹配，保存重开后目标消失、无新增判词、网表和叠层不变、仅新增计划走线。失败丢弃工作副本。
+
+已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。原生写入和回滚目前只通过模拟接口测试，尚待真实编辑器验证。
+
 ## 先读懂一块板
 
 拖入工程，查看「原板电路推断」，再问「这块板的用途是什么」「各内层有哪些参考面」。以官方 Prompt Badge 四层板为例，板相会列出 CH32V203 与两颗 HT16K33 的两组疑似 I²C 总线，展示 Inner1 地铜与 Inner2 的 5V 铜。下方的原生检查单独列出编辑器判词。
