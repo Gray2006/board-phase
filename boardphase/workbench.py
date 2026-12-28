@@ -81,7 +81,7 @@ def inspect_board(path, root, intent="", native=False, engine=None, manuals=None
             for row in BoardTopology(evidence).interfaces()
         ]
     facts["research"] = research
-    report.write_text(render(board,research=research),encoding="utf-8")
+    report.write_text(render(board,research=research,first_metrics=metrics),encoding="utf-8")
     snapshot.check()
     return snapshot
 

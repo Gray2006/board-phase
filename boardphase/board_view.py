@@ -43,7 +43,7 @@ def arc_path(r, start, end):
     return f'path d="M{x},{y} A{radius},{radius} 0 {large} {sweep} {u},{v}"'
 
 
-def render(first, second=None, research=None, native=False):
+def render(first, second=None, research=None, native=False, *, first_metrics=None):
     boards = [first] + ([second] if second else [])
     delta = compare(first, second, limit=100) if second else None
     changed = set()
@@ -57,7 +57,7 @@ def render(first, second=None, research=None, native=False):
     sign = -1 if first.engine=="easyeda" else 1
     for i,board in enumerate(boards):
         issues = {o["id"] for f in board.findings if not f.get("excluded") for o in f["resolved_objects"]}
-        metrics=analyze(board)
+        metrics = first_metrics if i == 0 and first_metrics is not None else analyze(board)
         analyses.append(metrics)
         points.extend((x,y*sign) for x,y in metrics["bounds"])
         shapes = []

@@ -79,3 +79,22 @@ def test_stack_isolates_reference_nets_and_via_spans(count):
     assert rows[-1]["projection_review"] == 1
     board.filled[1] = (order[-2], "AGND", board.filled[1][2])
     assert analyze(board)["stack"][-1]["covered"] == 1
+
+
+def test_placeholder_is_not_a_shared_component():
+    board = SimpleNamespace(records=[
+        {"kind":"component", "component_ref":"REF**", "value":"STM32F103"},
+        {"kind":"component", "component_ref":"REF**", "value":"BME680"},
+        {"kind":"pad", "component_ref":"REF**", "pin":"1", "net":"VCC"}])
+    result = design.review(board, "")["circuit"]
+    assert not result["modules"] and not result["power"]
+
+
+def test_ground_via_must_cover_signal_span():
+    from boardphase.copper import analyze
+    order = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
+    board = SimpleNamespace(engine="kicad", order=order, records=[
+        dict(kind="via", net="GND", span_layers=order[:2], center_mm=[1,1]),
+        dict(kind="via", net="GND", span_layers=order, center_mm=[1,5]),
+        dict(kind="via", net="CLK", id="signal", span_layers=order[1:4], center_mm=[1,1])])
+    assert "4.00 mm" in analyze(board)["gaps"][0][2]

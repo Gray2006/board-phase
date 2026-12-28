@@ -9,3 +9,17 @@ Windows x64 用户可选择 Assets 中的 EXE 或 ZIP。ZIP 内为同一安装�
 - 「工程记忆」保存用户确认的需求、预算和决策。按路径恢复，清空可删除。云端问答仍需逐次确认。
 - 「查手册」支持固定版本缓存和部分 TI、ST 系列的官网查询。需要 pdftotext。仅型号匹配的资料需人工核实版本。
 - 「预览试修」在三个独立副本上比较正序、逆序、最小改动优先，复检后列出候选与重复文件。需要原生编辑器。嘉立创限符合条件的顶层直线线宽，KiCad 另支持受限的独立丝印移动。请人工核实候选。
+
+## 多层板实测
+
+| 工程 | 铜层 | 走线记录 | 过孔 | 验证范围 |
+|---|---:|---:|---:|---|
+| Prompt Badge | 4 | 2,475 | 380 | 嘉立创源记录、两组总线、内层 GND 与 5V |
+| CM5 Minima | 6 | 2,084 | 444 | 报告、KiCad 原生检查，295 条观察 |
+| RoyalBlue54L Feather | 8 | 943 | 183 | 报告、KiCad 原生检查，509 条观察 |
+| Jetson AGX Thor Baseboard | 10 | 22,151 | 3,235 | 源记录与逐层报告 |
+| VME WREN | 12 | 26,650 | 4,374 | 源记录与逐层报告 |
+
+嘉立创案例来自 [官方示例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer)。其余板来自 Debian trixie-backports 的 kicad-demos 10.0.9+dfsg-1~bpo13+1，使用 KiCad CLI 10.0.9。观察含排除项和库警告，并非错误数。使用命令 `bs design --board 文件.kicad_pcb --intent 多层板 --out report.html` 可生成报告。未重新分发工程。
+
+KiCad PCB 文件读取上限 96 MiB。大文件可能占用数 GB 内存。无法可靠解析的填充只作近似显示，不纳入覆盖结论。16 层仅跑构造测试。尚未验证多层自动布线或制造可行性。

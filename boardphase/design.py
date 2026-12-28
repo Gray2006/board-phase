@@ -122,6 +122,9 @@ def review(board, intent, folder=None, fetch=False, cache=None):
     pins = defaultdict(lambda: defaultdict(set))
     parts, anchors = {}, {}
     for r in board.records:
+        # KiCad logos and mounting graphics can share an unassigned reference.
+        if (r.get("component_ref") or "").upper() in {"REF**", "REF?", "?"}:
+            continue
         if r["kind"] == "component" and r.get("value") and r.get("component_ref"):
             ref = r["component_ref"]
             if ref in parts:
@@ -137,12 +140,14 @@ def review(board, intent, folder=None, fetch=False, cache=None):
             continue
         if part not in docs:
             if len(docs) >= 64:
-                raise ValueError("手册型号过多，建议分板复核")
+                unknown.add(part)
+                errors.setdefault("查询上限", "已达到 64 种型号，剩余型号请分板复核")
+                continue
             try:
                 docs[part] = (document(part, folder, fetch, cache) if cache else
                               document(part, folder, fetch))
             except (OSError, ValueError) as exc:
-                if not fetch or folder:
+                if not cache and (not fetch or folder):
                     raise
                 errors[part] = str(exc)[:240]
                 docs[part] = None

@@ -5,7 +5,7 @@ from html import escape
 import re
 
 from shapely.geometry import LineString, Point, Polygon
-from shapely import union_all, prepare, make_valid, get_parts
+from shapely import STRtree, union_all, prepare, make_valid, get_parts
 
 MIL = 0.0254
 
@@ -209,8 +209,11 @@ def analyze(board):
                            if name in neighbors]
         stack[layer]["references"] = [f"{name} · {net}" for name, net, _ in adjacent[layer]]
         stack[layer]["copper"] = sorted(stack[layer]["copper"])
-    vias=[(tuple(map(float,r["center_mm"])),set(r["span_layers"])) for r in board.records
-          if r["kind"]=="via" and ground(r["net"]) and r["center_mm"] and r["span_layers"]]
+    via_groups = defaultdict(list)
+    for r in board.records:
+        if r["kind"] == "via" and ground(r["net"]) and r["center_mm"] and r["span_layers"]:
+            via_groups[frozenset(r["span_layers"])].append(Point(*map(float, r["center_mm"])))
+    indexes = {span: STRtree(points) for span, points in via_groups.items()}
     rails=defaultdict(list)
     gaps=[]
     for r in board.records:
@@ -221,8 +224,10 @@ def analyze(board):
                 if layer in stack:
                     stack[layer]["spans"] += 1
         if r["kind"]=="via" and r["span_layers"] and r["center_mm"] and not (ground(r["net"]) or power(r["net"])):
-            pos=tuple(map(float,r["center_mm"]))
-            near=min((dist(pos,p) for p,span in vias if set(r["span_layers"])<=span),default=None)
+            pos = Point(*map(float, r["center_mm"]))
+            required = set(r["span_layers"])
+            near = min((pos.distance(tree.geometries[tree.nearest(pos)])
+                        for span, tree in indexes.items() if required <= span), default=None)
             if near is None or near>2:
                 stats["via_review"]+=1
                 gaps.append((r["id"],r["net"],"未找到同跨度地过孔" if near is None else f"最近覆盖跨度的地过孔 {near:.2f} mm"))
