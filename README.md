@@ -2,13 +2,17 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v1.6.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v2.0.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 #嘉立创EDA AI生态热身赛
 
+## 从电路目标到可检查的原型
+
+**生成原型** 可创建分压、RC 高通或低通 KiCad 教学工程，完成原理图、布局、走线和原生错误检查。打开真实工程后，使用 **查手册** 获取厂商页码，再结合原板引脚与最近三轮对话追问。支持范围见[三个可复现实例与验证边界](docs/v2.0.0/README.md#从意图到教学原型)。复杂板仍需工程师设计，自动试修仅处理受支持的线宽问题。
+
 ## Windows 桌面版
 
-[下载安装程序 · Windows x64](https://github.com/Gray2006/board-phase/releases/download/v1.6.0/BoardPhase-1.6.0-windows-x64.exe) · [版本与校验文件](https://github.com/Gray2006/board-phase/releases/tag/v1.6.0) · [图形界面入门](docs/v1.6.0/README.md)
+[下载安装程序 · Windows x64](https://github.com/Gray2006/board-phase/releases/download/v2.0.0/BoardPhase-2.0.0-windows-x64.exe) · [版本与校验文件](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) · [图形界面入门](docs/v2.0.0/README.md)
 
 安装后打开 **BoardPhase → 体验示例**，输入 `U1` 并按 Enter 定位。在右侧问「哪些电源线最窄？」。无需 Python、Git 或模型密钥。安装包未签名，请核对 SHA-256。
 
@@ -26,6 +30,8 @@ bs design --board "项目/板子.eprj3" --intent "SPI 运动传感器供电与�
 
 | 目标 | 验收方法与结果 |
 |---|---|
+| 桌面原型生成 | 分压、低通和高通三例通过 KiCad 10.0.8 错误级 ERC、DRC 与一致性检查，仍有库警告 |
+| 工程追问 | BME680 手册与引脚复核、低通原型 R1 跨轮定位，刷新工程清除上下文 |
 | 嘉立创 EDA 工程审板 | 官方四层 Prompt Badge 可读取、切层和定位，映射 719 个焊盘 |
 | 按型号查手册 | 5 家厂商 9 份固定版 PDF 通过下载和指纹校验，U5 由本地模型选择复核项 |
 | PCB 图形对照 | 两版同步缩放与定位。KiCad 可附原生逐层 SVG，嘉立创图为源记录投影，仍有未覆盖图元 |

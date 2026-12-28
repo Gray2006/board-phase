@@ -6,7 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
+    QInputDialog, QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
     QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
     QDialogButtonBox, QFileDialog, QMessageBox, QSplitter, QProgressBar,
 )
@@ -14,7 +14,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineSettings
 
 from . import __version__
-from .workbench import inspect_board, evidence_for, ask, try_copy
+from .workbench import inspect_board, evidence_for, ask, try_copy, pin_answer
 
 DEMO = Path(__file__).with_name("demo.kicad_pcb")
 
@@ -98,12 +98,14 @@ class Window(QMainWindow):
         bar.addWidget(label("板相  /  BoardPhase","mark"))
         self.open=button("打开工程",self.choose,True)
         self.sample=button("体验示例",lambda: self.load(DEMO))
+        self.create=button("生成原型",self.prototype)
+        self.manual=button("查手册",self.research)
         self.audit=button("原生审板",self.check)
         self.repair=button("预览试修",self.preview)
         self.configure=button("模型与引擎",self.config)
         self.results=button("报告目录",self.folder)
         bar.addStretch()
-        for item in (self.open,self.sample,self.audit,self.repair,self.results,self.configure):
+        for item in (self.open,self.sample,self.create,self.manual,self.audit,self.repair,self.results,self.configure):
             bar.addWidget(item)
         layout.addWidget(top)
         self.progress=QProgressBar()
@@ -158,9 +160,9 @@ class Window(QMainWindow):
     def enabled(self):
         ready=self.job is None
         self.progress.setVisible(not ready)
-        for widget in (self.open,self.sample,self.configure):
+        for widget in (self.open,self.sample,self.create,self.configure):
             widget.setEnabled(ready)
-        for widget in (self.audit,self.results,self.send,self.views):
+        for widget in (self.manual,self.audit,self.results,self.send,self.views):
             widget.setEnabled(ready and self.current is not None)
         self.audit.setEnabled(ready and self.current is not None and self.current.source!=DEMO)
         self.restore.setEnabled(ready and len(self.snapshots)>1)
@@ -212,13 +214,36 @@ class Window(QMainWindow):
         if path:
             self.load(path)
 
-    def load(self,path,native=False):
+    def prototype(self):
+        from .synthesis import generate
+        from uuid import uuid4
+        goal,ok=QInputDialog.getItem(self,"生成 KiCad 教学工程","固定参数，需 KiCad 10，不能直接投产",
+            ["分压 · 10k / 10k","RC 低通 · 10k / 100nF","RC 高通 · 100nF / 10k"],0,False)
+        if not ok:
+            return
+        target=self.root.parent/"prototypes"/uuid4().hex
+        engine=self.settings.value("kicad","") or "kicad-cli"
+        def build():
+            path=generate(goal,target,engine)
+            return inspect_board(path,self.root,intent=goal,native=True,engine=engine)
+        self.start("生成原理图和布线，检查 ERC、DRC 与一致性…",build,self.loaded)
+
+    def research(self):
+        intent,ok=QInputDialog.getText(self,"查手册","复核目标（需安装 pdftotext）",text="供电、接口与去耦")
+        if not ok or not intent.strip():
+            return
+        if not self.confirm("访问厂商网站","按已知型号请求固定厂商 PDF，厂商可看到所查型号。不会上传工程。刷新报告将清空对话和候选视图。"):
+            return
+        self.load(self.current.source,self.current.facts["issues"] is not None,intent,True)
+
+    def load(self,path,native=False,intent="",fetch=False):
         key="kicad" if Path(path).suffix==".kicad_pcb" else "easyeda"
         engine=self.settings.value(key,"") or None
         self.start("原生检查中…" if native else "读取工程…",
-                   lambda:inspect_board(path,self.root,native=native,engine=engine),self.loaded)
+                   lambda:inspect_board(path,self.root,intent=intent,native=native,engine=engine,fetch=fetch),self.loaded)
 
     def loaded(self,snap):
+        self.turns=[]
         self.current=snap
         self.title.setText("教学片段 · 仅演示" if snap.source==DEMO else snap.source.name)
         self.title.setToolTip(str(snap.source))
@@ -226,6 +251,8 @@ class Window(QMainWindow):
         status="未运行原生检查" if f["issues"] is None else f'PCB 提示 {len(f["issues"])}'
         self.info.setText(f'{len(snap.board.order)} 层  ·  {f["counts"].get("component",0)} 器件  ·  {status}')
         self.history.setPlainText(f"已读取 {snap.source.name}\n{status}。\n\n几何提示需结合原理图和设计目标复核。")
+        if f.get("intent"):
+            self.history.appendPlainText(f["intent"]+" · "+str(snap.source.parent)+"\n匹配手册 "+str(len(f["research"]["chips"]))+" 份")
         self.snapshots=[snap]
         self.views.clear()
         self.views.addItem("原板报告")
@@ -345,13 +372,13 @@ class Window(QMainWindow):
         if not q or not self.current or self.job:
             return
         try:
-            data=evidence_for(self.current,q)
+            data=evidence_for(self.current,q,self.turns)
         except (OSError,ValueError) as exc:
             QMessageBox.warning(self,"请刷新工程",str(exc))
             return
         provider=self.settings.value("provider","offline")
         model=self.settings.value("model","")
-        if provider not in ("offline","ollama","gguf"):
+        if not pin_answer(data) and provider not in ("offline","ollama","gguf"):
             dialog=QDialog(self)
             dialog.setWindowTitle("确认发送到 "+provider)
             layout=QVBoxLayout(dialog)
@@ -366,8 +393,11 @@ class Window(QMainWindow):
                 return
         self.question.clear()
         self.history.appendPlainText("\n你　"+q)
+        def answered(reply):
+            self.history.appendPlainText("板相　"+reply)
+            self.turns=(self.turns+[dict(question=q,answer=reply[:500])])[-3:]
         self.start("查询中…",lambda:ask(data,provider,model,self.key,approved=True),
-                   lambda reply:self.history.appendPlainText("板相　"+reply))
+                   answered)
 
 
 def main(argv=None):
