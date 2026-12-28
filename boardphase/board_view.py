@@ -121,12 +121,29 @@ def render(first, second=None, research=None, native=False):
     notes = ""
     if research:
         notes = '<h2>设计目标 · '+esc(research["intent"])+'</h2>'
+        if graph := research.get("circuit"):
+            notes += '<h2>原板电路推断 · ' + esc(graph["summary"]) + '</h2>'
+            notes += '<p>根据型号和焊盘网络推断，供电方向、总线模式与上拉阻值仍需核实。</p>'
+            for ref, module in graph["modules"].items():
+                notes += f'<p>{esc(module["role"])}候选 · {esc(ref)} {esc(module["value"])} · {esc(", ".join(module["nets"]))}</p>'
+            for rail, pads in graph["power"].items():
+                notes += f'<details><summary>供电候选 · {esc(rail)} · {len(pads)} 个焊盘</summary>{esc(", ".join(pads))}</details>'
+            for link in graph["links"]:
+                notes += f'<p>网络关联 · {esc(link)}</p>'
+            for bus in graph["buses"]:
+                notes += f'<p>I²C 候选 · {esc(bus["scl"])} / {esc(bus["sda"])} · 共用器件 {esc(", ".join(bus["shared"]))}</p>'
+                for line, pulls in bus["pulls"].items():
+                    if pulls:
+                        notes += f'<p>{esc(line)} 上拉候选 · {esc(", ".join(pulls))}</p>'
+            notes += "".join("<p>请确认 · " + esc(q) + "</p>" for q in graph["questions"])
         for hint in research.get("interfaces", []):
             target = hint.get("component") or hint.get("common_components_preview")
             notes += f'<p>接口假设 · {esc(target)} · {esc(hint["protocol_hint"])} · {esc(hint["basis"])}。请核对模式选择与设计目标，信号名称不能证明工作模式。</p>'
+        for part, message in research.get("manual_errors", {}).items():
+            notes += f'<p>手册未引用 · {esc(part)} · {esc(message)}</p>'
         for chip in research["chips"]:
             manual = chip["manual"]
-            notes += f'<h3>{esc(chip["ref"])} · {esc(chip["part"])}</h3><p>{esc(manual["source"])} · {"固定版本" if manual["pinned"] else "本地未认证"} · {manual["sha256"]}</p>'
+            notes += f'<h3>{esc(chip["ref"])} · {esc(chip["part"])}</h3><p>{esc(manual["source"])} · {"固定版本" if manual["pinned"] else "型号匹配，版本未认证"} · {manual["sha256"]}</p>'
             notes += '<p>'+esc(chip["pins"])+'</p>' + ''.join('<p>'+esc(c)+'</p>' for c in chip["checks"])
             notes += '<details><summary>检索片段</summary>'+''.join(f'<p>p.{p["page"]} {esc(p["text"])}</p>' for p in chip["passages"])+'</details>'
         notes += '<p>未匹配手册 · '+esc(", ".join(research["unknown"]) or "无")+'</p>'

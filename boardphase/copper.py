@@ -162,6 +162,9 @@ def analyze(board):
     extra=[]
     bounds=[]
     planes=defaultdict(list)
+    stack = {layer: dict(layer=layer, copper=set(), traces=0, spans=0,
+                         covered=0, projection_review=0, reference_unknown=0)
+             for layer in board.order}
     pins=defaultdict(list)
     for kind,layers,net,obj in features(board,stats):
         stats[kind]+=1
@@ -173,8 +176,11 @@ def analyze(board):
             rings=[obj.exterior,*obj.interiors]
             path=" ".join("M"+" ".join(f"{x:.5f},{y:.5f}" for x,y in ring.coords)+"Z" for ring in rings)
             shape=f'<path d="{path}" fill-rule="evenodd" fill="#398c78" opacity=".28"/>'
-            if kind!="approx" and ground(net):
-                planes[label].append(obj)
+            if kind != "approx" and len(layers) == 1 and label in stack:
+                if ground(net) or power(net):
+                    stack[label]["copper"].add(net)
+                if ground(net):
+                    planes[label, net].append(obj)
         elif kind=="pad":
             (x,y),w,h,a,style,ident=obj
             bounds.extend([(x-max(w,h),y-max(w,h)),(x+max(w,h),y+max(w,h))])
@@ -196,11 +202,24 @@ def analyze(board):
     ground_shapes={k:union_all(v) for k,v in planes.items()}
     for shape in ground_shapes.values():
         prepare(shape)
+    adjacent = {}
+    for index, layer in enumerate(board.order):
+        neighbors = board.order[max(0,index-1):index] + board.order[index+1:index+2]
+        adjacent[layer] = [(name, net, shape) for (name, net), shape in ground_shapes.items()
+                           if name in neighbors]
+        stack[layer]["references"] = [f"{name} · {net}" for name, net, _ in adjacent[layer]]
+        stack[layer]["copper"] = sorted(stack[layer]["copper"])
     vias=[(tuple(map(float,r["center_mm"])),set(r["span_layers"])) for r in board.records
           if r["kind"]=="via" and ground(r["net"]) and r["center_mm"] and r["span_layers"]]
     rails=defaultdict(list)
     gaps=[]
     for r in board.records:
+        if r["kind"] == "via":
+            if not r["span_layers"]:
+                stats["unknown_span"] += 1
+            for layer in r["span_layers"] or []:
+                if layer in stack:
+                    stack[layer]["spans"] += 1
         if r["kind"]=="via" and r["span_layers"] and r["center_mm"] and not (ground(r["net"]) or power(r["net"])):
             pos=tuple(map(float,r["center_mm"]))
             near=min((dist(pos,p) for p,span in vias if set(r["span_layers"])<=span),default=None)
@@ -209,6 +228,9 @@ def analyze(board):
                 gaps.append((r["id"],r["net"],"未找到同跨度地过孔" if near is None else f"最近覆盖跨度的地过孔 {near:.2f} mm"))
         if r["kind"]!="trace":
             continue
+        for layer in r["copper_layers"]:
+            if layer in stack:
+                stack[layer]["traces"] += 1
         if r["subtype"] not in ("segment","line") or not r["start_mm"] or not r["end_mm"]:
             stats["not_sampled"]+=1
             continue
@@ -217,15 +239,17 @@ def analyze(board):
             rails[r["net"]].append((line.length,float(r["width_mm"]),r["id"]))
         elif r["net"] and not ground(r["net"]) and r["copper_layers"]:
             layer=r["copper_layers"][0]
-            refs=[g for k,g in ground_shapes.items() if k in board.order and layer in board.order
-                  and abs(board.order.index(k)-board.order.index(layer))==1]
+            refs = adjacent.get(layer, [])
             if not refs:
-                stats["reference_unknown"]+=1
-            elif any(g.covers(line) for g in refs):
-                stats["covered"]+=1
+                state = "reference_unknown"
+            elif any(shape.covers(line) for _, _, shape in refs):
+                state = "covered"
             else:
-                stats["projection_review"]+=1
-                gaps.append((r["id"],r["net"],"邻层已读取地铜未完整覆盖线段投影"))
+                state = "projection_review"
+                gaps.append((r["id"],r["net"],f"{layer} · 无单一邻层地网完整覆盖线段投影"))
+            stats[state] += 1
+            if layer in stack:
+                stack[layer][state] += 1
     layout=[]
     for ref,connections in pins.items():
         if not re.match(r"^(U|IC)\d",ref,re.I):
@@ -240,7 +264,7 @@ def analyze(board):
                 layout.append(f"{ref} · {net} → {cap} 电源焊盘 {d:.2f} mm，核对回路与容值"+("，优先检查缩短距离" if d>3 else ""))
             else:
                 layout.append(f"{ref} · {net} 未匹配接地电容，核对型号与网络别名")
-    return {"bounds":bounds,"stats":dict(stats),"gaps":gaps,"layout":layout,
+    return {"stack":list(stack.values()),"bounds":bounds,"stats":dict(stats),"gaps":gaps,"layout":layout,
             "rails":[(n,sum(t[0] for t in ts),*min(((w,i) for _,w,i in ts),key=lambda x:x[0])) for n,ts in sorted(rails.items())],
             "svg":"".join(s for _,s in sorted(extra,key=lambda v:v[0]))}
 
@@ -249,6 +273,15 @@ def describe(result, locate):
     s=result["stats"]
     html = [f'<p>焊盘 {s.get("pad",0)} · 填充面 {s.get("fill",0)} · 描边 {s.get("stroke",0)} · '
             f'异常轮廓 {s.get("invalid_fill",0)}（仅近似显示） · 未解析填充 {s.get("unsupported_fill",0)} · 未定位焊盘 {s.get("unknown_pad",0)}</p>']
+    html.append(f'<h3>铜层与参考面 · {len(result["stack"])} 层</h3>'
+                f'<p>过孔按声明跨度统计，不能证明层间导通。跨度未知 {s.get("unknown_span",0)} 个。'
+                '仅统计可解析的铜形状，地网分别判断。投影按信号直线中心线计算。</p>')
+    for i, row in enumerate(result["stack"], 1):
+        copper = escape(", ".join(row["copper"]) or "未识别")
+        refs = escape("、".join(row["references"]) or "无可用数据")
+        html.append(f'<p>L{i} {escape(row["layer"])} · 走线 {row["traces"]} · 跨越过孔 {row["spans"]}'
+                    f' · 电源及地铜 {copper} · 邻层地铜 {refs} · 投影覆盖 {row["covered"]}'
+                    f' / 需复核 {row["projection_review"]} / 未知 {row["reference_unknown"]}</p>')
     for net,length,width,ident in result["rails"]:
         html.append("<p>"+locate(ident,net)+f" · 直线总长 {length:.2f} mm · 最窄 {width:.4f} mm</p>")
     html.append(f'<p>信号直线在邻层地铜上的投影 · 覆盖 {s.get("covered",0)} · 部分或无覆盖 {s.get("projection_review",0)} · '

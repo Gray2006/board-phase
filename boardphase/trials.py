@@ -29,20 +29,20 @@ def run(board, out, engine=None, budget=1):
     out.mkdir(parents=True,exist_ok=False)
     rows = []
     baseline = None
-    for name in ("forward","reverse"):
+    for name in ("forward","reverse","minimal"):
         dest = out/name
         if manifest() != original:
             raise ValueError("工程已变化，终止比较")
         if kc:
-            result = repair.repair(src,dest,engine or "kicad-cli",budget,reverse=name=="reverse")
+            result = repair.repair(src,dest,engine or "kicad-cli",budget,reverse=name=="reverse",minimal=name=="minimal")
             start = json.loads((dest/"initial.json").read_text(encoding="utf-8"))
             if baseline is not None and not repair._guard(baseline,start)[0]:
-                raise ValueError("两次原生基线不同")
+                raise ValueError("各方案原生基线不同")
             baseline = start
             n = len(start["result"]["issues"])
             remaining = result["remaining_engine_observations"]
         else:
-            result = eda_repair.easyeda_repair(src,dest,engine,budget,reverse=name=="reverse")
+            result = eda_repair.easyeda_repair(src,dest,engine,budget,reverse=name=="reverse",minimal=name=="minimal")
             start = eda_repair._load(dest/"before")
             if baseline is not None:
                 eda_repair._gate(baseline,start,[])
@@ -58,7 +58,10 @@ def run(board, out, engine=None, budget=1):
                          accepted=result["accepted_count"],rollbacks=result["rolled_back_count"],
                          candidate=str(candidate.relative_to(out)),
                          digest=_manifest(candidate) if kc else eda_repair._files(candidate.parent)))
-    distinct = rows[0]["digest"] != rows[1]["digest"]
+    distinct = any(row["digest"] != rows[0]["digest"] for row in rows[1:])
+    for i, row in enumerate(rows):
+        row["same_as"] = next((prev["strategy"] for prev in rows[:i]
+                               if prev["digest"] == row["digest"]), None)
     for row in rows:
         candidate = out/row["candidate"]
         if row.pop("digest") != (_manifest(candidate) if kc else eda_repair._files(candidate.parent)):

@@ -2,17 +2,37 @@
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
-**v2.0.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**v2.1.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
 
 #嘉立创EDA AI生态热身赛
 
+## 先读懂一块板
+
+拖入工程，查看「原板电路推断」，再问「这块板的用途是什么」「各内层有哪些参考面」。以官方 Prompt Badge 四层板为例，板相会列出 CH32V203 与两颗 HT16K33 的两组疑似 I²C 总线，展示 Inner1 地铜与 Inner2 的 5V 铜。下方的原生检查单独列出编辑器判词。
+
+「工程记忆」用来保存已确认的预算、选型理由、否决方案和待办。内容以明文保存在本机应用数据目录，按工程路径恢复，清空保存即可删除。覆盖同名工程后请重新核对。不要记录密钥。模型问答会带上这些笔记，云端发送前可预览并取消。
+
+[本版说明与使用边界](docs/v2.1.0/RELEASE.md) · [Windows 下载](#windows-桌面版)
+
 ## 从电路目标到可检查的原型
 
-**生成原型** 可创建分压、RC 高通或低通 KiCad 教学工程，完成原理图、布局、走线和原生错误检查。打开真实工程后，使用 **查手册** 获取厂商页码，再结合原板引脚与最近三轮对话追问。支持范围见[三个可复现实例与验证边界](docs/v2.0.0/README.md#从意图到教学原型)。复杂板仍需工程师设计，自动试修仅处理受支持的线宽问题。
+**生成原型** 可创建分压、RC 高通或低通 KiCad 教学工程，完成原理图、布局、走线和原生错误检查。打开真实工程后，使用 **查手册** 获取厂商页码，再结合原板引脚与最近三轮对话追问。支持范围见[三个可复现实例与验证边界](docs/v2.0.0/README.md#从意图到教学原型)。复杂板仍需工程师设计，嘉立创试修限受支持的顶层直线线宽，KiCad 另支持部分独立丝印移动。
 
 ## Windows 桌面版
 
-[下载安装程序 · Windows x64](https://github.com/Gray2006/board-phase/releases/download/v2.0.0/BoardPhase-2.0.0-windows-x64.exe) · [版本与校验文件](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) · [图形界面入门](docs/v2.0.0/README.md)
+[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.1.0/BoardPhase-2.1.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.1.0/BoardPhase-2.1.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+
+下载中断时，可在 PowerShell 中进入下载目录，使用以下命令断点续传。若文件校验失败请勿运行。也可从 [v2.0.0](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) 获取上一版。
+
+```powershell
+$file = "BoardPhase-2.1.0-windows-x64.zip"
+$url = "https://github.com/Gray2006/board-phase/releases/download/v2.1.0/$file"
+curl.exe -fL --retry 3 -C - -o $file $url
+if ($LASTEXITCODE) { throw "下载未完成" }
+$expected = ((Invoke-RestMethod "$url.sha256") -split '\s+')[0]
+if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "校验失败" }
+Expand-Archive $file -DestinationPath BoardPhase-2.1.0
+```
 
 安装后打开 **BoardPhase → 体验示例**，输入 `U1` 并按 Enter 定位。在右侧问「哪些电源线最窄？」。无需 Python、Git 或模型密钥。安装包未签名，请核对 SHA-256。
 
@@ -31,12 +51,12 @@ bs design --board "项目/板子.eprj3" --intent "SPI 运动传感器供电与�
 | 目标 | 验收方法与结果 |
 |---|---|
 | 桌面原型生成 | 分压、低通和高通三例通过 KiCad 10.0.8 错误级 ERC、DRC 与一致性检查，仍有库警告 |
-| 工程追问 | BME680 手册与引脚复核、低通原型 R1 跨轮定位，刷新工程清除上下文 |
+| 工程追问 | BME680 手册与引脚复核、低通原型 R1 跨轮定位，刷新工程清除短期对话，保留手动记录的工程记忆 |
 | 嘉立创 EDA 工程审板 | 官方四层 Prompt Badge 可读取、切层和定位，映射 719 个焊盘 |
 | 按型号查手册 | 5 家厂商 9 份固定版 PDF 通过下载和指纹校验，U5 由本地模型选择复核项 |
 | PCB 图形对照 | 两版同步缩放与定位。KiCad 可附原生逐层 SVG，嘉立创图为源记录投影，仍有未覆盖图元 |
 | 电源、回流与布局 | 可查最窄线段、邻层地铜覆盖、地过孔和供电电容距离。仅做几何筛查 |
-| 双方案自动试修 | KiCad 真实工程两种顺序独立复检，保留并列候选。嘉立创原生验证单列 |
+| 三种顺序试修 | 正序、逆序、最小改动优先。KiCad 分压板注入线宽错误后三份副本均从 16 条观察降到 15 条，结果相同。原板哈希未变 |
 | 异常处理 | 拒绝不完整源记录、证据错配与覆盖原板，未提供原生证据时标明未知 |
 
 版本采用 x.y.z，x 用于重大突破，y 用于新增功能，z 用于优化和修复。
@@ -62,7 +82,9 @@ bs demo
 bs design --board board.kicad_pcb --intent "I2C 温湿度采集" --out design.html
 ```
 
-默认只读、离线。装好 pdftotext 后可加 `--fetch` 自动查阅5 家厂商的 9 个已登记型号手册，或用 `--manuals manuals` 检索本地型号 PDF。可选本地 GGUF 模型为有依据的检查项排序。设计意图、引脚线索和原生违规分开展示，模型建议不会触发改板。
+桌面端和 `bs design` 的「原板电路推断」可离线列出部分型号对应的功能模块、疑似供电网络及焊盘。若同一器件接入成对命名的 SCL 和 SDA，会逐线查找连接到疑似电源的双引脚 R 位号器件。未找到时请核查模块内置上拉、板外上拉和自定义网络名。候选关系不能证明实际工作模式、装配状态或电阻取值。
+
+默认只读、离线。装好 pdftotext 后可加 `--fetch` 自动查阅5 家厂商的 9 个已登记型号手册及部分 TI、ST 系列官网 PDF（非固定版本只校对前三页型号），或用 `--manuals manuals` 检索本地型号 PDF。可选本地 GGUF 模型为有依据的检查项排序。设计意图、引脚线索和原生违规分开展示，模型建议不会触发改板。
 
 **接下来检查自己的板。** 将下方引号里的路径换成你的工程目录或清单文件。
 

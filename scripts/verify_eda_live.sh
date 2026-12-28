@@ -261,9 +261,9 @@ python -m boardphase.cli trials --board "$root/board-copy/prompt-badge-4layer.ep
 python - "$out/trials.json" <<'PY2'
 import json,sys
 r=json.load(open(sys.argv[1],encoding="utf-8"))
-assert len(r["trials"])==2
+assert [x["strategy"] for x in r["trials"]]==["forward","reverse","minimal"]
 assert all(row["accepted"]==1 and row["remaining"]<row["baseline"] for row in r["trials"])
-print("Both EasyEDA repair orders passed independent checks")
+print("Three EasyEDA repair orders passed independent checks")
 PY2
 cp "$root/repair-cycle/workflow.json" "$out/repair/workflow.json"
 cp "$root/repair-cycle/physical-diff.json" "$out/repair/physical-diff.json"

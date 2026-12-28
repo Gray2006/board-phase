@@ -89,7 +89,9 @@ let baseline=await fresh(), state=await lines(), rules=await config();
 const init=baseline;
 const tried=new Set(), attempts=[];
 for(let i=0;i<maxAttempts;i++){
-  const options=baseline.violations.map(v=>targetFor(v,state,rules));
+  const options=baseline.violations.map(v=>targetFor(v,state,rules)).filter(Boolean);
+  if (__CLI__.args && __CLI__.args.minimal === true)
+    options.sort((a,b)=>(a.afterMil-a.beforeMil)-(b.afterMil-b.beforeMil));
   if (__CLI__.args && __CLI__.args.reverse === true) options.reverse();
   const plan=options.find(p=>p&&!tried.has(p.uuid));
   if(!plan)break;
