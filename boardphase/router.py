@@ -544,11 +544,20 @@ def route(
     if board.suffix == ".eprj3":
         from .eda_router import route_eda
 
-        if len(selected) != 1 or layers is not None or set(widths) - set(selected):
-            raise ValueError("嘉立创仅支持单个 --net，自动选择同一外层")
+        if len(selected) != 1 or set(widths) - set(selected):
+            raise ValueError("嘉立创仅支持单个 --net")
         net = selected[0]
         return route_eda(
-            board, out, engine, net, widths.get(net, width), gap, grid, plan_only
+            board,
+            out,
+            engine,
+            net,
+            widths.get(net, width),
+            gap,
+            grid,
+            plan_only,
+            layers,
+            vias,
         )
     if plan_only:
         raise ValueError("--plan-only 仅用于嘉立创工程")

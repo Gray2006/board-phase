@@ -62,11 +62,14 @@ async function config() {
 }
 // Only invoked on the isolated working copy.
 const p=__CLI__.args;
-if(!p || typeof p.net!=="string" || !p.net || ![1,2].includes(p.layer) ||
+if(!p || typeof p.net!=="string" || !p.net || !Number.isInteger(p.layer) ||
    !Number.isFinite(p.width) || p.width<1.9684 || p.width>78.7402 ||
    !Array.isArray(p.points) || p.points.length<2 || p.points.length>65 ||
    !p.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)) ||
    !Array.isArray(p.pads) || p.pads.length!==2) throw Error("INVALID_ROUTE");
+const stack=p.stack || p.points.map(()=>p.layer);
+if(stack.length!==p.points.length||!stack.every(l=>Number.isInteger(l)&&l>0&&l<=46&&(l<=2||l>=15)))throw Error("BAD_LAYER");
+const viaIDs=new Set();
 const keys=new Set(p.pads);
 for(const pad of p.pads){
   const [,component,,local]=pad.split(":");
@@ -80,19 +83,22 @@ if(!before.some(target) || rules.pairs.some(x=>stable(x).includes(JSON.stringify
 const ids=[];
 try {
   for(let i=1;i<p.points.length;i++){
-    const line=await eda.pcb_PrimitiveLine.create(p.net,p.layer,...p.points[i-1],...p.points[i],p.width,false);
+    const via=stack[i]!==stack[i-1];
+    if(via&&(stable(p.points[i])!==stable(p.points[i-1])||p.drill!==11.811||p.diameter!==23.622))throw Error("BAD_VIA");
+    const line=via ? await eda.pcb_PrimitiveVia.create(p.net,...p.points[i],p.drill,p.diameter)
+      : await eda.pcb_PrimitiveLine.create(p.net,stack[i],...p.points[i-1],...p.points[i],p.width,false);
     const id=await line.getState_PrimitiveId();
     if(!id||base.has(id)||ids.includes(id))throw Error("INVALID_NEW_ID");
-    ids.push(id);
+    ids.push(id); if(via)viaIDs.add(id);
   }
   const after=(await fresh()).violations, current=await lines();
-  for(const id of ids) if(!current.delete(id))throw Error("MISSING_LINE");
+  for(const id of ids) if(!viaIDs.has(id)&&!current.delete(id))throw Error("MISSING_LINE");
   if(!equalLines(current,base)||stable(await config())!==stable(rules)||
      after.some(target)||!subset(bag(after),bag(before)))throw Error("DRC_OR_STATE_CHANGED");
   if(!(await eda.pcb_Document.save()))throw Error("SAVE_FAILED");
   return {ok:true,ids};
 } catch(err) {
-  for(const id of ids.reverse())await eda.pcb_PrimitiveLine.delete(id);
+  for(const id of ids.reverse())await (viaIDs.has(id)?eda.pcb_PrimitiveVia:eda.pcb_PrimitiveLine).delete(id);
   const restored=bag((await fresh()).violations);
   return {ok:false,reason:String(err),restored:equalLines(base,await lines())&&
     subset(restored,bag(before))&&subset(bag(before),restored)&&stable(rules)===stable(await config())};

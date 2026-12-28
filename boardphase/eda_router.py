@@ -17,7 +17,7 @@ from .engine import Engine, script_dir
 from .kicad import write_json_new
 from .layout import check_layout
 from .physical import Physical
-from .router import pathfind
+from .router import DRILL, VIA, pathfind
 
 
 class EdaGeometry:
@@ -55,7 +55,7 @@ class EdaGeometry:
                 if radius:
                     self.area = self.area.buffer(-radius).buffer(radius)
             if typ == "REGION" and record.get("regionType") == "PROHIBIT":
-                if "TRACK" not in record.get("prohibitType", []):
+                if not set(record.get("prohibitType", [])) & {"TRACK", "VIA"}:
                     continue
                 if not record.get("path"):
                     raise ValueError("无法解析禁布区")
@@ -95,7 +95,7 @@ class EdaGeometry:
                 )
 
 
-def plan(board, net, width, gap, grid):
+def plan(board, net, width, gap, grid, layers=None, vias=True):
     ids = [r["id"] for r in board.records if r["kind"] == "pad" and r["net"] == net]
     if not net or len(set(ids)) != 2 or len(ids) != 2:
         raise ValueError("请选择恰有两个独立焊盘的网络")
@@ -105,26 +105,42 @@ def plan(board, net, width, gap, grid):
         raise ValueError("目标网络已有走线、过孔或覆铜，不做自动拆改")
     geo = EdaGeometry(board)
     pair = [geo.pads[i] for i in ids]
-    for layer in (board.order[0], board.order[-1]):
-        if not all(layer in p[3] for p in pair):
-            continue
+    outer = [board.order[0], board.order[-1]]
+    if layers is None:
+        layers = outer
+    if (
+        not layers
+        or len(set(layers)) != len(layers)
+        or not set(layers) <= set(board.order)
+    ):
+        raise ValueError("请选择有效且不重复的铜层")
+    for layer in set(layers) - set(outer):
+        if board.layers[layer]["declared_type"] != "SIGNAL" or any(
+            r["kind"] == "zone" and layer in r["copper_layers"] for r in board.records
+        ):
+            raise ValueError("内层仅允许无覆铜的信号层")
+    groups = [[layer] for layer in layers if all(layer in p[3] for p in pair)]
+    if vias and len(layers) > 1:
+        groups.append(layers)
+    for group in groups:
         for step in (grid, grid / 2, grid / 4):
-            path = pathfind(geo, pair, [layer], width, gap, step, False)
+            path = pathfind(geo, pair, group, width, gap, step, len(group) > 1)
             if len(path) > 1:
-                layer_id = board.layers[layer]["source_layer_id"]
-                if layer_id not in (1, 2):
-                    raise ValueError("外层编号不明确")
+                stack = [board.layers[l]["source_layer_id"] for _, _, l in path]
                 points = [[round(x / MIL, 4), round(y / MIL, 4)] for x, y, _ in path]
                 return {
                     "net": net,
                     "pads": ids,
-                    "layer": layer_id,
+                    "layer": stack[0],
+                    "stack": stack,
+                    "drill": round(DRILL / MIL, 4),
+                    "diameter": round(VIA / MIL, 4),
                     "width": round(width / MIL, 4),
                     "points": points,
                     "path": path,
                     "width_mm": width,
                 }
-    raise ValueError("没有找到同一外层上的安全路径")
+    raise ValueError("没有找到允许层上的可用路径")
 
 
 def _matches(row, task):
@@ -149,16 +165,26 @@ def _check_records(before, after, task, ids):
     ):
         raise ValueError("新增图元数与计划不符")
     (pcb,) = {k[:3] for k in before if k[2] == "PCB"}
-    for ident, (a, b) in zip(ids, pairwise(task["points"])):
-        key = (*pcb, "LINE", ident)
+    stack = task.get("stack", [task["layer"]] * len(task["points"]))
+    for i, (ident, (a, b)) in enumerate(zip(ids, pairwise(task["points"]))):
+        via = stack[i] != stack[i + 1]
+        key = (*pcb, "VIA" if via else "LINE", ident)
         if key not in additions:
-            raise ValueError("保存后未找到新增走线")
+            raise ValueError("保存后未找到新增走线或过孔")
         line = after[key]
-        if line.get("netName") != task["net"] or line.get("layerId") != task["layer"]:
-            raise ValueError("保存后走线网络或层发生变化")
-        for field, value in zip(
-            ("startX", "startY", "endX", "endY", "width"), [*a, *b, task["width"]]
-        ):
+        if line.get("netName") != task["net"]:
+            raise ValueError("网络发生变化")
+        if via:
+            if a != b or line.get("viaType") != "NORMAL":
+                raise ValueError("过孔类型或换层坐标异常")
+            fields = ("centerX", "centerY", "holeDiameter", "viaDiameter")
+            values = [*a, task["drill"], task["diameter"]]
+        else:
+            if line.get("layerId") != stack[i]:
+                raise ValueError("走线层发生变化")
+            fields = ("startX", "startY", "endX", "endY", "width")
+            values = [*a, *b, task["width"]]
+        for field, value in zip(fields, values):
             if not math.isclose(line[field], value, abs_tol=0.00011, rel_tol=0):
                 raise ValueError("走线坐标或线宽与计划不符")
 
@@ -176,12 +202,14 @@ def _session(cli, board):
         _close(cli, sid)
 
 
-def route_eda(src, out, engine, net, width, gap, grid, plan_only=False):
+def route_eda(
+    src, out, engine, net, width, gap, grid, plan_only=False, layers=None, vias=True
+):
     if not check_layout(src).ok:
         raise ValueError("嘉立创工程目录布局不完整")
     original = _files(src.parent)
     physical = Physical("easyeda", src)
-    task = plan(physical, net, width, gap, grid)
+    task = plan(physical, net, width, gap, grid, layers, vias)
     if len(task["points"]) > 65:
         raise ValueError("路径超过 64 段，暂不支持")
     out.mkdir(parents=True, exist_ok=False)

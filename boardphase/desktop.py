@@ -315,7 +315,7 @@ class Window(QMainWindow):
         pads = Counter(r["net"] for r in snap.board.records if r["kind"]=="pad" and r["net"])
         used = {r["net"] for r in snap.board.records if r["kind"] in ("trace","via","zone")}
         if eda:
-            form.addRow(label("实验功能，仅支持同一外层双焊盘网络，需本地原生编辑器。"))
+            form.addRow(label("实验功能，仅支持双焊盘网络，内层仅限无覆铜信号层，需本地原生编辑器。"))
         else:
             nets.addItem("全部未连接网络", None)
         for net in sorted(pads):
@@ -325,20 +325,19 @@ class Window(QMainWindow):
             QMessageBox.information(self,"自动布线","没有可补线的双焊盘网络。")
             return
         form.addRow("网络", nets)
-        if not eda:
-            layers = QLineEdit("F.Cu,B.Cu")
-            form.addRow("允许走线的铜层", layers)
-            form.addRow(label("可选层 · " + ", ".join(snap.board.order)))
+        layers = QLineEdit(",".join((snap.board.order[0],snap.board.order[-1])) if eda else "F.Cu,B.Cu")
+        form.addRow("允许走线的铜层", layers)
+        form.addRow(label("可选层 · " + ", ".join(snap.board.order)))
         width, gap = QDoubleSpinBox(), QDoubleSpinBox()
         for field, title in ((width,"线宽 mm"), (gap,"间距 mm")):
             field.setRange(0.05, 2)
             field.setSingleStep(0.05)
             field.setValue(0.2)
             form.addRow(title, field)
+        vias = QCheckBox("允许通孔换层（直径 0.6 mm，孔径 0.3 mm）")
+        vias.setChecked(True)
+        form.addRow(vias)
         if not eda:
-            vias = QCheckBox("允许通孔换层（直径 0.6 mm，孔径 0.3 mm）")
-            vias.setChecked(True)
-            form.addRow(vias)
             budget = QSpinBox()
             budget.setRange(1,64)
             budget.setValue(16)
@@ -349,9 +348,8 @@ class Window(QMainWindow):
             return
         settings = dict(selected=[nets.currentData()] if nets.currentData() else [],
                         width=width.value(), gap=gap.value())
-        if not eda:
-            settings.update(layers=[v.strip() for v in layers.text().replace("，",",").split(",")],
-                            vias=vias.isChecked(), budget=budget.value())
+        settings.update(layers=[v.strip() for v in layers.text().replace("，",",").split(",")],
+                        vias=vias.isChecked(), budget=1 if eda else budget.value())
         engine = self.settings.value(snap.board.engine,"") or None
         self.start("自动布线并运行原生 DRC…",
                    lambda: route_copy(snap, self.root, engine, **settings), self.routed)

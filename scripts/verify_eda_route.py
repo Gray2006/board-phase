@@ -15,6 +15,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--engine")
     parser.add_argument("--plan-only", action="store_true")
+    parser.add_argument("--cross", action="store_true")
     args = parser.parse_args()
     src = args.project.resolve(strict=True)
     out = args.out.resolve()
@@ -28,6 +29,12 @@ def main():
         shutil.copy2(src.parent / name, copy / name)
     pcb = copy / "pcb/PCB1.epcb2"
     missing = {"7bf44e0717281313", "70025003380bbc42"}
+    net = "BOOT1"
+    if args.cross:
+        net = "KEY"
+        missing = set(
+            "2eb13347a309727e 4868aae7e280ce39 4eea65e21eb8cd0b 60f6ec394fcd4fcb 614f8c5c6a94af03 aba67d4ac0d05c4d d4fd7cea170c0ede f30f1996b5b89ea9 f73a799e80141a4c 38ab22bbaf27b65e e110e36a4f34a9cb".split()
+        )
     kept = []
     for row in pcb.read_bytes().splitlines(keepends=True):
         if b"||" in row:
@@ -35,8 +42,8 @@ def main():
             header = json.loads(head)
             if header.get("id") in missing:
                 if (
-                    header["type"] != "LINE"
-                    or json.loads(body.rstrip()[:-1])["netName"] != "BOOT1"
+                    header["type"] not in ("LINE", "VIA")
+                    or json.loads(body.rstrip()[:-1])["netName"] != net
                 ):
                     raise ValueError("unexpected fixture")
                 missing.remove(header["id"])
@@ -50,7 +57,7 @@ def main():
         copy / src.name,
         out / "route",
         args.engine,
-        selected=["BOOT1"],
+        selected=[net],
         width=0.1778,
         gap=0.127,
         grid=0.1,
@@ -58,6 +65,9 @@ def main():
     )
     if _files(copy) != baseline or _files(src.parent) != original:
         raise RuntimeError("source changed")
+    task = result["plan"] if args.plan_only else result["attempts"][0]
+    if args.cross and set(task["stack"]) != {1, 2}:
+        raise RuntimeError("cross-layer regression")
     if args.plan_only:
         if result["candidate"] or result["verified"] or result["plan"]["layer"] != 1:
             raise RuntimeError("invalid preview")

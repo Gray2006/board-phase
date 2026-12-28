@@ -4,6 +4,10 @@ on:
     branches: [verify/multilayer-physical-candidate, verify/boardphase-v1.5.0, verify/boardphase-v2.0.0, verify/boardphase-v2.1.0]
   workflow_dispatch:
     inputs:
+      routing_only:
+        description: Run only native routing checks
+        type: boolean
+        default: false
       variant:
         description: Official client edition (international is the verified default)
         type: choice
@@ -69,6 +73,7 @@ jobs:
           git -C "$RUNNER_TEMP/lceda/cgk" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/lceda/cgk" rev-parse HEAD | tee evidence/eda-ci/cgk-commit.txt
       - name: Connect to official editor and collect fresh checks
+        if: ${{ !inputs.routing_only }}
         shell: bash
         run: |
           if ! xvfb-run -a dbus-run-session -- bash scripts/verify_eda_live.sh "$EDA_EXE" "$RUNNER_TEMP/lceda" "$GITHUB_WORKSPACE/evidence/eda-ci"; then

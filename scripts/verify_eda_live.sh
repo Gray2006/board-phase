@@ -65,14 +65,16 @@ cat "$out/mode.json"
 # Run in a clean profile so routing and the rollback fixture cannot share editor state.
 if [[ ${4:-} == routing ]]; then
     echo "native routing" > "$out/stage.txt"
-    if ! python scripts/verify_eda_route.py "$root/public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3" "$root/route-test" --engine "$wrapper" > "$out/route.log" 2>&1; then
+    for option in --cross ""; do
+    if ! python scripts/verify_eda_route.py "$root/public-sample/board/rev3-4layer/prompt-badge-4layer.eprj3" $option "$root/route-test$option" --engine "$wrapper" > "$out/route.log" 2>&1; then
         echo "::error::Routing failed $(tail -1 "$out/route.log" | cut -c1-350)"
-        if test -f "$root/route-test/route/native.json"; then
-            echo "::error::Editor $(head -c 400 "$root/route-test/route/native.json" | tr '\n' ' ')"
+        if test -f "$root/route-test$option/route/native.json"; then
+            echo "::error::Editor $(head -c 400 "$root/route-test$option/route/native.json" | tr '\n' ' ')"
         fi
         exit 1
     fi
     echo "::notice::Routing passed $(head -c 160 "$out/route.log")"
+    done
     exit 0
 fi
 # Copy the official repository fixture to a disposable local folder.
