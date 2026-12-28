@@ -194,6 +194,19 @@ def test_saved_through_via(field):
         (*KEY, "b"): {**LINE, "layerId": 2, "startX": 30, "endX": 50},
     }
     er._check_records(before, after, task, ["a", "v", "b"])
+    fill = (*KEY[:3], "POURED", "derived")
+    outline = (*KEY[:3], "POUR", "zone")
+    before[fill] = {"pourFill": [1]}
+    after[fill] = {"pourFill": [2]}
+    before[outline] = after[outline] = {"netName": "GND"}
+    er._check_records(before, after, task, ["a", "v", "b"])
+    for key, changed in [
+        (fill, {"pourFill": []}),
+        (outline, {"netName": "VCC"}),
+        (fill, {"pourFill": [2], "extra": 1}),
+    ]:
+        with pytest.raises(ValueError):
+            er._check_records(before, {**after, key: changed}, task, ["a", "v", "b"])
     via[field] = 99
     with pytest.raises(ValueError):
         er._check_records(before, after, task, ["a", "v", "b"])
