@@ -269,7 +269,7 @@ def pathfind(geo, pair, layers, width, gap, grid, vias, limit=80000):
         if not region.intersects(shape):
             continue
         if via_blocked is not None:
-            _mask(shape.buffer(gap + VIA / 2 + 0.015), xs, ys, via_blocked)
+            _mask(shape.buffer(gap + VIA / 2 + 0.06), xs, ys, via_blocked)
         if other != net:
             expanded = shape.buffer(gap + width / 2 + safety)
             for z, layer in enumerate(layers):
