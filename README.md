@@ -16,8 +16,6 @@ An open-source PCB engineering workspace for multi-perspective review, design as
 
 [核心能力](#核心能力) · [快速开始](#windows-桌面版) · [自动布线](#自动布线kicad-10) · [设计与原型](#从电路目标到可检查的原型) · [模型接入](#模型诊断与对比) · [诊断评估](#诊断评估) · [更新记录](CHANGELOG.md) · [正式版本](https://github.com/Gray2006/board-phase/releases)
 
-[品牌资产](assets/brand/README.md) · [中文宣传图](assets/brand/social-preview-zh.png) · [English social preview](assets/brand/social-preview.png)
-
 </div>
 
 BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。用五种相互独立的视角看同一块板，找出需要复核的器件、网络和物理条件，并结合原生编辑器检查结果进行受约束的工程修改。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10。
