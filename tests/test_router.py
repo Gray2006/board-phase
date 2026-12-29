@@ -176,3 +176,54 @@ def test_cgk_transfer_with_native_control(tmp_path):
     assert not _recall(histories, {**profile, "rules": {}})
     (folder / "run-1" / "rollback-1.json").write_text("{}")
     assert not _recall(histories, profile)
+
+
+def test_native_six_layer_clearance_transfer(tmp_path):
+    native()
+    pytest.importorskip("agh_cgk.loop")
+    from boardphase.workbench import inspect_board, route_copy
+    from boardphase.route_learning import _recall
+
+    histories = tmp_path / "reviews"
+
+    def build(name, end):
+        folder = tmp_path / name
+        folder.mkdir()
+        board = example(folder, 6)
+        board.write_text(board.read_text().replace("(at 45 20)", f"(at {end})"))
+        board.with_suffix(".kicad_pro").write_text("{}")
+        board.with_suffix(".kicad_dru").write_text(
+            '(version 1)\n(rule "gap" (constraint clearance (min 0.65mm)))\n'
+        )
+        return board
+
+    def run(board, root):
+        snap = inspect_board(board, root)
+        result, folder, candidate = route_copy(
+            snap,
+            root,
+            None,
+            selected=["CLK"],
+            width=0.2,
+            gap=0.1,
+            layers=["F.Cu", "In2.Cu", "B.Cu"],
+            fallback_gap=0.7,
+        )
+        snap.check()
+        assert candidate and result["remaining"] == 0 and candidate.candidate.exists()
+        assert all(
+            r["width"] == 0.2 and r["vias"] == 2 for r in result["decision"]["runs"]
+        )
+        return result["decision"], folder
+
+    first, folder = run(build("train", "45 20"), histories)
+    other = build("other", "42 22")
+    control, _ = run(other, tmp_path / "control")
+    learned, _ = run(other, histories)
+    assert [r["gap"] for r in control["runs"]] == [0.1, 0.7]
+    assert control["runs"][0]["new_violations"] == ["clearance"]
+    assert learned["origin"] == first["learned"]
+    assert [r["gap"] for r in learned["runs"]] == [0.7]
+    assert not _recall(histories, {**first["profile"], "parameter": "width"})
+    (folder / "run-2" / "final.json").write_text("{}")
+    assert not _recall(histories, first["profile"])

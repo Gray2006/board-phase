@@ -1,4 +1,4 @@
-"""Opt-in KiCad single-pair retry. History may reorder only two approved widths."""
+"""Opt-in KiCad single-pair retry. History may reorder only two approved values."""
 
 import json
 import math
@@ -36,11 +36,13 @@ def _comparison(folder, profile):
     a, b = (_read(d, "routing") for d in (first, second))
     before = _read(first, "before")
     final = _read(second, "final")
+    gap_mode = profile.get("parameter") == "gap"
+    reason = "clearance" if gap_mode else "track_width"
     if not (
         a["rolled_back"] == b["accepted"] == 1
         and len(a["attempts"]) == len(b["attempts"]) == 1
         and a["board_sha256"] == a["original_sha256"] == b["original_sha256"]
-        and _rejection(first) == ["track_width"]
+        and _rejection(first) == [reason]
         and _same(before, _read(second, "before"))
         and _same(final, _read(second, "trial-1"))
         and len(before["unconnected_items"]) == 1
@@ -49,10 +51,13 @@ def _comparison(folder, profile):
         raise ValueError("缺少可复核的失败与成功对照")
     x, y = a["attempts"][0], b["attempts"][0]
     widths = [x["width_mm"], y["width_mm"]]
+    gaps = [a["gap_mm"], b["gap_mm"]]
+    values = gaps if gap_mode else widths
     if not (
         x["pads"] == y["pads"]
         and x["net"] == y["net"] == profile["net"]
-        and sorted(widths) == profile["widths"]
+        and widths == profile["widths"]
+        and gaps == profile["gaps"]
         and a["engine_version"] == b["engine_version"] == profile["version"]
     ):
         raise ValueError("对照条件不一致")
@@ -74,30 +79,37 @@ def _comparison(folder, profile):
         or manifest.get(filename) != b["board_sha256"]
     ):
         raise ValueError("历史候选已变化")
+    label = "搜索间距" if gap_mode else "线宽"
     key = hash_json(profile)
     return dict(
-        claim=f"规则组 {key} 的历史试验中，{widths[0]} mm 触发线宽违规并回滚，{widths[1]} mm 补线通过复检。",
-        preferred=widths[1],
+        claim=f"规则组 {key} 的历史试验中，{label} {values[0]} mm 触发 {reason} 并回滚，{values[1]} mm 补线通过复检。",
+        preferred=values[1],
         scope="one_pair_observation_only",
         source_record=dict(
-            kind="width_rollback",
+            kind=reason + "_rollback",
             sha256=hash_json(
                 [a, before, _read(first, "trial-1"), _read(first, "rollback-1")]
             ),
             width=widths[0],
-            cause="track_width",
+            gap=gaps[0],
+            vias=x["vias"],
+            cause=reason,
         ),
         engine_record=dict(
             kind="accepted_reopened_candidate",
             sha256=hash_json([b, final]),
             width=widths[1],
+            gap=gaps[1],
+            vias=y["vias"],
             remaining=0,
         ),
     )
 
 
 def _verified(folder, profile):
-    return _learn(lambda: _comparison(folder, profile), "routing-width")
+    return _learn(
+        lambda: _comparison(folder, profile), "routing-" + profile["parameter"]
+    )
 
 
 def _recall(root, profile):
@@ -129,21 +141,26 @@ def _recall(root, profile):
     return None
 
 
-def adaptive(snapshot, root, folder, engine, fallback_width, **settings):
+def adaptive(
+    snapshot, root, folder, engine, fallback_width=None, fallback_gap=None, **settings
+):
     source = snapshot.source
     if len(settings.get("selected", [])) != 1:
         raise ValueError("请选择单个网络")
     (net,) = settings["selected"]
     pads = [p for p in snapshot.board.records if p["kind"] == "pad" and p["net"] == net]
-    primary = settings["width"]
     if snapshot.board.engine != "kicad" or len(pads) != 2 or settings.get("widths"):
         raise ValueError("经验试布限 KiCad 单个双焊盘网络")
-    if not (
-        math.isfinite(fallback_width)
-        and primary < fallback_width <= 2
-        and primary >= 0.05
-    ):
-        raise ValueError("备用线宽必须大于首选线宽且不超过 2 mm")
+    if (fallback_width is None) == (fallback_gap is None):
+        raise ValueError("一次仅允许一个备用参数")
+    parameter = "gap" if fallback_gap is not None else "width"
+    reason = "clearance" if fallback_gap is not None else "track_width"
+    fallback = fallback_gap if fallback_gap is not None else fallback_width
+    settings.setdefault("gap", 0.2)
+    settings.setdefault("width", 0.2)
+    primary = settings[parameter]
+    if not (math.isfinite(fallback) and 0.05 <= primary < fallback <= 2):
+        raise ValueError("备用值必须大于首选值且不超过 2 mm")
     folder.mkdir()
     engine = engine or "kicad-cli"
     if Path(engine).is_file():
@@ -153,28 +170,40 @@ def adaptive(snapshot, root, folder, engine, fallback_width, **settings):
         net=net,
         version=version,
         pad_layers=sorted([sorted(p["copper_layers"]) for p in pads]),
-        widths=[primary, fallback_width],
+        parameter=parameter,
+        widths=[
+            settings["width"],
+            fallback_width if fallback_width is not None else settings["width"],
+        ],
+        gaps=[
+            settings["gap"],
+            fallback_gap if fallback_gap is not None else settings["gap"],
+        ],
         layers=list(snapshot.board.order),
-        policy={k: v for k, v in settings.items() if k not in ("width", "selected")},
+        policy={
+            k: v for k, v in settings.items() if k not in ("width", "gap", "selected")
+        },
         rules={
             suffix: snapshot.manifest.get(source.with_suffix(suffix).name)
             for suffix in (".kicad_pro", ".kicad_dru")
         },
     )
     prior = _recall(root, profile) if all(profile["rules"].values()) else None
-    choices = [primary, fallback_width]
-    if prior and prior["preferred"] == fallback_width:
+    choices = [primary, fallback]
+    if prior and prior["preferred"] == fallback:
         choices.reverse()
     log = dict(profile=profile, origin=prior["receipt_id"] if prior else None, runs=[])
     for index, size in enumerate(choices, 1):
         snapshot.check()
         run = folder / f"run-{index}"
-        result = router.route(source, run, engine, **{**settings, "width": size})
+        result = router.route(source, run, engine, **{**settings, parameter: size})
         snapshot.check()
         reasons = _rejection(run) if result["rolled_back"] else []
         log["runs"].append(
             dict(
-                width=size,
+                width=size if parameter == "width" else settings["width"],
+                gap=size if parameter == "gap" else settings["gap"],
+                vias=sum(a.get("vias", 0) for a in result["attempts"]),
                 accepted=result["accepted"],
                 rollback=result["rolled_back"],
                 new_violations=reasons,
@@ -182,7 +211,7 @@ def adaptive(snapshot, root, folder, engine, fallback_width, **settings):
         )
         if index == 1 and choices[0] != primary and not result["accepted"]:
             continue
-        if reasons != ["track_width"] or size >= fallback_width or result["accepted"]:
+        if reasons != [reason] or size >= fallback or result["accepted"]:
             break
     if (
         index == 2

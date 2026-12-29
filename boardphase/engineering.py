@@ -134,6 +134,7 @@ def execute(
     if options.keys() - {
         "width",
         "fallback_width",
+        "fallback_gap",
         "gap",
         "grid",
         "layers",
@@ -141,6 +142,10 @@ def execute(
         "budget",
     }:
         raise ValueError("未知布线参数")
+    if "fallback_gap" in options and (
+        "fallback_width" in options or not route_net or snap.board.engine != "kicad"
+    ):
+        raise ValueError("备用间距仅适用于指定 KiCad 网络且不能同时设置备用线宽")
     if "fallback_width" in options and (
         not route_net or "width" not in options or snap.board.engine != "kicad"
     ):
@@ -248,6 +253,8 @@ def run(args):
         fetch=args.fetch,
     )
     options = {"width": args.width, "gap": args.gap}
+    if args.fallback_gap is not None:
+        options["fallback_gap"] = args.fallback_gap
     if args.fallback_width is not None:
         options["fallback_width"] = args.fallback_width
     result = execute(

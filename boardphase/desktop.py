@@ -413,14 +413,20 @@ class Window(QMainWindow):
         vias.setChecked(True)
         form.addRow(vias)
         if not eda:
-            learn = QCheckBox("CGK 本机复用线宽经验（单个双焊盘网络）")
+            learn = QCheckBox("CGK 本机复用布线经验（单个双焊盘网络）")
             form.addRow(learn)
+            parameter = QComboBox()
+            parameter.addItem("线宽", "fallback_width")
+            parameter.addItem("搜索间距", "fallback_gap")
+            parameter.setEnabled(False)
+            learn.toggled.connect(parameter.setEnabled)
+            form.addRow("重试参数",parameter)
             backup = QDoubleSpinBox()
             backup.setRange(0.05,2)
             backup.setValue(0.4)
             backup.setEnabled(False)
             learn.toggled.connect(backup.setEnabled)
-            form.addRow("允许的备用线宽 mm",backup)
+            form.addRow("允许的备用值 mm",backup)
             form.addRow(label("开启后最多两轮。复用需 CGK 和匹配的 .kicad_pro、.kicad_dru。"))
             budget = QSpinBox()
             budget.setRange(1,64)
@@ -438,7 +444,7 @@ class Window(QMainWindow):
             if not settings["selected"]:
                 QMessageBox.warning(self,"请选择网络","经验试布需选择单个双焊盘网络。")
                 return
-            settings["fallback_width"]=backup.value()
+            settings[parameter.currentData()]=backup.value()
         engine = self.settings.value(snap.board.engine,"") or None
         self.start("自动布线并运行原生 DRC…",
                    lambda: route_copy(snap, self.root, engine, **settings), self.routed)
@@ -451,10 +457,12 @@ class Window(QMainWindow):
             f'其他 DRC 观察 {result["violations"]}。\n报告 · {folder}')
         if "decision" in result:
             decision=result["decision"]
-            widths=" → ".join(str(r["width"]) for r in decision["runs"])
-            self.history.appendPlainText(("复用已核验经验" if decision["origin"] else "按首选顺序试布")+f" · {widths} mm")
+            param=decision["profile"]["parameter"]
+            label_text="间距" if param=="gap" else "线宽"
+            widths=" → ".join(str(r[param]) for r in decision["runs"])
+            self.history.appendPlainText(("复用已核验经验" if decision["origin"] else "按首选顺序试布")+f" · {label_text} {widths} mm")
             if decision.get("learned"):
-                self.history.appendPlainText("CGK 已记录线宽回滚与成功对照。")
+                self.history.appendPlainText(f"CGK 已记录{label_text}回滚与成功对照。")
             if decision.get("error"):
                 self.history.appendPlainText("未写入 CGK · "+decision["error"])
         if candidate:

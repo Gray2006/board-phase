@@ -90,7 +90,7 @@ def route_copy(snapshot, root, engine, **settings):
     from .router import route
     snapshot.check()
     folder = workspace(snapshot.source, root) / "routing"
-    if "fallback_width" in settings:
+    if "fallback_width" in settings or "fallback_gap" in settings:
         from .route_learning import adaptive
         result = adaptive(snapshot,root,folder,engine,**settings)
     else:

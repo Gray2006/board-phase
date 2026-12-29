@@ -154,7 +154,9 @@ def build_parser() -> argparse.ArgumentParser:
     cycle.add_argument("--route-net")
     cycle.add_argument("--width",type=float,default=0.2)
     cycle.add_argument("--gap",type=float,default=0.2)
-    cycle.add_argument("--fallback-width",type=float)
+    fallback = cycle.add_mutually_exclusive_group()
+    fallback.add_argument("--fallback-width",type=float)
+    fallback.add_argument("--fallback-gap",type=float,help="原生间距违规回滚后允许的较大搜索间距 mm")
 
     router = sub.add_parser("autoroute", help="KiCad 10 / 嘉立创实验版副本自动布线与原生 DRC 复检")
     router.add_argument("--board", type=Path, required=True)
