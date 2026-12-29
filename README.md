@@ -20,6 +20,10 @@ An open-source PCB engineering workspace for multi-perspective review, design as
 
 BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。用五种相互独立的视角看同一块板，找出需要复核的器件、网络和物理条件，并结合原生编辑器检查结果进行受约束的工程修改。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10。
 
+## Windows 桌面版
+
+[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+
 ## 核心能力
 
 - **多视角电路理解与智能审板**：结合结构、物料、约束、物理层和原生 DRC 判词审视工程，定位器件、网络和待复核问题。[工程理解](#先读懂一块板) · [诊断评估](#诊断评估)
@@ -33,10 +37,6 @@ BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。�
 BoardPhase 的原生自动修改能力受编辑器、板型、几何和规则范围限制，不替代工程师的电气、工艺与安全复核。详见[已知边界](#已知边界)。
 
 #嘉立创EDA AI生态热身赛
-
-## Windows 桌面版
-
-[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
 
 ## 自动布线（KiCad 10）
 
