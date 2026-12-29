@@ -1,17 +1,28 @@
-# BoardPhase · 板相 品牌资产
+# BoardPhase · 板相 · 品牌资产 / Brand assets
 
-与 AGH-CGK 的 `assets/brand/` 结构保持一致，使用深墨青绿、翡翠绿、金色与浅蓝色，强调 PCB、原理图和工程复检的独立品牌身份。
+## 宣传图与短视频封面 / Promotional artwork
 
-| 资产 | 用途 |
+下方 [promo/](promo/) 是面向传播的正式图片目录。统一命名：`项目名-用途-语言-宽x高.png`（zh 中文，en 英文）。
+
+| 文件 | 用途 | 尺寸 |
+| --- | --- | --- |
+| [BoardPhase-horizontal-promo-zh-1280x640.png](promo/BoardPhase-horizontal-promo-zh-1280x640.png) | 中文横版宣传图、仓库分享封面 / Chinese horizontal promotional image | 1280×640 (2:1) |
+| [BoardPhase-horizontal-promo-en-1280x640.png](promo/BoardPhase-horizontal-promo-en-1280x640.png) | 英文横版宣传图 / English horizontal promotional image | 1280×640 (2:1) |
+| [BoardPhase-vertical-short-video-cover-zh-1080x1920.png](promo/BoardPhase-vertical-short-video-cover-zh-1080x1920.png) | 中文竖版短视频封面 / Chinese short-video cover | 1080×1920 (9:16) |
+
+## 标志、徽章与软件图标 / Marks and application icons
+
+| 文件 | 用途 |
 | --- | --- |
-| [boardphase-badge.svg](boardphase-badge.svg) | README 品牌徽章，采用分层 PCB 的简化符号 |
-| [project-icon.png](project-icon.png) | 正式高清透明图标；保持确认稿原始像素，1254 × 1254 |
-| [project-icon.ico](project-icon.ico) | Windows 多分辨率图标（16、24、32、48、64、128、256 px） |
-| [social-preview-zh.png](social-preview-zh.png) | 中文仓库宣传图 |
-| [social-preview.png](social-preview.png) | 英文仓库宣传图 |
+| [project-icon.png](project-icon.png) | 正式高清透明标志 / canonical mark, 1254×1254 |
+| [project-icon.ico](project-icon.ico) | Windows 多分辨率软件及安装包图标 / desktop and installer icon |
+| [boardphase-badge.svg](boardphase-badge.svg) | README 品牌徽章 / badge |
+| [软件运行图标](../../boardphase/assets/project-icon.png) | 软件加载的 256×256 适配版 / runtime icon |
 
-软件包内的 [project-icon.png](../../boardphase/assets/project-icon.png) 是正式高清图标的 256 × 256 透明适配版，供 Qt 在运行时加载。Windows 打包脚本将 ICO 嵌入可执行文件和安装程序，快捷方式及卸载项使用可执行文件图标。
+## 兼容路径 / Stable compatibility paths
 
-品牌标语：**读懂电路。设计，验证。** / **Understand circuits. Design. Verify.**
+- `social-preview-zh.png` 与 `social-preview.png` 是横版宣传图的兼容文件名，内容与 promo/ 中对应的命名版本相同；保留现有链接及检查路径。
+- 标题、徽章、软件及打包引用的图标路径保持不变。旧版矢量及动态标志（若有）是历史平面衍生资产，不代表新版渲染标志的可编辑矢量稿。
+- 宣传图展示项目的定位与已实现机制；正式能力范围以仓库主页、文档及发布说明为准。GitHub Social preview 设置是独立的上传项。
 
-宣传图表述的是项目功能方向及工作流；实际功能适用范围、实验性能力和验证边界以项目主页及文档为准。正式图标为 PNG 原稿，未将位图封装为声称可编辑的矢量图。
+每张宣传图只印本项目自己的 URL；分享时可同时附可点击的仓库链接。
