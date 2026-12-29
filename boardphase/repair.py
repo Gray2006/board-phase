@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from .kicad import KiCadError, _manifest, collect, recheck, verify, write_json_new
+from .kicad import KiCadError, _copy_project, _manifest, collect, recheck, verify, write_json_new
 
 SCHEMA = "boardphase.kicad-repair/1"
 _TOKEN = re.compile(r'\s+|\(|\)|"(?:\\.|[^"\\])*"|[^\s()"]+')
@@ -327,17 +327,6 @@ def _guard(before: dict, after: dict, target: str | None = None) -> tuple[bool, 
           or any(r["identity"] == target for r in after["result"]["issues"])):
         return False, "目标判词仍存在或无法证明消失", delta
     return True, "真实引擎复检通过本次候选门禁", delta
-
-
-def _copy_project(source: Path, dest: Path, manifest: dict[str, str]) -> Path:
-    for name in sorted(manifest):
-        original = source.parent / name
-        if not original.resolve().is_relative_to(source.parent) or original.is_symlink():
-            raise KiCadError("工程文件引用外部路径或符号链接，拒绝自动试修")
-        output = dest / name
-        output.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(original, output)
-    return dest / source.name
 
 
 def repair(board: Path, out: Path, engine: str = "kicad-cli", max_attempts: int = 16, *, priority: dict | None = None, reverse=False, minimal=False) -> dict:

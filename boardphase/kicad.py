@@ -10,6 +10,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -246,6 +247,17 @@ def _routing_assignments(board: Path) -> dict[str, dict]:
     return result
 
 
+def _copy_project(source: Path, dest: Path, manifest: dict[str, str]) -> Path:
+    for name in sorted(manifest):
+        original = source.parent / name
+        if not original.resolve().is_relative_to(source.parent) or original.is_symlink():
+            raise KiCadError("工程文件引用外部路径或符号链接，拒绝自动试修")
+        output = dest / name
+        output.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(original, output)
+    return dest / source.name
+
+
 def collect(board: Path, engine: str = "kicad-cli", timeout: float = 120) -> dict:
     """Run native checks with no board-saving or zone-refilling switches."""
     board = board.resolve()
@@ -257,21 +269,28 @@ def collect(board: Path, engine: str = "kicad-cli", timeout: float = 120) -> dic
         raise KiCadError("timeout 必须为正数")
     if os.sep in engine or (os.altsep and os.altsep in engine):
         engine = str(Path(engine).resolve())
-    version = _run(engine, ["version"], board.parent, timeout).stdout.strip()
-    if not re.fullmatch(r"10\.\d+\.\d+(?:[-+].*)?", version):
-        raise KiCadError(f"当前支持 KiCad 10.x；检测到 {version}")
     manifest = _manifest(board)
-    routing = _routing_assignments(board)
-    tables = _global_tables(version)
     with tempfile.TemporaryDirectory(prefix="bp-kicad-") as tmp:
+        # Even read-only ERC may create or update .kicad_prl next to the schematic.
+        # Run the entire toolchain on one verified snapshot, including the version probe.
+        draft = _copy_project(board,Path(tmp)/"project",manifest)
+        if board.name not in manifest or _manifest(draft)!=manifest:
+            raise KiCadError("无法建立完整的原生检查副本")
+        version = _run(engine, ["version"], draft.parent, timeout).stdout.strip()
+        if not re.fullmatch(r"10\.\d+\.\d+(?:[-+].*)?", version):
+            raise KiCadError(f"当前支持 KiCad 10.x；检测到 {version}")
+        routing = _routing_assignments(draft)
+        tables = _global_tables(version)
         drc, erc, net = [Path(tmp) / p for p in ("drc.json", "erc.json", "net.xml")]
         switches = ["--format", "json", "--severity-all", "--units", "mm", "--exit-code-violations"]
         d = _run(engine, ["pcb", "drc", *switches, "--all-track-errors", "--schematic-parity",
-                          "-o", str(drc), board.name], board.parent, timeout, (0, 5))
+                          "-o", str(drc), board.name], draft.parent, timeout, (0, 5))
         e = _run(engine, ["sch", "erc", *switches, "-o", str(erc), schematic.name],
-                 board.parent, timeout, (0, 5))
+                 draft.parent, timeout, (0, 5))
         _run(engine, ["sch", "export", "netlist", "--format", "kicadxml", "-o", str(net), schematic.name],
-             board.parent, timeout)
+             draft.parent, timeout)
+        if _manifest(draft)!=manifest:
+            raise KiCadError("检查期间原生工程副本变化，拒绝使用证据")
         try:
             raw = {"drc": json.loads(drc.read_text(encoding="utf-8-sig")),
                    "erc": json.loads(erc.read_text(encoding="utf-8-sig")),

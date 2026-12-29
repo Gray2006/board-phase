@@ -189,6 +189,9 @@ def test_collect_is_read_only_and_accepts_violations(monkeypatch, tmp_path):
 
     def fake(engine, switches, cwd, timeout, accepted=(0,)):
         import subprocess
+        assert cwd != board.parent
+        assert (cwd / board.name).read_bytes() == original
+        (cwd / "demo.kicad_prl").write_text("runtime")
         if switches == ["version"]:
             return subprocess.CompletedProcess([], 0, stdout="10.0.8\n")
         assert "--save-board" not in switches and "--refill-zones" not in switches
@@ -205,6 +208,7 @@ def test_collect_is_read_only_and_accepts_violations(monkeypatch, tmp_path):
 
     monkeypatch.setattr(kicad, "_run", fake)
     payload = kicad.collect(board, timeout=10)
+    assert not board.with_suffix(".kicad_prl").exists()
     assert kicad.verify(payload) == payload
     assert payload["exit_codes"]["drc"] == 5
     assert board.read_bytes() == original
