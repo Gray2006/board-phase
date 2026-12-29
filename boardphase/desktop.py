@@ -6,7 +6,7 @@ from .project_memory import notes
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QCheckBox, QDoubleSpinBox, QSpinBox, QInputDialog, QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
     QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
@@ -19,6 +19,7 @@ from . import __version__
 from .workbench import inspect_board, evidence_for, ask, try_copy, pin_answer
 
 DEMO = Path(__file__).with_name("demo.kicad_pcb")
+BRAND_ICON = Path(__file__).with_name("assets") / "project-icon.png"
 
 STYLE = """
 QMainWindow,QDialog,QWidget {background:#f2f5f6;color:#173544;font:14px "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
@@ -81,6 +82,7 @@ class Window(QMainWindow):
     def __init__(self, root=None):
         super().__init__()
         self.setWindowTitle("板相 · BoardPhase "+__version__)
+        self.setWindowIcon(QIcon(str(BRAND_ICON)))
         self.resize(1360,860)
         self.setMinimumSize(990,650)
         self.setAcceptDrops(True)
@@ -97,6 +99,10 @@ class Window(QMainWindow):
         top.setObjectName("top")
         bar=QHBoxLayout(top)
         bar.setContentsMargins(20,12,20,12)
+        brand = QLabel()
+        brand.setPixmap(self.windowIcon().pixmap(32,32))
+        brand.setToolTip("板相 · BoardPhase")
+        bar.addWidget(brand)
         bar.addWidget(label("板相  /  BoardPhase","mark"))
         self.open=button("打开工程",self.choose,True)
         self.sample=button("体验示例",lambda: self.load(DEMO))
@@ -506,11 +512,17 @@ class Window(QMainWindow):
 def main(argv=None):
     app=QApplication([sys.argv[0]])
     app.setApplicationName("BoardPhase")
+    app.setWindowIcon(QIcon(str(BRAND_ICON)))
     app.setStyleSheet(STYLE)
     window=Window()
     window.show()
     args=sys.argv[1:] if argv is None else argv
     if args==["--self-test"]:
+        # Check the shipped icon can be decoded in the installed application.
+        if app.windowIcon().isNull() or window.windowIcon().isNull():
+            return 6
+        if any(window.windowIcon().pixmap(size, size).isNull() for size in (16, 32, 48, 256)):
+            return 6
         # Test the installed WebEngine process, Python resources and report JS together.
         from .engine import script_dir
         from agh.providers_multi import PRESETS

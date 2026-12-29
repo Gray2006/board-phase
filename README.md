@@ -1,4 +1,23 @@
-# 板相 · BoardPhase
+<div align="center">
+
+# <img src="assets/brand/project-icon.png" width="36" height="36" alt="" /> 板相 · BoardPhase
+
+**读懂电路。设计，验证。**
+
+AI-assisted PCB engineering workspace for multi-perspective review, design assistance, and verified changes.
+
+<sub>板相 · Understand circuits. Design. Verify.</sub>
+
+[![Latest release](https://img.shields.io/github/v/release/Gray2006/board-phase)](https://github.com/Gray2006/board-phase/releases/latest)
+[![CI](https://github.com/Gray2006/board-phase/actions/workflows/verify.yml/badge.svg)](https://github.com/Gray2006/board-phase/actions/workflows/verify.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](pyproject.toml)
+[![MIT License](https://img.shields.io/badge/License-MIT-16856A)](LICENSE)
+
+[<img src="assets/brand/social-preview-zh.png" width="960" alt="BoardPhase 中文品牌宣传图"/>](assets/brand/social-preview-zh.png)
+
+[Windows 下载](#windows-桌面版) · [品牌资产](assets/brand/README.md) · [English social preview](assets/brand/social-preview.png) · [更新记录](CHANGELOG.md)
+
+</div>
 
 用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
 
