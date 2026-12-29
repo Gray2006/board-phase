@@ -69,7 +69,9 @@ def test_keepout_no_path_and_budget(tmp_path):
     )
     p.write_text(data)
     geo = router.Geometry(Physical("kicad", p))
-    assert not router.pathfind(geo, list(geo.pads.values()), ["F.Cu"], 0.2, 0.2, 0.2, True)
+    assert not router.pathfind(
+        geo, list(geo.pads.values()), ["F.Cu"], 0.2, 0.2, 0.2, True
+    )
     with pytest.raises(ValueError):
         router.route(p, tmp_path / "out", budget=0)
     with pytest.raises(ValueError):
@@ -131,3 +133,46 @@ def test_native_rollback_minimum_width(tmp_path):
     result = router.route(board, tmp_path / "out", width=0.2)
     assert result["rolled_back"] == 1 and result["candidate"] is None
     assert result["board_sha256"] == result["original_sha256"]
+
+
+def test_cgk_transfer_with_native_control(tmp_path):
+    native()
+    pytest.importorskip("agh_cgk.loop")
+    from boardphase.workbench import inspect_board, route_copy
+    from boardphase.route_learning import _recall
+
+    histories = tmp_path / "reviews"
+
+    def build(name, end):
+        folder = tmp_path / name
+        folder.mkdir()
+        board = example(folder, wall=False)
+        board.write_text(board.read_text().replace("(at 45 20)", f"(at {end})"))
+        board.with_suffix(".kicad_pro").write_text("{}")
+        board.with_suffix(".kicad_dru").write_text(
+            '(version 1)\n(rule "controlled" (constraint track_width (min 0.35mm)))\n'
+        )
+        return board
+
+    def run(board, root):
+        snap = inspect_board(board, root)
+        result, folder, candidate = route_copy(
+            snap, root, None, selected=["CLK"], width=0.2, fallback_width=0.4
+        )
+        assert candidate and result["remaining"] == 0 and candidate.candidate.exists()
+        snap.check()
+        return result["decision"], folder
+
+    first, folder = run(build("train", "45 20"), histories)
+    other = build("other", "40 24")
+    control, _ = run(other, tmp_path / "control")
+    learned, _ = run(other, histories)
+    assert [r["width"] for r in control["runs"]] == [0.2, 0.4]
+    assert control["runs"][0]["rollback"] == 1
+    assert learned["origin"] == first["learned"]
+    assert [r["width"] for r in learned["runs"]] == [0.4]
+    profile = first["profile"]
+    assert not _recall(histories, {**profile, "net": "other"})
+    assert not _recall(histories, {**profile, "rules": {}})
+    (folder / "run-1" / "rollback-1.json").write_text("{}")
+    assert not _recall(histories, profile)

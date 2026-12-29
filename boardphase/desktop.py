@@ -400,6 +400,15 @@ class Window(QMainWindow):
         vias.setChecked(True)
         form.addRow(vias)
         if not eda:
+            learn = QCheckBox("CGK 本机复用线宽经验（单个双焊盘网络）")
+            form.addRow(learn)
+            backup = QDoubleSpinBox()
+            backup.setRange(0.05,2)
+            backup.setValue(0.4)
+            backup.setEnabled(False)
+            learn.toggled.connect(backup.setEnabled)
+            form.addRow("允许的备用线宽 mm",backup)
+            form.addRow(label("开启后最多两轮。复用需 CGK 和匹配的 .kicad_pro、.kicad_dru。"))
             budget = QSpinBox()
             budget.setRange(1,64)
             budget.setValue(16)
@@ -412,6 +421,11 @@ class Window(QMainWindow):
                         width=width.value(), gap=gap.value())
         settings.update(layers=[v.strip() for v in layers.text().replace("，",",").split(",")],
                         vias=vias.isChecked(), budget=1 if eda else budget.value())
+        if not eda and learn.isChecked():
+            if not settings["selected"]:
+                QMessageBox.warning(self,"请选择网络","经验试布需选择单个双焊盘网络。")
+                return
+            settings["fallback_width"]=backup.value()
         engine = self.settings.value(snap.board.engine,"") or None
         self.start("自动布线并运行原生 DRC…",
                    lambda: route_copy(snap, self.root, engine, **settings), self.routed)
@@ -422,6 +436,14 @@ class Window(QMainWindow):
             f'自动布线 · 未连接 {result["before"]} → {result["remaining"]}，'
             f'接受 {result["accepted"]}，回滚 {result["rolled_back"]}，'
             f'其他 DRC 观察 {result["violations"]}。\n报告 · {folder}')
+        if "decision" in result:
+            decision=result["decision"]
+            widths=" → ".join(str(r["width"]) for r in decision["runs"])
+            self.history.appendPlainText(("复用已核验经验" if decision["origin"] else "按首选顺序试布")+f" · {widths} mm")
+            if decision.get("learned"):
+                self.history.appendPlainText("CGK 已记录线宽回滚与成功对照。")
+            if decision.get("error"):
+                self.history.appendPlainText("未写入 CGK · "+decision["error"])
         if candidate:
             self.snapshots.append(candidate)
             self.views.addItem(f'布线对照 · {len(self.snapshots)-1}')
