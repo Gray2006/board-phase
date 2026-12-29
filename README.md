@@ -6,6 +6,10 @@
 
 #嘉立创EDA AI生态热身赛
 
+## Windows 桌面版
+
+[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+
 ## 自动布线（KiCad 10）
 
 打开 `.kicad_pcb` 后，点击 **自动布线**，选择网络、线宽、间距、是否允许换层和尝试次数。默认只使用 F.Cu 与 B.Cu。六层或更多层的板可在允许列表中加入指定信号内层，例如 `F.Cu,In2.Cu,B.Cu`。请先核对叠层，避免把参考面用于走线。
@@ -46,9 +50,7 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 **生成原型** 可创建分压、RC 高通或低通 KiCad 教学工程，完成原理图、布局、走线和原生错误检查。打开真实工程后，使用 **查手册** 获取厂商页码，再结合原板引脚与最近三轮对话追问。支持范围见[三个可复现实例与验证边界](docs/v2.0.0/README.md#从意图到教学原型)。复杂板仍需工程师设计，嘉立创试修限受支持的顶层直线线宽，KiCad 另支持部分独立丝印移动。
 
-## Windows 桌面版
-
-[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+## Windows 安装与下载说明
 
 下载中断时，可在 PowerShell 中进入下载目录，使用以下命令断点续传。若文件校验失败请勿运行。也可从 [v2.0.0](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) 获取上一版。
 
