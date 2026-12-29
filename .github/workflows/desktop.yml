@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 35
     env:
       BOARDPHASE_PREVIEW: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
-      BUILD_VERSION: ${{ github.event_name == 'workflow_dispatch' && '2.2.0-preview' || '2.2.0' }}
+      BUILD_VERSION: ${{ github.event_name == 'workflow_dispatch' && '3.0.0-dev' || '2.2.0' }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v6

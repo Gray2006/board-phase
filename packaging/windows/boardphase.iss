@@ -1,7 +1,7 @@
 #ifdef RoutingPreview
 #define Product "BoardPhase Routing Preview"
 #define Identity "BoardPhase.Desktop.RoutingPreview"
-#define Version "2.2.0-preview"
+#define Version "3.0.0-dev"
 #else
 #define Product "BoardPhase"
 #define Identity "BoardPhase.Desktop"

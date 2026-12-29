@@ -7,7 +7,7 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed --name BoardPhase 
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 $version = "2.2.0"
 if ($env:BOARDPHASE_PREVIEW -eq "1") {
-    $version = "2.2.0-preview"
+    $version = "3.0.0-dev"
     & $compiler "/DRoutingPreview" "packaging/windows/boardphase.iss"
 } else {
     & $compiler "packaging/windows/boardphase.iss"

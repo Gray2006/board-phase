@@ -616,6 +616,11 @@ def main(argv=None):
         if any(window.windowIcon().pixmap(size, size).isNull() for size in (16, 32, 48, 256)):
             return 6
         # Test the installed WebEngine process, Python resources and report JS together.
+        if getattr(sys,"frozen",False):
+            from agh_cgk.loop import CGKContext
+            from .cgk_bridge import build_cgk_read_tools
+            if "boardphase_topology" not in build_cgk_read_tools(None, CGKContext()):
+                return 4
         from .engine import script_dir
         from agh.providers_multi import PRESETS
         if not (script_dir()/"repair_easyeda_width.js").is_file() or "ollama" not in PRESETS:
