@@ -1,0 +1,33 @@
+# v3.0.0 工程智能体验证记录（开发中）
+
+本页记录验证分支的实际结果。正式版仍是 v2.2.0。
+
+## 复现一次检查
+
+在工程目录外运行。KiCad 需要同名工程、原理图和 PCB 以及 KiCad CLI 10。嘉立创需要专业版离线 CLI。安装本地内核见 [CGK 接入](../CGK_LOCAL.md)。
+
+```bash
+bs engineer --board project/main.kicad_pcb --out reviews --intent "供电、去耦和接口"
+bs engineer --board project/main.kicad_pcb --out reviews --repair
+bs engineer --board project/main.kicad_pcb --out reviews --route-net /OUT --width 0.2 --gap 0.2
+bs engineer --board badge/main.eprj3 --out reviews --learn-connections
+```
+
+默认只读。每次新建 review-* 目录，查看 plan.json、step-*.json、engineering.json 和 review.html。桌面原生审板也会执行只读计划。CGK 根据可用的原生观察、接口、电源、器件和授权操作选择满足依赖的执行顺序。没有内核时使用本机固定顺序。手册默认只查本地，显式 --fetch 才访问厂商。--repair 比较三个独立试修副本，--route-net 限指定网络，--fallback-width 仅用于 KiCad 单个双焊盘网络且要明确给出备用线宽。各候选独立，不自动合并或覆盖。检查 blocked 和 skipped，执行成功不表示全板无违规。
+
+## 已复现
+
+- KiCad 10.0.9 随附示例 ecc83、multichannel_mixer 和 tinytapeout-demo 通过只读计划。Tiny Tapeout 的 130 个 STITCH1 缝合孔共用位号，几何检查仍保留这些记录，功能推断排除重复缝合孔。
+- Tiny Tapeout 试修遇到 multiple_net_names 判词指向不同 QSPI_SS 标签的情况，副本基线被拒绝。保留为失败案例，未认定修复。
+- 分压板 /OUT 补线接受两条连接，剩余两条未连接，未宣称整板通过。
+- test_cgk_transfer_with_native_control 验证同一合成样本的有历史和无历史对照。通过原生回滚与重开检查后才复用线宽顺序。
+- [首次内置 CGK 的 Windows 安装验证](https://github.com/Gray2006/board-phase/actions/runs/52453732802) 对应 65c4ccb，早于工程计划入口。
+
+## 后续验收
+
+- [ ] 陌生板的模块依赖、供电和信号链与可追溯的设计意图冲突。
+- [ ] 厂商资料检索、型号及页码证据和无法确定时的提问。
+- [ ] 规划器能根据原生复检结果重新规划，失败与未知结果停止，原工程哈希不变。
+- [ ] 多种修改类型、走线间距、过孔避障、多网络顺序、去耦与真实工程经验迁移。
+- [ ] 嘉立创真实编辑器与 CGK 连接学习、独立进程回读、无 CGK 降级、证据污染拒绝。
+- [ ] 未参与开发的样本对照、全量回归、桌面安装与核心操作、正式交付材料。

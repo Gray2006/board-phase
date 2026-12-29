@@ -320,8 +320,13 @@ class Window(QMainWindow):
     def load(self,path,native=False,intent="",fetch=False):
         key="kicad" if Path(path).suffix==".kicad_pcb" else "easyeda"
         engine=self.settings.value(key,"") or None
-        self.start("原生检查中…" if native else "读取工程…",
-                   lambda:inspect_board(path,self.root,intent=intent,native=native,engine=engine,fetch=fetch),self.loaded)
+        def review():
+            snap=inspect_board(path,self.root,intent=intent,native=native,engine=engine,fetch=fetch)
+            if native:
+                from .engineering import desktop_review
+                return desktop_review(snap,self.root)
+            return snap
+        self.start("原生检查与工程规划中…" if native else "读取工程…",review,self.loaded)
 
     def loaded(self,snap):
         self.turns=[]
@@ -338,6 +343,8 @@ class Window(QMainWindow):
             self.history.appendPlainText("工程记忆不可用 · " + str(exc))
         if f.get("notes"):
             self.history.appendPlainText("已恢复工程记忆，点击「工程记忆」复核或编辑。")
+        if f.get("plan_summary"):
+            self.history.appendPlainText(f["plan_summary"])
         graph = f["research"]["circuit"]
         self.history.appendPlainText(graph["summary"])
         for question in graph["questions"][:3]:

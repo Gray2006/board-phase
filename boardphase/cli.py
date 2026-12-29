@@ -142,6 +142,20 @@ def build_parser() -> argparse.ArgumentParser:
     kc.add_argument("--out", required=True, help="新 JSON 证据路径，不覆盖已有文件")
     kc.add_argument("--timeout", type=float, default=120)
 
+    cycle = sub.add_parser("engineer", help="按原生证据规划检查，显式授权后独立试修或补线")
+    cycle.add_argument("--board",type=Path,required=True)
+    cycle.add_argument("--out",type=Path,required=True)
+    cycle.add_argument("--engine")
+    cycle.add_argument("--intent",default="")
+    cycle.add_argument("--manuals",type=Path)
+    cycle.add_argument("--fetch",action="store_true",help="允许向厂商请求手册")
+    cycle.add_argument("--learn-connections",action="store_true")
+    cycle.add_argument("--repair",action="store_true")
+    cycle.add_argument("--route-net")
+    cycle.add_argument("--width",type=float,default=0.2)
+    cycle.add_argument("--gap",type=float,default=0.2)
+    cycle.add_argument("--fallback-width",type=float)
+
     router = sub.add_parser("autoroute", help="KiCad 10 / 嘉立创实验版副本自动布线与原生 DRC 复检")
     router.add_argument("--board", type=Path, required=True)
     router.add_argument("--out", type=Path, required=True)
@@ -828,6 +842,15 @@ def main(argv: list[str] | None = None) -> int:
                       "limits": "不将失败、缺失数据或未完成候选视为通过"}
             print(json.dumps(result, ensure_ascii=False))
             return EXIT_INCOMPLETE
+
+    if args.command == "engineer":
+        from .engineering import run
+        try:
+            result = run(args)
+            print(json.dumps(result,ensure_ascii=False))
+            return EXIT_INCOMPLETE if result["blocked"] else EXIT_OK
+        except (OSError,ValueError,RuntimeError,ImportError,TypeError,KeyError) as exc:
+            return fail(str(exc),EXIT_INCOMPLETE)
 
     if args.command == "autoroute":
         from .router import route

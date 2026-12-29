@@ -121,7 +121,19 @@ def review(board, intent, folder=None, fetch=False, cache=None):
     from .circuit import circuit
     pins = defaultdict(lambda: defaultdict(set))
     parts, anchors = {}, {}
+    # Some KiCad designs use repeated footprint references for stitching vias
+    # and logos. Keep them in physical analysis but never merge their pins.
+    groups = defaultdict(list)
     for r in board.records:
+        if r["kind"]=="component" and r.get("component_ref"):
+            groups[r["component_ref"]].append((r.get("value") or "").upper())
+    ignored = {ref:len(values) for ref,values in groups.items()
+               if len(values)>1 and (ref.upper() in {"G***","REF**","REF?"}
+                   or (re.fullmatch(r"STITCH[0-9]+",ref,re.I)
+                       and all(v.startswith("STITCHINGVIA") for v in values)))}
+    for r in board.records:
+        if r.get("component_ref") in ignored:
+            continue
         # KiCad logos and mounting graphics can share an unassigned reference.
         if (r.get("component_ref") or "").upper() in {"REF**", "REF?", "?"}:
             continue
@@ -191,7 +203,7 @@ def review(board, intent, folder=None, fetch=False, cache=None):
         chips.append({"ref": ref, "part": part, "pins": nets, "checks": checks,
                       "manual": {k:v for k,v in doc.items() if k != "pages"},
                       "passages": passages(doc["pages"], intent)})
-    return {"intent": intent, "chips": chips, "unknown": sorted(unknown),
+    return {"intent": intent, "chips": chips, "unknown": sorted(unknown), "ignored_graphics_and_stitching":ignored,
             "manual_errors": errors, "circuit": circuit(parts, pins, intent)}
 
 
