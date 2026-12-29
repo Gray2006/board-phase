@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="20" viewBox="0 0 146 20" role="img" aria-labelledby="title">
+  <title id="title">BoardPhase: PCB Engineering</title>
+  <rect width="146" height="20" rx="3" fill="#18372B"/>
+  <g transform="translate(2 1)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 5.5 9 2l7 3.5L9 9Z" fill="#B2C9B8" stroke="#B2C9B8"/>
+    <path d="M2 9.5 9 13l7-3.5M2 13.5 9 17l7-3.5" fill="none" stroke="#80C2B1" stroke-width="1.5"/>
+    <path d="M5.2 5.6 8.8 4 12.8 5.6" fill="none" stroke="#D5AA63" stroke-width="1.5"/>
+    <circle cx="12.8" cy="5.6" r="1" fill="#D5AA63"/>
+  </g>
+  <text x="81" y="14" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="10.5" font-weight="600" fill="#E6F0E7">PCB ENGINEERING</text>
+</svg>

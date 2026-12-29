@@ -4,6 +4,7 @@
 
 | 资产 | 用途 |
 | --- | --- |
+| [boardphase-badge.svg](boardphase-badge.svg) | README 品牌徽章，采用分层 PCB 的简化符号 |
 | [project-icon.png](project-icon.png) | 正式高清透明图标；保持确认稿原始像素，1254 × 1254 |
 | [project-icon.ico](project-icon.ico) | Windows 多分辨率图标（16、24、32、48、64、128、256 px） |
 | [social-preview-zh.png](social-preview-zh.png) | 中文仓库宣传图 |
