@@ -256,3 +256,16 @@ def test_blocked_net_order_replan(tmp_path):
     assert result["remaining"] == 0 and result["accepted"] == 2
     assert (out / result["candidate"]).is_file()
     assert board.read_bytes() == original
+
+
+def test_outline_small_export_rounding():
+    def outline(gap):
+        edges = [(0, 0, 10, 0), (10, 0, 10, 10), (10, 10, 0, 10), (0, 10, 0, gap)]
+        return router._outline(router._atoms("(kicad_pcb " + "".join(
+            f'(gr_line (start {x} {y})(end {a} {b})(layer "Edge.Cuts"))'
+            for x, y, a, b in edges
+        ) + ")"))
+
+    assert outline(0.000033).area == pytest.approx(100)
+    with pytest.raises(ValueError, match="未闭合"):
+        outline(0.00006)

@@ -17,6 +17,8 @@ bs engineer --board badge/main.eprj3 --out reviews --learn-connections
 
 ## 已复现
 
+- [CM5 Minima 六层真实工程单网补线、地铜检查与回滚](SIX_LAYER.md)
+
 - KiCad 10.0.9 随附示例 ecc83、multichannel_mixer 和 tinytapeout-demo 通过只读计划。Tiny Tapeout 的 130 个 STITCH1 缝合孔共用位号，几何检查仍保留这些记录，功能推断排除重复缝合孔。
 - Tiny Tapeout 试修遇到 multiple_net_names 判词指向不同 QSPI_SS 标签的情况，副本基线被拒绝。保留为失败案例，未认定修复。
 - 分压板 /OUT 补线接受两条连接，剩余两条未连接，未宣称整板通过。

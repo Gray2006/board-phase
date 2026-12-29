@@ -107,6 +107,18 @@ def _outline(root):
         else:
             raise ValueError("不支持此 Edge.Cuts 图元")
     if lines:
+        # KiCad exports may differ by tens of nanometres at a line/arc join.
+        # Bridge only unambiguous endpoint pairs in the search model, never on disk.
+        ends = Counter(pt for line in lines for pt in (line.coords[0], line.coords[-1]))
+        loose = sorted(pt for pt, count in ends.items() if count == 1)
+        if len(loose) > 128 or any(n > 2 for n in ends.values()):
+            raise ValueError("板框未闭合或存在分叉")
+        for pt in loose:
+            nearby = [q for q in loose if q != pt and math.dist(q, pt) <= 0.00005]
+            if len(nearby) != 1:
+                raise ValueError("板框未闭合")
+            if pt < nearby[0]:
+                lines.append(LineString([pt, nearby[0]]))
         merged = linemerge(lines)
         for ring in getattr(merged, "geoms", [merged]):
             if not ring.is_ring:

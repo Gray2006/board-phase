@@ -1,0 +1,104 @@
+{
+  "project": "CM5 Minima",
+  "license": "CERN-OHL-S-2.0",
+  "manifest_sha256": "fb869435821c58a19ecd0c8a39da6322931489699579c2b1668c43f2727a3897",
+  "pcb_sha256": "123e209e6245cbcc344c1c70b425dcb44a12cd0a2d05f00a39d3f2e7ff307ffa",
+  "engine": "10.0.9",
+  "net": "/CM5/PWM",
+  "removed": {
+    "segment": 15,
+    "via": 2
+  },
+  "baseline": {
+    "violations": 176,
+    "errors": {
+      "copper_edge_clearance": 2,
+      "courtyards_overlap": 2
+    },
+    "parity": 5,
+    "open": 0
+  },
+  "route": {
+    "before": {
+      "violations": 176,
+      "errors": {
+        "copper_edge_clearance": 2,
+        "courtyards_overlap": 2
+      },
+      "parity": 5,
+      "open": 1
+    },
+    "trial": {
+      "violations": 176,
+      "errors": {
+        "copper_edge_clearance": 2,
+        "courtyards_overlap": 2
+      },
+      "parity": 5,
+      "open": 0
+    },
+    "final": {
+      "violations": 176,
+      "errors": {
+        "copper_edge_clearance": 2,
+        "courtyards_overlap": 2
+      },
+      "parity": 5,
+      "open": 0
+    },
+    "sha256": "f4100f3efa21a6029735a4c04071972b11b9782c55bde01835613db4c07cd713"
+  },
+  "refill": {
+    "tracks": {
+      "F.Cu": 4,
+      "In2.Cu": 3,
+      "B.Cu": 1
+    },
+    "through_vias": 2,
+    "ground_polygons": {
+      "F.Cu": 8,
+      "B.Cu": 6,
+      "In1.Cu": 1,
+      "In2.Cu": 2,
+      "In4.Cu": 1
+    },
+    "normalized_ground_polygons": 6,
+    "gap_outside_via_neighborhood_mm": 0.0,
+    "in2_mm": 16.4971,
+    "in1_projected_ground_mm": 15.561,
+    "uncovered_mm": 0.9361
+  },
+  "rollback": {
+    "before": {
+      "violations": 176,
+      "errors": {
+        "copper_edge_clearance": 2,
+        "courtyards_overlap": 2
+      },
+      "parity": 5,
+      "open": 1
+    },
+    "trial": {
+      "violations": 184,
+      "errors": {
+        "copper_edge_clearance": 2,
+        "track_width": 8,
+        "courtyards_overlap": 2
+      },
+      "parity": 5,
+      "open": 0
+    },
+    "final": {
+      "violations": 176,
+      "errors": {
+        "copper_edge_clearance": 2,
+        "courtyards_overlap": 2
+      },
+      "parity": 5,
+      "open": 1
+    },
+    "sha256": "8ce4072e09f3b1e68fb5327c2f8dd7401469bb9e0db5db794e370f0457f734b2",
+    "controlled_width_failures": 8
+  },
+  "original_manifest_unchanged": true
+}
