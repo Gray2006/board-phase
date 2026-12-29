@@ -41,3 +41,19 @@ bs engineer --board badge/main.eprj3 --out reviews --learn-connections
 在本地安装 Node.js 后运行 `python -m pytest -q tests/test_rollback_fixture.py`。这些测试使用模拟编辑器和 CLI 响应，覆盖延迟刷新、判词变化、重复判词、线宽未生效、检查不完整、超时与异常响应。未访问真实编辑器。
 
 下次原生验证时查看 stage.txt 和 challenge.json。构造过程中必须回读 5 mil 试验线宽，无论试验检查是否成功都尝试恢复 0.1 mil 并核对原有违规及其重复次数。仅在副本上构造出有效冲突后才进入生产修复器验证。验收要求回滚一次、接受零次、源文件未改变、重新打开复检通过。异常时不自动重试写入。
+
+### 国内版复验通过 · e00e6ff
+
+[国内版完整运行 52548311178](https://github.com/Gray2006/board-phase/actions/runs/52548311178) 和 [跨平台验证 52547922240](https://github.com/Gray2006/board-phase/actions/runs/52547922240) 均成功。以下依据 GitHub 作业结论、布线通知与该提交的 [验收断言](https://github.com/Gray2006/board-phase/blob/e00e6ff814dc3156ff68453d1ef337a77bd64d0b/scripts/verify_eda_live.sh) 整理。
+
+嘉立创 EDA 专业版国内版 4.1.140 在离线会话中打开官方 Prompt Badge 四层工程。故障仅在独立副本中注入。
+
+| 实测场景 | 证据 |
+|---|---|
+| CGK 本机学习 | 核验器件存在及 U1 第 21 脚与 SCL2 的连接，写入本机回执，两项均为 0 次模型调用 |
+| 线宽试修 | 正序、逆序和最小改动策略各接受 1 次，违规数量下降。三种策略可能得到相同修改 |
+| 冲突回滚 | 回滚 1 次，接受 0 次，源文件未改变，重新打开复检通过 |
+| KEY 跨层补线 | 未连接判词 2 → 0，接受 1 次，回滚 0 次，另有 1 条 DRC 记录 |
+| BOOT1 补线 | 未连接判词 2 → 0，接受 1 次，回滚 0 次，另有 1 条 DRC 记录 |
+
+两组补线独立运行。结果不能证明整板无违规、嘉立创六层内层布线通过或云模型有效。本轮通过也无法倒推出上次注入失败的原因。
