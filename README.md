@@ -24,6 +24,8 @@ BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。�
 
 [Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
 
+开发版首次使用可打开 [嘉立创 Prompt Badge 四层板新手教程](docs/PROMPT_BADGE_TUTORIAL.md)，从切换内层到定位传感器和查看供电线宽。
+
 开发版可点击桌面窗口右下角的 **检查更新**，按需联网查询 GitHub 最新正式版。发现新版后可打开发布页手动下载。检查时不上传工程，也不会自动安装。
 
 ## 核心能力
@@ -739,6 +741,6 @@ GitHub Actions 在 Linux 和 Windows 上使用 Python 3.11、3.12 执行相同�
 
 ### 开发版自动设计与板子预览
 
-点击「体验示例」离线查看 24 × 30 mm 三路实验板。从上到下为分压、RC 低通、RC 高通，每路独立接地。输入 R1 或 /OUT2 定位，滚轮缩放，拖动平移。打开自己的工程后可通过右下角「板子预览」和「返回报告」切换。二维预览以源坐标绘制，器件标签为辅助标注，复杂板框和封装可能显示不完整。
+点击「离线实验板」离线查看 24 × 30 mm 三路实验板。从上到下为分压、RC 低通、RC 高通，每路独立接地。输入 R1 或 /OUT2 定位，滚轮缩放，拖动平移。打开自己的工程后可通过右下角「板子预览」和「返回报告」切换。二维预览以源坐标绘制，器件标签为辅助标注，复杂板框和封装可能显示不完整。
 
 安装 KiCad 10 后，点击「自动设计」选择三路实验板，或按空载分压比、RC 截止频率生成单路电路。选择「生成并预览」，通过错误级 ERC、DRC 和一致性检查后，从「设计目录」打开可编辑工程与 BOM.csv。电阻按理想公式计算，未匹配库存、标准阻值、功率或器件容差。板上使用贴片测试点，送板前仍需工程复核。

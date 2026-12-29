@@ -9,13 +9,13 @@ from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QCheckBox, QDoubleSpinBox, QSpinBox, QInputDialog, QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
-    QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
+    QStackedWidget, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
     QDialogButtonBox, QFileDialog, QMessageBox, QSplitter, QProgressBar,
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineSettings
 
-from . import __version__, updates
+from . import __version__, updates, tutorial
 from .workbench import inspect_board, evidence_for, ask, try_copy, pin_answer
 
 DEMO = Path(__file__).with_name("assets")/"lab"/"Circuit.kicad_pcb"
@@ -36,17 +36,19 @@ QProgressBar::chunk{background:#1cc3a9}
 QSplitter::handle{background:#d8e3e5;width:2px}
 """
 WELCOME = """<!doctype html><meta charset="utf-8"><style>
-body{background:#fff;font:16px/1.8 system-ui;color:#294852;margin:7%}
-header{background:#09353e;color:#fff;border-radius:18px;padding:32px}
-h1{font-size:28px;margin:12px 0}small{letter-spacing:2px;color:#77e5d2}
-strong{color:#007a71}section{margin:24px 0;padding:18px;border:2px dashed #bfd7d7;border-radius:14px}
-</style><header><small>BOARDPHASE　 /　 PCB REVIEW</small>
-<h1>从一块板开始</h1>打开本地工程，看清供电走线、地铜覆盖与需要核对的器件。</header>
-<section><strong>拖入工程文件，或点击左上角「打开工程」</strong><br>
-嘉立创 EDA　.eprj3　 ·　 KiCad　.kicad_pcb<br>请保留工程目录内的原理图和关联文件。</section>
-<p>01　导入后可直接切换图层，输入位号或网络名定位。</p>
-<p>02　安装对应编辑器后，运行原生检查，查看违规证据。</p>
-<p>03　确认后仅在副本试修，可随时返回原板视图。</p>"""
+body{background:#fff;font:15px/1.7 system-ui;color:#375563;margin:5%}
+header{background:linear-gradient(115deg,#082d37,#0c655e);color:#e4fffa;border-radius:16px;padding:28px}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.3;margin:10px 0}small{letter-spacing:2px;color:#91ecd9}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:20px 0}
+article{border:1px solid #d5e6e5;border-radius:12px;padding:16px}
+b{display:block;color:#07695e;margin-bottom:8px}footer{border-top:1px solid #dae7e8;padding-top:14px}
+</style><header><small>BOARDPHASE　 /　 QUICK START</small>
+<h1>跟着 Prompt Badge 读懂四层板</h1>点击右侧「开始新手教程」，在嘉立创 EDA 官方示例上练习切层、定位和审板。</header>
+<section><article><b>01　看懂叠层</b>切换内层，观察地铜和过孔。</article>
+<article><b>02　找到器件</b>定位 U5 和附近的去耦电容候选。</article>
+<article><b>03　核对供电</b>找到 3V3 最窄线段，区分几何提示与原生违规。</article></section>
+<footer>已有工程？直接拖入 .eprj3 或 .kicad_pcb 文件，保留目录内的关联文件。<br>
+想从零开始？点击「自动设计」生成分压或 RC 实验板，需 KiCad 10。</footer>"""
 
 
 def label(text, name=""):
@@ -105,7 +107,8 @@ class Window(QMainWindow):
         bar.addWidget(brand)
         bar.addWidget(label("板相  /  BoardPhase","mark"))
         self.open=button("打开工程",self.choose,True)
-        self.sample=button("体验示例",lambda: self.load(DEMO))
+        self.tour=button("新手教程",self.start_tour)
+        self.sample=button("离线实验板",lambda: self.load(DEMO))
         self.create=button("自动设计",self.prototype)
         self.manual=button("查手册",self.research)
         self.audit=button("原生审板",self.check)
@@ -113,7 +116,7 @@ class Window(QMainWindow):
         self.configure=button("模型与引擎",self.config)
         self.results=button("报告目录",self.folder)
         bar.addStretch()
-        for item in (self.open,self.sample,self.create,self.manual,self.audit,self.repair,self.results,self.configure):
+        for item in (self.open,self.tour,self.sample,self.create,self.configure):
             bar.addWidget(item)
         layout.addWidget(top)
         self.progress=QProgressBar()
@@ -131,13 +134,20 @@ class Window(QMainWindow):
         self.views.currentIndexChanged.connect(self.view)
         self.router=button("自动布线",self.autoroute)
         self.router.setToolTip("在副本上补齐未连接的焊盘对")
-        strip.addWidget(self.router)
+        self.tools=QWidget()
+        tools=QHBoxLayout(self.tools)
+        tools.setContentsMargins(16,0,16,6)
+        for item in (self.audit,self.manual,self.repair,self.router):
+            tools.addWidget(item)
+        tools.addStretch()
+        tools.addWidget(self.results)
         self.memory=button("工程记忆", self.edit_notes)
         strip.addWidget(self.memory)
         strip.addWidget(self.views)
         self.restore=button("返回原板",lambda: self.views.setCurrentIndex(0))
         strip.addWidget(self.restore)
         layout.addLayout(strip)
+        layout.addWidget(self.tools)
         split=QSplitter(Qt.Orientation.Horizontal)
         layout.addWidget(split,1)
         self.web=QWebEngineView()
@@ -167,7 +177,52 @@ class Window(QMainWindow):
         panel.addWidget(self.question)
         self.send=button("询问原板",self.submit,True)
         panel.addWidget(self.send)
-        split.addWidget(side)
+        self.sidebar=QStackedWidget()
+        self.sidebar.setMinimumWidth(270)
+        self.sidebar.addWidget(side)
+        home=QWidget()
+        start=QVBoxLayout(home)
+        start.setContentsMargins(20,24,20,20)
+        start.addWidget(label("第一次使用","section"))
+        note=label("约 3 分钟 · 5 步\n初次从 GitHub 下载并校验官方四层工程，之后可离线学习。无需模型或编辑器，不上传工程。")
+        note.setWordWrap(True)
+        start.addWidget(note)
+        self.begin=button("开始新手教程",self.start_tour,True)
+        start.addWidget(self.begin)
+        start.addWidget(button("查看官方工程来源 ↗",lambda:QDesktopServices.openUrl(QUrl(tutorial.SOURCE))))
+        start.addStretch()
+        offline=label("没有网络？点击顶部「离线实验板」，体验三路电路预览和器件搜索。")
+        offline.setWordWrap(True)
+        start.addWidget(offline)
+        self.sidebar.addWidget(home)
+        self.sidebar.setCurrentWidget(home)
+        self.guide=QWidget()
+        guide=QVBoxLayout(self.guide)
+        guide.setContentsMargins(18,20,18,18)
+        guide.addWidget(label("PROMPT BADGE   /   新手教程","section"))
+        self.step_title=label("")
+        self.step_title.setStyleSheet("font-size:17px;font-weight:bold")
+        guide.addWidget(self.step_title)
+        self.step_bar=QProgressBar()
+        self.step_bar.setRange(0,len(tutorial.STEPS))
+        self.step_bar.setTextVisible(False)
+        guide.addWidget(self.step_bar)
+        self.tip=label("")
+        self.tip.setWordWrap(True)
+        guide.addWidget(self.tip)
+        guide.addWidget(button("重新演示这一步",lambda:self.step(self.index)))
+        guide.addStretch()
+        nav=QHBoxLayout()
+        self.back=button("上一步",lambda:self.step(self.index-1))
+        self.next_step=button("下一步",lambda:self.step(self.index+1),True)
+        nav.addWidget(self.back)
+        nav.addWidget(self.next_step)
+        guide.addLayout(nav)
+        guide.addWidget(button("退出教程，保留板子",self.end_tour))
+        self.sidebar.addWidget(self.guide)
+        self.web.loadFinished.connect(lambda ok:self.focus_tour() if ok else None)
+        split.addWidget(self.sidebar)
+        split.setCollapsible(1,False)
         split.setSizes([995,365])
         self.preview_button=button("板子预览",self.toggle_board)
         self.preview_button.setCheckable(True)
@@ -183,10 +238,16 @@ class Window(QMainWindow):
     def enabled(self):
         ready=self.job is None
         self.design_folder.setVisible(bool(self.current and self.current.source.parent.parent==self.root.parent/"prototypes"))
+        guiding=self.sidebar.currentWidget() is self.guide
+        self.tools.setVisible(self.current is not None and not guiding)
+        for w in (self.memory,self.views,self.restore):
+            w.setVisible(self.current is not None and not guiding)
+        self.guide.setEnabled(ready)
+        self.preview_button.setVisible(not guiding and self.current is not None)
         self.preview_button.setEnabled(ready and self.current is not None)
         self.update_button.setEnabled(ready)
         self.progress.setVisible(not ready)
-        for widget in (self.open,self.sample,self.create,self.configure):
+        for widget in (self.open,self.sample,self.create,self.configure,self.tour,self.begin):
             widget.setEnabled(ready)
         for widget in (self.manual,self.audit,self.results,self.send,self.views,self.memory):
             widget.setEnabled(ready and self.current is not None)
@@ -197,6 +258,54 @@ class Window(QMainWindow):
         self.restore.setEnabled(ready and len(self.snapshots)>1)
         self.repair.setEnabled(bool(ready and self.current and self.current.facts["issues"] is not None))
         self.mode.setText("原板问答   /   "+self.settings.value("provider","offline"))
+
+    def start_tour(self):
+        if not tutorial.cached(self.root).exists():
+            if QMessageBox.question(self,"下载官方示例","从 GitHub 下载嘉立创 EDA 官方 Prompt Badge 示例？仅保存校验通过的四层工程，之后可离线打开。") != QMessageBox.StandardButton.Yes:
+                return
+        def ready(snap):
+            self.loaded(snap)
+            self.sidebar.setCurrentWidget(self.guide)
+            self.step(0)
+        self.start("准备 Prompt Badge · 校验文件并读取四层板…",
+                   lambda:inspect_board(tutorial.prepare(self.root),self.root),ready)
+
+    def end_tour(self):
+        self.sidebar.setCurrentIndex(0)
+        self.enabled()
+
+    def step(self,index):
+        if index==len(tutorial.STEPS):
+            self.end_tour()
+            self.history.appendPlainText("已完成 Prompt Badge 教程。可以选择下方问题继续审板，或打开自己的工程。")
+            return
+        self.index=index
+        title,body,action=tutorial.STEPS[index]
+        self.step_title.setText(f"{index+1} / {len(tutorial.STEPS)}   {title}")
+        self.tip.setText(body)
+        self.step_bar.setValue(index+1)
+        self.back.setEnabled(index>0)
+        self.next_step.setText("完成教程" if index==len(tutorial.STEPS)-1 else "下一步")
+        self.preview_button.setChecked(action!="report")
+        self.view(0)
+        if self.web.url().toLocalFile()==str(self.current.report):
+            self.focus_tour()
+
+    def focus_tour(self):
+        if self.sidebar.currentWidget() is not self.guide:
+            return
+        action=tutorial.STEPS[self.index][2]
+        self.web.page().runJavaScript("""
+        (action=>{
+          const reset=document.getElementById('reset')
+          if(!reset)return
+          reset.click()
+          if(action==='Inner1'){layer.value='Inner1';filter()}
+          if(action==='U5'){lookup.value='U5';lookup.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))}
+          if(action==='3V3')Array.from(document.querySelectorAll('button[data-box]')).find(b=>b.textContent==='3V3')?.click()
+          if(action==='report')document.querySelector('main ~ h2')?.scrollIntoView()
+          else window.scrollTo(0,0)
+        })("""+json.dumps(action)+")")
 
     def check_update(self):
         def query():
@@ -399,6 +508,7 @@ class Window(QMainWindow):
         self.start("原生检查与工程规划中…" if native else "读取工程…",review,self.loaded)
 
     def loaded(self,snap):
+        self.sidebar.setCurrentIndex(0)
         self.turns=[]
         self.current=snap
         self.title.setText("三路实验板 · 24 × 30 mm" if snap.source==DEMO else snap.source.name)
