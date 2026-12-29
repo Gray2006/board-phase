@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           git init -q "$RUNNER_TEMP/lceda/cgk"
-          git -C "$RUNNER_TEMP/lceda/cgk" fetch --depth 1 https://github.com/Gray2006/AGH-CGK.git 432728cea84bd0e0f60c38f8a6a141e3f19a3be6
+          git -C "$RUNNER_TEMP/lceda/cgk" fetch --depth 1 https://github.com/Gray2006/AGH-CGK.git 947b20cb3d02151ff1fcd064a59d2bd9e08b55a1
           git -C "$RUNNER_TEMP/lceda/cgk" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/lceda/cgk" rev-parse HEAD | tee evidence/eda-ci/cgk-commit.txt
       - name: Connect to official editor and collect fresh checks

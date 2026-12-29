@@ -360,7 +360,7 @@ fi
 
 echo "desktop evidence capture" > "$out/stage.txt"
 # Exercise the same native capture backend as the desktop window, without Qt.
-python - "$root" "$wrapper" <<'PY2'
+PYTHONPATH="$root/cgk/src:$PWD" python - "$root" "$wrapper" <<'PY2'
 from pathlib import Path
 import sys
 from boardphase.workbench import inspect_board, evidence_for
@@ -370,6 +370,15 @@ snap = inspect_board(root/"public-sample/board/rev3-4layer/prompt-badge-4layer.e
 assert snap.report.is_file() and len(snap.board.order)==4
 assert snap.facts["issues"] is not None and snap.facts["counts"]["trace"]==2475
 assert evidence_for(snap,"U5")["components"]
-print("Desktop capture, source evidence and U5 lookup verified")
+from boardphase.cgk_local import feedback, recall, forget
+from agh_cgk.loop import CGKContext
+ctx=CGKContext()
+print(feedback(root/"desktop-reviews",snap,context=ctx))
+rows=recall(root/"desktop-reviews",snap)
+assert 1<=len(rows)<=3
+assert {r["claim"] for r in rows}=={m.content for m in ctx.memory.all()}
+forget(root/"desktop-reviews",snap)
+assert not recall(root/"desktop-reviews",snap)
+print("Desktop capture, local CGK feedback and deletion verified")
 PY2
 echo "complete" > "$out/stage.txt"

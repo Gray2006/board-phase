@@ -134,20 +134,20 @@ def learn_presence(project: Path, netlist: Path, ref: str, journal=None) -> dict
     return _learn(lambda:presence_observation(project,netlist,ref),ref,journal)
 
 
-def learn_connection(project: Path, netlist: Path, ref: str, pin: str, net: str, journal=None) -> dict:
-    return _learn(lambda:connection_observation(project,netlist,ref,pin,net),f"{ref}.{pin}",journal)
+def learn_connection(project: Path, netlist: Path, ref: str, pin: str, net: str, journal=None, *, context=None) -> dict:
+    return _learn(lambda:connection_observation(project,netlist,ref,pin,net),f"{ref}.{pin}",journal,context=context)
 
 
-def _learn(observation, key: str, journal=None) -> dict:
+def _learn(observation, key: str, journal=None, *, context=None) -> dict:
     try:
         from agh_cgk.loop import CGKContext, LearningLoop
         from agh_cgk.adapters.retrieval import RetrievalResult
     except ImportError as exc:
-        raise CGKBridgeError("CGK 可选模块未安装或与当前 AGH 不兼容；可使用已验证的 CGK v0.15.0 环境") from exc
+        raise CGKBridgeError("CGK 可选模块未安装或与当前 AGH 不兼容；请安装兼容的 AGH-CGK 1.1.0") from exc
     proof=observation()
     records=[proof["source_record"],proof["engine_record"]]
     claim=proof["claim"]
-    rows=[RetrievalResult(source_uri=f"boardphase://{r['sha256']}/{r['kind']}/{hash_json([key,claim])[:16]}",
+    rows=[RetrievalResult(source_uri=f"local://{r['sha256']}/{r['kind']}/{hash_json([key,claim])[:16]}",
                           source_type="boardphase",content=json.dumps(r,ensure_ascii=False,sort_keys=True),
                           claim=claim,license="local-factual-observation",polluted=False)
           for r in records]
@@ -165,7 +165,9 @@ def _learn(observation, key: str, journal=None) -> dict:
         except (OSError,ValueError,RuntimeError,TypeError,KeyError):
             return False
         return rejected==0 and len(eligible)==2 and current==proof and all(r in rows for r in eligible) and len({r.source_uri for r in eligible})==2
-    ctx=CGKContext()
+    ctx=CGKContext() if context is None else context
+    if ctx.llm is not None:
+        raise CGKBridgeError("仅允许没有配置模型的本地 CGK 上下文")
     retriever=LocalRetriever()
     result=LearningLoop(ctx,retriever).run_learning_cycle(question=f"板级记录 {key} 的双来源记录是否一致？",
                                                           query=key,use_llm=False,evidence_gate=gate)
@@ -178,6 +180,7 @@ def _learn(observation, key: str, journal=None) -> dict:
     receipt={**proof,"receipt_id":hash_json(proof),"retrieval_calls":retriever.calls,
              "cgk_memory_verified":True,"cgk_source_uris":urls,"model_calls":0,
              "persistent_scope":"local minimal receipt, not CGK model weights or hardware certification"}
+    receipt["cgk_memory_id"]=result["memory_id"]
     if journal is not None:
         receipt["journal_added"]=journal.remember_cgk(receipt)
     return receipt

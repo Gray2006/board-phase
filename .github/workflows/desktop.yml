@@ -24,7 +24,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: python -m pip install -e ".[dev,desktop]" "pyinstaller>=6.16,<7"
+        run: python -m pip install -e ".[dev,desktop]" "pyinstaller>=6.16,<7" "pydantic>=2.7"
+      - name: Bundle pinned local CGK kernel
+        run: python -m pip install --no-deps "git+https://github.com/Gray2006/AGH-CGK.git@947b20cb3d02151ff1fcd064a59d2bd9e08b55a1"
       - name: Verify release
         run: python scripts/verify_release.py
       - name: Build Windows installer

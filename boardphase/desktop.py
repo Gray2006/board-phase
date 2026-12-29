@@ -146,6 +146,8 @@ class Window(QMainWindow):
         panel.setContentsMargins(16,16,16,16)
         self.mode=label("","section")
         panel.addWidget(self.mode)
+        self.cgk = button("CGK · 本地学习", self.cgk_dialog)
+        panel.addWidget(self.cgk)
         self.history=QPlainTextEdit()
         self.history.setReadOnly(True)
         self.history.setPlaceholderText("打开工程后，可以询问原板上的器件、供电、回流与检查结果。")
@@ -171,6 +173,7 @@ class Window(QMainWindow):
             widget.setEnabled(ready)
         for widget in (self.manual,self.audit,self.results,self.send,self.views,self.memory):
             widget.setEnabled(ready and self.current is not None)
+        self.cgk.setEnabled(bool(ready and self.current and self.current.board.engine=="easyeda"))
         self.audit.setEnabled(ready and self.current is not None and self.current.source!=DEMO)
         self.router.setEnabled(bool(ready and self.current and self.current.source != DEMO
                                     and self.current.board.engine in ("kicad","easyeda")))
@@ -237,6 +240,54 @@ class Window(QMainWindow):
             return inspect_board(path,self.root,intent=goal,native=True,engine=engine)
         self.start("生成原理图和布线，检查 ERC、DRC 与一致性…",build,self.loaded)
 
+    def cgk_dialog(self):
+        from .cgk_local import recall, journal_path, forget
+        snap = self.current
+        try:
+            rows = recall(self.root,snap)
+            path = journal_path(self.root,snap)
+        except (OSError,ValueError,sqlite3.Error) as exc:
+            QMessageBox.warning(self,"CGK",str(exc))
+            return
+        try:
+            from agh_cgk import __version__ as version
+            from agh_cgk.loop import LearningLoop
+        except ImportError:
+            version = None
+        dialog = QDialog(self)
+        dialog.setWindowTitle("AGH-CGK · 原板本地学习")
+        dialog.resize(640,420)
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(label("CGK "+(version or "未安装或不兼容")+" · 当前工程版本 "+str(len(rows))+" 条"))
+        layout.addWidget(label("仅记录 PCB 与原理图网表一致的连接，每次最多 3 条。不上传、不训练模型。"))
+        display = QPlainTextEdit("\n\n".join(r["claim"] for r in rows) or "暂无回执。请先运行原生检查。")
+        display.setReadOnly(True)
+        layout.addWidget(display)
+        auto = QCheckBox("本工程路径每次原生检查后自动学习（含后续版本）")
+        key = "cgk/"+path.name.split("-")[0]
+        auto.setChecked(self.settings.value(key,False,type=bool))
+        auto.toggled.connect(lambda value:self.settings.setValue(key,value))
+        layout.addWidget(auto)
+        run = button("从本次原生检查学习",dialog.accept,True)
+        run.setEnabled(bool(version and snap.facts["issues"] is not None))
+        layout.addWidget(run)
+        def clear():
+            if self.confirm("清除 CGK 回执","仅删除当前工程版本的本地学习回执？"):
+                try:
+                    forget(self.root,snap)
+                    auto.setChecked(False)
+                    dialog.reject()
+                except (OSError,ValueError,sqlite3.Error) as exc:
+                    QMessageBox.warning(self,"CGK",str(exc))
+        layout.addWidget(button("清除本版回执并关闭自动学习",clear))
+        if dialog.exec():
+            self.learn_local(snap)
+
+    def learn_local(self,snap):
+        from .cgk_local import feedback
+        self.start("CGK 正在核验原板与原理图网表…",
+                   lambda:feedback(self.root,snap),self.history.appendPlainText)
+
     def edit_notes(self):
         snap = self.current
         body, ok = QInputDialog.getMultiLineText(
@@ -291,6 +342,17 @@ class Window(QMainWindow):
         self.views.clear()
         self.views.addItem("原板报告")
         self.enabled()
+        if snap.board.engine=="easyeda":
+            from .cgk_local import journal_path, recall
+            try:
+                key = "cgk/"+journal_path(self.root,snap).name.split("-")[0]
+                count = len(recall(self.root,snap))
+                if count:
+                    self.history.appendPlainText(f"CGK · 当前版本有 {count} 条本地回执，输入 CGK 查询。")
+                if f["issues"] is not None and self.settings.value(key,False,type=bool):
+                    self.learn_local(snap)
+            except (OSError,ValueError,sqlite3.Error) as exc:
+                self.history.appendPlainText("CGK 记忆不可用 · "+str(exc))
 
     def view(self,index):
         if 0<=index<len(self.snapshots):
@@ -475,8 +537,16 @@ class Window(QMainWindow):
         if not q or not self.current or self.job:
             return
         try:
+            if q.upper()=="CGK" or q.upper().startswith("CGK "):
+                from .cgk_local import recall
+                term=q[3:].strip().casefold()
+                rows=recall(self.root,self.current)
+                hits=[r["claim"] for r in rows if term in r["claim"].casefold()]
+                self.history.appendPlainText("CGK 本机回执 · 仅证明记录一致\n"+("\n".join(hits) or "未找到匹配回执"))
+                self.question.clear()
+                return
             data=evidence_for(self.current,q,self.turns)
-        except (OSError,ValueError) as exc:
+        except (OSError,ValueError,sqlite3.Error) as exc:
             QMessageBox.warning(self,"请刷新工程",str(exc))
             return
         provider=self.settings.value("provider","offline")
