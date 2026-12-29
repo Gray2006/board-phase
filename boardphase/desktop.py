@@ -428,6 +428,10 @@ class Window(QMainWindow):
             learn.toggled.connect(backup.setEnabled)
             form.addRow("允许的备用值 mm",backup)
             form.addRow(label("开启后最多两轮。复用需 CGK 和匹配的 .kicad_pro、.kicad_dru。"))
+            compare = QCheckBox("多网受阻时优先重试失败网络（最多两轮，每轮独立预算）")
+            form.addRow(compare)
+            nets.currentIndexChanged.connect(lambda _:compare.setEnabled(nets.currentData() is None))
+            learn.toggled.connect(lambda checked:compare.setDisabled(checked or nets.currentData() is not None))
             budget = QSpinBox()
             budget.setRange(1,64)
             budget.setValue(16)
@@ -440,6 +444,8 @@ class Window(QMainWindow):
                         width=width.value(), gap=gap.value())
         settings.update(layers=[v.strip() for v in layers.text().replace("，",",").split(",")],
                         vias=vias.isChecked(), budget=1 if eda else budget.value())
+        if not eda and not settings["selected"] and compare.isChecked():
+            settings["compare_orders"]=True
         if not eda and learn.isChecked():
             if not settings["selected"]:
                 QMessageBox.warning(self,"请选择网络","经验试布需选择单个双焊盘网络。")
@@ -455,6 +461,9 @@ class Window(QMainWindow):
             f'自动布线 · 未连接 {result["before"]} → {result["remaining"]}，'
             f'接受 {result["accepted"]}，回滚 {result["rolled_back"]}，'
             f'其他 DRC 观察 {result["violations"]}。\n报告 · {folder}')
+        if "ordering" in result:
+            order=result["ordering"]
+            self.history.appendPlainText("顺序对照 · "+str(order["metrics"])+" · 选择 "+order["chosen"])
         if "decision" in result:
             decision=result["decision"]
             param=decision["profile"]["parameter"]

@@ -170,6 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
     router.add_argument("--gap", type=float, default=0.2, help="搜索间距 mm")
     router.add_argument("--grid", type=float, default=0.2, help="初始网格 mm")
     router.add_argument("--no-vias", action="store_true", help="禁止新增过孔")
+    router.add_argument("--compare-orders",action="store_true",help="KiCad 多网络受阻时再试一次失败网络优先，每轮独立预算")
     router.add_argument("--budget", type=int, default=16, help="最多尝试的焊盘对数，1 到 64")
 
     trials = sub.add_parser("trials", help="独立副本比较三种原生试修顺序")
@@ -863,7 +864,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not sep or not name or name in widths:
                     raise ValueError("请按 --width-for 网络名=毫米 指定唯一线宽")
                 widths[name] = float(value)
-            result = route(args.board, args.out, args.engine, layers=args.layer, plan_only=args.plan_only,
+            result = route(args.board, args.out, args.engine, layers=args.layer, plan_only=args.plan_only, compare_orders=args.compare_orders,
                            selected=args.net, widths=widths, width=args.width, gap=args.gap,
                            grid=args.grid, vias=not args.no_vias, budget=args.budget)
             print(json.dumps(result, ensure_ascii=False))

@@ -227,3 +227,32 @@ def test_native_six_layer_clearance_transfer(tmp_path):
     assert not _recall(histories, {**first["profile"], "parameter": "width"})
     (folder / "run-2" / "final.json").write_text("{}")
     assert not _recall(histories, first["profile"])
+
+
+def test_blocked_net_order_replan(tmp_path):
+    native()
+    board = example(tmp_path, wall=False)
+    data = (
+        board.read_text()
+        .replace("(at 15 20)", "(at 20 20)")
+        .replace("(at 45 20)", "(at 40 20)")
+    )
+    for y in (11.4, 28.6):
+        data = (
+            data[:-1]
+            + f'''(footprint "BP:Probe" (layer "F.Cu")(uuid "{uuid4()}")(at 30 {y})
+        (property "Reference" "TP{int(y)}" (at 3 0 0)(layer "F.SilkS")(effects (font (size 0.8 0.8)(thickness 0.13))))
+        (attr smd)(pad "1" smd rect (uuid "{uuid4()}")(at 0 0)(size 1.4 1.4)
+        (layers "F.Cu" "F.Mask" "F.Paste")(net 2 "BLOCK"))))'''
+        )
+    board.write_text(data)
+    original = board.read_bytes()
+    out = tmp_path / "order"
+    result = router.route(board, out, layers=["F.Cu"], vias=False, compare_orders=True)
+    order = result["ordering"]
+    assert order["priority"] == ["CLK"]
+    assert order["metrics"]["shortest"]["remaining"] == 1
+    assert order["chosen"] == "blocked_first"
+    assert result["remaining"] == 0 and result["accepted"] == 2
+    assert (out / result["candidate"]).is_file()
+    assert board.read_bytes() == original

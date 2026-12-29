@@ -407,7 +407,18 @@ def _tasks(report, geo, selected, tried):
 
 
 def _route(
-    board, out, engine, layers, width, gap, grid, vias, budget, selected, widths
+    board,
+    out,
+    engine,
+    layers,
+    width,
+    gap,
+    grid,
+    vias,
+    budget,
+    selected,
+    widths,
+    priority=(),
 ):
     geo = Geometry(Physical("kicad", board))
     if (
@@ -434,6 +445,9 @@ def _route(
     # segment. Commit a net's pad pairs together so this cannot hide a regression.
     while len(attempts) < budget:
         tasks = _tasks(report, geo, selected, tried)
+        if priority:
+            ranks = {net: i for i, net in enumerate(priority)}
+            tasks.sort(key=lambda t: ranks.get(t[2][0][0], len(priority)))
         if not tasks:
             break
         net = tasks[0][2][0][0]
@@ -528,6 +542,8 @@ def route(
     budget=16,
     selected=(),
     widths=None,
+    compare_orders=False,
+    _priority=(),
 ):
     board, out = Path(board).resolve(strict=True), Path(out).resolve()
     if board.suffix not in (".kicad_pcb", ".eprj3") or out.is_relative_to(board.parent):
@@ -541,6 +557,22 @@ def route(
         or any(not 0.05 <= w <= 2 for w in [width, *widths.values()])
     ):
         raise ValueError("尝试次数 1–64，网格 0.1–0.5 mm，线宽和间距 0.05–2 mm")
+    if compare_orders:
+        if board.suffix != ".kicad_pcb" or plan_only or len(selected) == 1:
+            raise ValueError("顺序重排限 KiCad 多网络布线")
+        return _compare_orders(
+            board,
+            out,
+            engine,
+            layers=layers,
+            width=width,
+            gap=gap,
+            grid=grid,
+            vias=vias,
+            budget=budget,
+            selected=selected,
+            widths=widths,
+        )
     if board.suffix == ".eprj3":
         from .eda_router import route_eda
 
@@ -576,7 +608,18 @@ def route(
         if kicad._manifest(draft) != original:
             raise ValueError("副本与原板不一致")
         summary = _route(
-            draft, out, engine, layers, width, gap, grid, vias, budget, selected, widths
+            draft,
+            out,
+            engine,
+            layers,
+            width,
+            gap,
+            grid,
+            vias,
+            budget,
+            selected,
+            widths,
+            _priority,
         )
         if kicad._manifest(board) != original:
             raise ValueError("布线期间原工程变化，请重新打开")
@@ -590,3 +633,78 @@ def route(
     finally:
         if work.is_dir():
             shutil.rmtree(work)
+
+
+def _compare_orders(board, out, engine, **settings):
+    """Retry once on a clean copy, giving blocked nets first access to space."""
+    original = kicad._manifest(board)
+    out.mkdir(parents=True, exist_ok=False)
+    first = route(board, out / "shortest", engine, **settings)
+    reports = {"shortest": first}
+    priority = list(
+        dict.fromkeys(r["net"] for r in first["attempts"] if r["status"] != "accepted")
+    )
+    if (
+        priority
+        and first["accepted"]
+        and len({r["net"] for r in first["attempts"]}) > 1
+    ):
+        if kicad._manifest(board) != original:
+            raise ValueError("重排前原工程已发生变化")
+        reports["blocked_first"] = route(
+            board, out / "blocked_first", engine, _priority=priority, **settings
+        )
+
+        def baseline(name):
+            raw = json.loads(
+                (out / name / "before.json").read_text(encoding="utf-8-sig")
+            )
+            raw.pop("date", None)
+            return raw
+
+        if baseline("shortest") != baseline("blocked_first"):
+            raise ValueError("多网络候选的原生基线不同，不作推荐")
+    metrics = {}
+    for name, row in reports.items():
+        paths = [a for a in row["attempts"] if a["status"] == "accepted"]
+        length = sum(
+            math.dist(a[:2], b[:2]) for path in paths for a, b in pairwise(path["path"])
+        )
+        metrics[name] = dict(
+            remaining=row["remaining"],
+            violations=row["violations"],
+            parity=row["parity_issues"],
+            vias=sum(a["vias"] for a in paths),
+            length_mm=round(length, 5),
+            rollbacks=row["rolled_back"],
+        )
+        if row["candidate"]:
+            candidate = out / name / row["candidate"]
+            if kicad._manifest(candidate) != {
+                **original,
+                board.name: row["board_sha256"],
+            }:
+                raise ValueError("重排期间候选文件变化")
+    if kicad._manifest(board) != original:
+        raise ValueError("重排期间原工程发生变化")
+
+    def score(name):
+        return tuple(
+            metrics[name][k]
+            for k in (
+                "remaining",
+                "violations",
+                "parity",
+                "vias",
+                "length_mm",
+                "rollbacks",
+            )
+        )
+
+    winner = min(metrics, key=score)
+    result = dict(reports[winner])
+    if result["candidate"]:
+        result["candidate"] = winner + "/" + result["candidate"]
+    result["ordering"] = dict(chosen=winner, priority=priority, metrics=metrics)
+    kicad.write_json_new(out / "routing.json", result)
+    return result
