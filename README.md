@@ -14,7 +14,7 @@ An open-source PCB engineering workspace for multi-perspective review, design as
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](pyproject.toml)
 [![MIT License](https://img.shields.io/badge/License-MIT-16856A)](LICENSE)
 
-[核心能力](#核心能力) · [快速开始](#windows-桌面版) · [自动布线](#自动布线kicad-10) · [设计与原型](#从电路目标到可检查的原型) · [模型接入](#模型诊断与对比) · [诊断评估](#诊断评估) · [更新记录](CHANGELOG.md) · [正式版本](https://github.com/Gray2006/board-phase/releases)
+[零基础使用指南](docs/beginner-guide.md) · [核心能力](#核心能力) · [快速开始](#windows-桌面版) · [自动布线](#自动布线kicad-10) · [设计与原型](#从电路目标到可检查的原型) · [模型接入](#模型诊断与对比) · [诊断评估](#诊断评估) · [更新记录](CHANGELOG.md) · [正式版本](https://github.com/Gray2006/board-phase/releases)
 
 </div>
 
@@ -22,7 +22,7 @@ BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。�
 
 ## Windows 桌面版
 
-[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
+[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [零基础图形界面与 AI 使用指南](docs/beginner-guide.md) · [详细界面说明](docs/v2.0.0/README.md)
 
 ## 核心能力
 
