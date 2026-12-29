@@ -238,3 +238,33 @@ def test_six_layer_signal_selection(monkeypatch):
         er.plan(board, "N", 0.2, 0.2, 0.2, layers)
     with pytest.raises(ValueError, match="路径"):
         er.plan(board, "N", 0.2, 0.2, 0.2, selected, False)
+
+
+def test_closed_line_rectangle():
+    from boardphase.copper import MIL, line_rectangle
+
+    shape = [0, 0, "L", 100, 0, 100, -80, 0, -80, 0, 0]
+    points = line_rectangle(shape)
+    assert points[0] == points[-1] == (0, 0)
+    assert points[2] == (100 * MIL, -80 * MIL)
+    for index, value in [(2, "ARC"), (10, 1), (3, 0), (5, 110), (6, float("nan"))]:
+        invalid = shape.copy()
+        invalid[index] = value
+        assert line_rectangle(invalid) is None
+    assert line_rectangle(shape[:-2]) is None
+
+
+def test_reject_unpinned_optochess(tmp_path):
+    from scripts.verify_eda_six_layer import verify, FILES
+
+    src = tmp_path / "source"
+    src.mkdir()
+    with pytest.raises(ValueError, match="工程外"):
+        verify(src, src / "result")
+    first = src / next(iter(FILES))
+    first.parent.mkdir(parents=True, exist_ok=True)
+    first.write_bytes(b"edited")
+    with pytest.raises(ValueError, match="固定版本"):
+        verify(src, tmp_path / "out")
+    assert first.read_bytes() == b"edited"
+    assert not (tmp_path / "out" / "summary.json").exists()

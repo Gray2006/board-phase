@@ -49,6 +49,8 @@ class EdaGeometry:
             layer = names.get(layer_id)
             if typ == "POLY" and layer_id == 11:
                 rect = record["path"]
+                if rect[0] != "R":  # eda_features already validated the linear rectangle
+                    continue
                 if len(rect) < 5 or rect[0] != "R" or any(rect[5:6]):
                     raise ValueError("暂不支持旋转板框")
                 radius = abs(rect[6]) * MIL if len(rect) > 6 else 0

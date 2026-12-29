@@ -63,6 +63,26 @@ timeout 30 "$wrapper" mode query > "$out/mode.json" 2>"$out/mode.stderr"
 cat "$out/mode.json"
 # The global mode is not the session mode; verify the project session below.
 # Run in a clean profile so routing and the rollback fixture cannot share editor state.
+if [[ ${4:-} == six-layer ]]; then
+    echo "six-layer native routing" > "$out/stage.txt"
+    if ! python scripts/verify_eda_six_layer.py "$root/sample/hardware/optochess-v2-r12" "$root/result" --engine "$wrapper" > "$out/route.log" 2>&1; then
+        tail -10 "$out/route.log" >&2
+        echo "::error::Six-layer verification failed"
+        if [[ -f "$root/result/native/native.json" ]]; then
+            python - "$root/result/native/native.json" <<'PY'
+import json,sys
+data=json.load(open(sys.argv[1])).get("value") or {}
+reason=str(data.get("reason","")).split(" ",1)[0]
+if reason.replace("_","").isalpha():
+    print("::error::",reason[:70],"editor reported restored",data.get("restored") is True)
+PY
+        fi
+        exit 1
+    fi
+    cp "$root/result/summary.json" "$out/"
+    echo "::notice::Six-layer verification passed $(cat "$out/route.log")"
+    exit 0
+fi
 if [[ ${4:-} == routing ]]; then
     echo "native routing" > "$out/stage.txt"
     for option in --cross ""; do

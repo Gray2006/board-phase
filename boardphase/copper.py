@@ -60,6 +60,21 @@ def power(net):
     return bool(re.fullmatch(r"(?:VCC|VDD|VIN|VBUS|VBAT|\+?\d+(?:\.\d+)?V\d*)",net.split("/")[-1],re.I))
 
 
+def line_rectangle(path):
+    """Recognize only a closed, axis-aligned four-edge EasyEDA L path."""
+    if len(path) != 11 or path[2] != "L":
+        return None
+    coords = path[:2] + path[3:]
+    if not all(type(v) in (float, int) and isfinite(v) for v in coords):
+        return None
+    points = list(zip(coords[::2], coords[1::2]))
+    if points[0] != points[-1] or len(set(points)) != 4:
+        return None
+    if any((x == u) == (y == v) for (x,y),(u,v) in zip(points,points[1:])):
+        return None
+    return [(x*MIL,y*MIL) for x,y in points]
+
+
 def eda_features(board, stats):
     snapshot,rows,by_layer = board.eda_geometry
     pads = {(k[1],k[4]):v for k,v in snapshot.items()
@@ -127,6 +142,8 @@ def eda_features(board, stats):
                 x,y,w,h=map(float,seq[1:5])
                 yield "edge",[],"",[(x*MIL,y*MIL),((x+w)*MIL,y*MIL),((x+w)*MIL,(y-h)*MIL),
                                       (x*MIL,(y-h)*MIL),(x*MIL,y*MIL)]
+            elif rect := line_rectangle(seq):
+                yield "edge",[],"",rect
             else:
                 stats["unknown_edge"]+=1
 

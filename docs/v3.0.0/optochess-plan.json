@@ -1,0 +1,29 @@
+{
+  "revision": "0b7201566e17079657862ab1f96077132516a645",
+  "pcb_sha256": "618a4d10daf959e62837ae4e144c272c83808ca34382a3d5d58a2ce4db11d2f7",
+  "net": "PB11_USART3_RX",
+  "stack": [
+    "Top Layer",
+    "In1 GND",
+    "In2 Signal",
+    "In3 VBAT / 5V_REG",
+    "In4 GND",
+    "Bottom Layer"
+  ],
+  "removed_lines": 10,
+  "removed_vias": 1,
+  "protected_layers": [
+    "In1 GND",
+    "In3 VBAT / 5V_REG",
+    "In4 GND"
+  ],
+  "no_via_control": "no_path",
+  "planned_lines": 8,
+  "planned_vias": 2,
+  "stored_fill_projection": {
+    "in2_mm": 23.6,
+    "outside_in1_ground_mm": 0.5105
+  },
+  "native_verified": false,
+  "source_unchanged": true
+}
