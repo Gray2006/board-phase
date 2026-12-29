@@ -1,5 +1,6 @@
 """Native window for BoardPhase, using an isolated local report viewer."""
 import json
+import re
 import sys
 import sqlite3
 from .project_memory import notes
@@ -72,6 +73,23 @@ def button(text, callback, primary=False):
     return b
 
 
+def suggested_questions(snap):
+    if snap.source==DEMO:
+        return ["R1 的 1 脚接到哪个网络？","C1 接到了哪些网络？","TP8 接到了哪个网络？"]
+    ref=next((r["component_ref"] for r in snap.board.records
+              if r["kind"]=="component" and r.get("component_ref") and re.fullmatch(r"[A-Za-z]{1,5}[0-9]{1,6}",r["component_ref"])),None)
+    questions=[]
+    if snap.facts["rails"]:
+        questions.append("哪些电源线最窄？")
+    if len(snap.board.order)>2:
+        questions.append("哪些回流区域需要复核？")
+    if snap.facts["layout"]:
+        questions.append("有哪些去耦电容候选？")
+    if ref:
+        questions.append(f"{ref} 接到了哪些网络？")
+    return (questions+["这块板有几层？","有 DRC 违规吗？","有哪些工程记忆？"])[:3]
+
+
 class Job(QThread):
     def __init__(self, fn):
         super().__init__()
@@ -97,6 +115,7 @@ class Window(QMainWindow):
         self.settings=QSettings("BoardPhase","Desktop")
         self.key=""
         self.current=self.job=None
+        self.drafts={}
         self.snapshots=[]
         central=QWidget()
         self.setCentralWidget(central)
@@ -185,8 +204,12 @@ class Window(QMainWindow):
         self.history.setReadOnly(True)
         self.history.setPlaceholderText("打开工程后，可以询问原板上的器件、供电、回流与检查结果。")
         panel.addWidget(self.history,1)
-        for q in ("哪些电源线最窄？","哪些回流区域需要复核？","有哪些去耦电容候选？"):
-            panel.addWidget(button(q,lambda checked=False,text=q:self.question.setText(text)))
+        self.suggestions=[]
+        for _ in range(3):
+            item=QPushButton()
+            item.clicked.connect(lambda checked=False,b=item:self.question.setText(b.text()))
+            self.suggestions.append(item)
+            panel.addWidget(item)
         self.question=QLineEdit()
         self.question.setPlaceholderText("例如 U1 接到了哪些网络？")
         self.question.setMaxLength(1200)
@@ -438,14 +461,14 @@ class Window(QMainWindow):
         self.job.start()
 
     def finish(self):
-        task=self.job
-        self.job=None
+        task,done=self.job,self.done
+        self.job=self.done=None
         self.statusBar().showMessage("操作完成")
         if task.error:
             self.statusBar().showMessage("操作失败，当前视图保留")
             QMessageBox.warning(self,"操作未完成",task.error[:900])
         else:
-            self.done(task.value)
+            done(task.value)
         task.deleteLater()
         self.enabled()
 
@@ -595,12 +618,28 @@ class Window(QMainWindow):
             return snap
         self.start("原生检查与工程规划中…" if native else "读取工程…",review,self.loaded)
 
+    def switch_draft(self,source):
+        # Unsent text stays in memory and belongs only to its source board.
+        if self.current:
+            old=self.current.source
+            self.drafts.pop(old,None)
+            text=self.question.text()
+            if text:
+                self.drafts[old]=text
+        self.question.setText(self.drafts.pop(source,""))
+        while len(self.drafts)>8:
+            del self.drafts[next(iter(self.drafts))]
+
     def loaded(self,snap):
+        self.switch_draft(snap.source)
         self.exit_focus()
         self.remember(snap.source)
         self.sidebar.setCurrentIndex(0)
         self.turns=[]
         self.current=snap
+        for item,text in zip(self.suggestions,suggested_questions(snap)):
+            item.setText(text)
+        self.question.setPlaceholderText("输入问题，或选择上方示例")
         self.title.setText("三路实验板 · 24 × 30 mm" if snap.source==DEMO else snap.source.name)
         self.title.setText(self.title.fontMetrics().elidedText(self.title.text(),Qt.TextElideMode.ElideMiddle,250))
         self.title.setToolTip(str(snap.source))
@@ -873,19 +912,25 @@ class Window(QMainWindow):
         q=self.question.text().strip()
         if not q or not self.current or self.job:
             return
-        try:
-            if q.upper()=="CGK" or q.upper().startswith("CGK "):
-                from .cgk_local import recall
+        snap,turns=self.current,tuple(self.turns)
+        if q.upper()=="CGK" or q.upper().startswith("CGK "):
+            from .cgk_local import recall
+            def recalled(rows):
                 term=q[3:].strip().casefold()
-                rows=recall(self.root,self.current)
                 hits=[r["claim"] for r in rows if term in r["claim"].casefold()]
                 self.history.appendPlainText("CGK 本机回执 · 仅证明记录一致\n"+("\n".join(hits) or "未找到匹配回执"))
-                self.question.clear()
-                return
-            data=evidence_for(self.current,q,self.turns)
-        except (OSError,ValueError,sqlite3.Error) as exc:
-            QMessageBox.warning(self,"请刷新工程",str(exc))
+                self.clear_sent(q)
+            self.start("读取本机回执…",lambda:recall(self.root,snap),recalled)
             return
+        self.start("核对工程文件与问题证据…",
+                   lambda:evidence_for(snap,q,turns),self.ask_verified)
+
+    def clear_sent(self,q):
+        if self.question.text().strip()==q:
+            self.question.clear()
+
+    def ask_verified(self,data):
+        q=data["question"]
         provider=self.settings.value("provider","offline")
         model=self.settings.value("model","")
         if not pin_answer(data) and provider not in ("offline","ollama","gguf"):
@@ -901,12 +946,12 @@ class Window(QMainWindow):
             dialog.resize(560,480)
             if not dialog.exec():
                 return
-        self.question.clear()
-        self.history.appendPlainText("\n你　"+q)
         def answered(reply):
-            self.history.appendPlainText("板相　"+reply)
+            self.clear_sent(q)
+            self.history.appendPlainText("\n你　"+q+"\n板相　"+reply)
             self.turns=(self.turns+[dict(question=q,answer=reply[:500])])[-3:]
-        self.start("查询中…",lambda:ask(data,provider,model,self.key,approved=True),
+        key=self.key
+        self.start("查询中…",lambda:ask(data,provider,model,key,approved=True),
                    answered)
 
 

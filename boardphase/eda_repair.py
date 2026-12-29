@@ -29,7 +29,8 @@ def _files(root: Path) -> dict[str, str]:
         if p.is_symlink():
             raise ValueError("试修不接受工程目录中的符号链接")
         if p.is_file():
-            result[rel.as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
+            with p.open("rb") as stream:
+                result[rel.as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
     return result
 
 

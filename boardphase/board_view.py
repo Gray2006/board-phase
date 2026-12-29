@@ -208,13 +208,19 @@ const views=document.querySelectorAll('svg'),layer=document.querySelector('selec
 function filter(){document.querySelectorAll('[data-layer]').forEach(e=>e.style.display=
  !layer.value||e.dataset.layer.split(', ').includes(layer.value)?'':'none')}
 const lookup=document.getElementById('lookup'),selected=document.getElementById('selected');
+const byName=new Map(), firstMatch=new Map();
+for(const el of document.querySelectorAll('[data-name]')){
+ const name=el.dataset.name;
+ if(!name)continue;
+ if(!byName.has(name))byName.set(name,[]);
+ byName.get(name).push(el);
+ if(!firstMatch.has(name.toUpperCase()))firstMatch.set(name.toUpperCase(),el)
+}
 function pick(el,zoom){
  document.querySelectorAll('.picked').forEach(o=>o.classList.remove('picked'));
  if(!el){selected.textContent='未找到可定位的器件或网络';return}
  const name=el.dataset.name;
- for(const item of document.querySelectorAll('[data-name]')){
-   if(name&&item.dataset.name===name||item===el)item.classList.add('picked')
- }
+ for(const item of byName.get(name)||[el])item.classList.add('picked')
  selected.textContent=el.querySelector('title').textContent;
  if(zoom){
    layer.value='';filter();
@@ -227,10 +233,10 @@ function pick(el,zoom){
 lookup.onkeydown=e=>{
  if(e.key==='Enter'){
   const query=lookup.value.trim().toUpperCase();
-  pick(query&&Array.from(document.querySelectorAll('[data-name]')).find(el=>el.dataset.name.toUpperCase()===query),true)
+  pick(byName.get(lookup.value.trim())?.[0]||firstMatch.get(query),true)
  }
 };
-document.querySelectorAll('[data-name]').forEach(o=>o.onclick=()=>pick(o,false));
+
 layer.onchange=filter;
 document.getElementById('names').onclick=e=>{
  const hidden=document.body.classList.toggle('no-labels');
@@ -258,11 +264,23 @@ for(const v of views){
    if(r.width*k<.25||r.width*k>10000)return;
    sync([p.x+(r.x-p.x)*k,p.y+(r.y-p.y)*k,r.width*k,r.height*k]);
  },{passive:false});
- v.onpointerdown=e=>{drag=point(e);v.setPointerCapture(e.pointerId)};
- v.onpointermove=e=>{if(!drag)return;
+ let target=null,origin=null;
+ v.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   target=e.target.closest('[data-name]');origin=[e.clientX,e.clientY];
+   drag=point(e);v.setPointerCapture(e.pointerId)
+ };
+ v.onpointermove=e=>{if(!drag||!e.isPrimary)return;
+   if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<4)return;
+   target=origin=null;
    const p=point(e),r=v.viewBox.baseVal;
    sync([r.x+drag.x-p.x,r.y+drag.y-p.y,r.width,r.height])};
- v.onlostpointercapture=v.onpointerup=v.onpointercancel=()=>drag=null;
+ v.onpointerup=e=>{
+   if(!e.isPrimary)return;
+   if(target&&origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<4)pick(target,false);
+   drag=target=origin=null
+ };
+ v.onlostpointercapture=v.onpointercancel=()=>{drag=target=origin=null};
 }
 document.getElementById('reset').click();window.scrollTo(0,0);
 </script></html>"""
