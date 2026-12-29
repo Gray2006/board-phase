@@ -169,7 +169,7 @@ def render(first, second=None, research=None, native=False, *, first_metrics=Non
             notes += f'<details><summary>模型优先复核项 · 未验证 · {esc(a["model"])} · {esc(a["finish"])}</summary><pre>{esc(a["text"])}</pre></details>'
     layers = ''.join(f'<option>{esc(l)}</option>' for l in dict.fromkeys(l for b in boards for l in b.order))
     hashes = '<details><summary>源板 SHA-256</summary>' + ''.join('<p>'+esc(b.source_hash)+'</p>' for b in boards) + '</details>'
-    return HEAD + hashes + f'<button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select> <input id="lookup" placeholder="位号或网络，回车定位" aria-label="位号或网络"><output id="selected" aria-live="polite"></output><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
+    return HEAD + hashes + f'<nav aria-label="板图工具"><button data-box="{box}" id="reset">全板</button> <button id="smaller" aria-label="缩小">−</button> <button id="larger" aria-label="放大">＋</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select> <input id="lookup" placeholder="位号或网络，回车定位" aria-label="位号或网络"> <button id="names" aria-pressed="true">标注</button></nav><output id="selected" aria-live="polite"></output><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
 
 
 HEAD = """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -189,7 +189,12 @@ body.preview{max-width:none;margin:12px auto}
 .preview> :is(h1,p,h2,ol,details,div,ul,table),.preview main~*{display:none}
 .preview main{margin:0}.preview svg{height:calc(100vh - 142px);min-height:240px;background:#08252b}
 .preview .outline{fill:#116456;stroke:#65cfad}
-.preview .legend{display:block;fill:#effff5;font:0.72px sans-serif;text-anchor:middle}
+nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:2;background:white;padding:6px 0}
+nav button:hover,nav button[aria-pressed=true]{background:#08766d;color:white}
+nav select{max-width:145px}nav input{flex:1;min-width:120px;max-width:245px}
+main{scroll-margin-top:58px}button:focus-visible,input:focus-visible{outline:2px solid #00968a}
+body:not(.preview) #names{display:none}
+.preview:not(.no-labels) .legend{display:block;fill:#effff5;font:0.72px sans-serif;text-anchor:middle}
 .preview line.normal{stroke:#54ceab}.preview circle.normal{fill:#153337;stroke:#fff4bd}
 </style><h1>BoardPhase · 设计复核</h1>
 <p>滚轮缩放，拖动平移。红色为原生提示，黄色为源记录变化，提示优先。显示可定位走线、过孔、焊盘和填充。高亮线宽和封装形状为示意。差异不代表修复通过。</p>"""
@@ -227,7 +232,18 @@ lookup.onkeydown=e=>{
 };
 document.querySelectorAll('[data-name]').forEach(o=>o.onclick=()=>pick(o,false));
 layer.onchange=filter;
-document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+document.getElementById('names').onclick=e=>{
+ const hidden=document.body.classList.toggle('no-labels');
+ e.currentTarget.setAttribute('aria-pressed',String(!hidden))
+};
+for(const [id,k] of [['larger',.8],['smaller',1.25]]){
+ document.getElementById(id).onclick=()=>{
+  const r=views[0].viewBox.baseVal;
+  if(r.width*k>=.25&&r.width*k<=10000)
+   sync([r.x+r.width*(1-k)/2,r.y+r.height*(1-k)/2,r.width*k,r.height*k])
+ }
+}
+document.querySelectorAll('button[data-box]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.picked').forEach(o=>o.classList.remove('picked'));
  selected.textContent='';lookup.value='';
  layer.value='';filter();views.forEach(v=>v.setAttribute('viewBox',b.dataset.box));

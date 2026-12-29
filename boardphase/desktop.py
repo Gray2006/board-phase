@@ -6,10 +6,10 @@ from .project_memory import notes
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, QUrl, QStandardPaths, QTimer, QSettings
-from PySide6.QtGui import QDesktopServices, QIcon
+from PySide6.QtGui import QDesktopServices, QIcon, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QDoubleSpinBox, QSpinBox, QInputDialog, QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
-    QStackedWidget, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
+    QMenu, QStackedWidget, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QComboBox, QDialog, QFormLayout,
     QDialogButtonBox, QFileDialog, QMessageBox, QSplitter, QProgressBar,
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -27,6 +27,11 @@ QWidget#top,QWidget#top QLabel{background:#092f38;color:white}
 QLabel#mark{font-size:19px;font-weight:700}
 QLabel#section{color:#137268;font-weight:bold}
 QPushButton,QComboBox,QLineEdit,QPlainTextEdit{background:#fff;border:1px solid #c9d8db;border-radius:6px;padding:8px}
+QMenu{background:white;border:1px solid #c9d8db;padding:5px}
+QMenu::item{padding:7px 15px}
+QMenu::item:selected,QPushButton:checked{background:#d6f1ed;color:#075b54}
+QPushButton:focus,QLineEdit:focus,QComboBox:focus{border:1px solid #00887b}
+QStatusBar::item{border:none}
 QPushButton:hover{background:#deefef}
 QPushButton#primary{background:#007b71;color:#fff;border:none;font-weight:bold;padding:10px 16px}
 QPushButton#primary:hover{background:#0a9181}
@@ -97,7 +102,9 @@ class Window(QMainWindow):
         self.setCentralWidget(central)
         layout=QVBoxLayout(central)
         layout.setContentsMargins(0,0,0,0)
+        layout.setSpacing(4)
         top=QWidget()
+        self.top=top
         top.setObjectName("top")
         bar=QHBoxLayout(top)
         bar.setContentsMargins(20,12,20,12)
@@ -107,6 +114,12 @@ class Window(QMainWindow):
         bar.addWidget(brand)
         bar.addWidget(label("板相  /  BoardPhase","mark"))
         self.open=button("打开工程",self.choose,True)
+        self.open.setShortcut("Ctrl+O")
+        self.open.setToolTip("打开 PCB 工程 · Ctrl+O")
+        self.recent=QPushButton("最近工程")
+        self.recent_menu=QMenu(self.recent)
+        self.recent_menu.aboutToShow.connect(self.populate_recent)
+        self.recent.setMenu(self.recent_menu)
         self.tour=button("新手教程",self.start_tour)
         self.sample=button("离线实验板",lambda: self.load(DEMO))
         self.create=button("自动设计",self.prototype)
@@ -116,21 +129,23 @@ class Window(QMainWindow):
         self.configure=button("模型与引擎",self.config)
         self.results=button("报告目录",self.folder)
         bar.addStretch()
-        for item in (self.open,self.tour,self.sample,self.create,self.configure):
+        for item in (self.open,self.recent,self.tour,self.sample,self.create,self.configure):
             bar.addWidget(item)
         layout.addWidget(top)
         self.progress=QProgressBar()
         self.progress.setRange(0,0)
         self.progress.setTextVisible(False)
         layout.addWidget(self.progress)
-        strip=QHBoxLayout()
+        self.project_strip=QWidget()
+        strip=QHBoxLayout(self.project_strip)
         strip.setContentsMargins(20,2,20,2)
         self.title=label("未打开工程","section")
-        self.title.setMaximumWidth(290)
+        self.title.setMaximumWidth(255)
         strip.addWidget(self.title)
         self.info=label("本地只读模式")
         strip.addWidget(self.info,1)
         self.views=QComboBox()
+        self.views.setMaximumWidth(195)
         self.views.currentIndexChanged.connect(self.view)
         self.router=button("自动布线",self.autoroute)
         self.router.setToolTip("在副本上补齐未连接的焊盘对")
@@ -140,15 +155,17 @@ class Window(QMainWindow):
         for item in (self.audit,self.manual,self.repair,self.router):
             tools.addWidget(item)
         tools.addStretch()
-        tools.addWidget(self.results)
         self.memory=button("工程记忆", self.edit_notes)
-        strip.addWidget(self.memory)
+        tools.addWidget(self.memory)
+        tools.addWidget(self.results)
+
         strip.addWidget(self.views)
         self.restore=button("返回原板",lambda: self.views.setCurrentIndex(0))
         strip.addWidget(self.restore)
-        layout.addLayout(strip)
+        layout.addWidget(self.project_strip)
         layout.addWidget(self.tools)
         split=QSplitter(Qt.Orientation.Horizontal)
+        self.split=split
         layout.addWidget(split,1)
         self.web=QWebEngineView()
         self.web.setAcceptDrops(False)
@@ -223,7 +240,21 @@ class Window(QMainWindow):
         self.web.loadFinished.connect(lambda ok:self.focus_tour() if ok else None)
         split.addWidget(self.sidebar)
         split.setCollapsible(1,False)
-        split.setSizes([995,365])
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0,1)
+        split.setStretchFactor(1,0)
+        width=self.settings.value("layout/panel",340,type=int)
+        split.setSizes([self.width()-width,width] if 270<=width<=800 else [1020,340])
+        split.splitterMoved.connect(self.save_panel_width)
+        self.focus_button=button("专注看板",self.focus_board)
+        self.focus_button.setToolTip("隐藏工具栏和侧栏 · F11 进入或退出，Esc 返回")
+        self.focus_button.setCheckable(True)
+        self.focus_button.setShortcut("F11")
+        self.statusBar().addPermanentWidget(self.focus_button)
+        self.escape=QShortcut("Esc",self)
+        self.escape.activated.connect(self.exit_focus)
+        self.find=QShortcut("Ctrl+F",self)
+        self.find.activated.connect(self.find_object)
         self.preview_button=button("板子预览",self.toggle_board)
         self.preview_button.setCheckable(True)
         self.design_folder=button("设计目录",self.open_design)
@@ -239,15 +270,21 @@ class Window(QMainWindow):
         ready=self.job is None
         self.design_folder.setVisible(bool(self.current and self.current.source.parent.parent==self.root.parent/"prototypes"))
         guiding=self.sidebar.currentWidget() is self.guide
-        self.tools.setVisible(self.current is not None and not guiding)
-        for w in (self.memory,self.views,self.restore):
-            w.setVisible(self.current is not None and not guiding)
+        focused=self.focus_button.isChecked()
+        self.focus_button.setVisible(self.current is not None and not guiding)
+        self.focus_button.setEnabled(ready)
+        self.project_strip.setVisible(self.current is not None and not focused)
+        self.top.setVisible(not focused)
+        self.sidebar.setVisible(not focused)
+        self.tools.setVisible(self.current is not None and not guiding and not focused)
+        for w in (self.views,self.restore):
+            w.setVisible(len(self.snapshots)>1 and not guiding)
         self.guide.setEnabled(ready)
-        self.preview_button.setVisible(not guiding and self.current is not None)
+        self.preview_button.setVisible(not focused and not guiding and self.current is not None)
         self.preview_button.setEnabled(ready and self.current is not None)
         self.update_button.setEnabled(ready)
         self.progress.setVisible(not ready)
-        for widget in (self.open,self.sample,self.create,self.configure,self.tour,self.begin):
+        for widget in (self.open,self.recent,self.sample,self.create,self.configure,self.tour,self.begin):
             widget.setEnabled(ready)
         for widget in (self.manual,self.audit,self.results,self.send,self.views,self.memory):
             widget.setEnabled(ready and self.current is not None)
@@ -258,6 +295,57 @@ class Window(QMainWindow):
         self.restore.setEnabled(ready and len(self.snapshots)>1)
         self.repair.setEnabled(bool(ready and self.current and self.current.facts["issues"] is not None))
         self.mode.setText("原板问答   /   "+self.settings.value("provider","offline"))
+
+    def save_panel_width(self):
+        if self.sidebar.isVisible():
+            self.settings.setValue("layout/panel",self.split.sizes()[1])
+
+    def recent_paths(self):
+        paths=self.settings.value("projects/recent",[],type=list)
+        return [p for p in paths if isinstance(p,str) and Path(p).suffix in (".eprj3",".kicad_pcb")][:8]
+
+    def remember(self,source):
+        if source in (DEMO,tutorial.cached(self.root)):
+            return
+        paths=[str(source)]+[p for p in self.recent_paths() if p!=str(source)]
+        self.settings.setValue("projects/recent",paths[:8])
+
+    def populate_recent(self):
+        menu=self.recent_menu
+        menu.clear()
+        paths=self.recent_paths()
+        if not paths:
+            menu.addAction("打开工程后会显示在这里").setEnabled(False)
+            return
+        for path in paths:
+            item=Path(path)
+            text=f"{item.name}   ·   {item.parent.name}"
+            text=menu.fontMetrics().elidedText(text,Qt.TextElideMode.ElideMiddle,450)
+            action=menu.addAction(text.replace("&","&&"))
+            action.setStatusTip(path)
+            action.triggered.connect(lambda checked=False,p=path:self.load(p))
+        menu.addSeparator()
+        menu.addAction("清空记录（保留工程文件）").triggered.connect(
+            lambda:self.settings.remove("projects/recent"))
+
+    def find_object(self):
+        if self.current and not self.job:
+            self.web.setFocus()
+            self.web.page().runJavaScript("document.getElementById('lookup')?.select()")
+
+    def exit_focus(self):
+        if self.focus_button.isChecked():
+            self.focus_button.setChecked(False)
+            self.focus_board(False)
+
+    def focus_board(self,active):
+        if active:
+            self.previous_preview=self.preview_button.isChecked()
+        self.preview_button.setChecked(True if active else self.previous_preview)
+        self.focus_button.setText("退出专注" if active else "专注看板")
+        self.focus_button.setShortcut("F11")
+        self.enabled()
+        self.toggle_board()
 
     def start_tour(self):
         if not tutorial.cached(self.root).exists():
@@ -508,10 +596,13 @@ class Window(QMainWindow):
         self.start("原生检查与工程规划中…" if native else "读取工程…",review,self.loaded)
 
     def loaded(self,snap):
+        self.exit_focus()
+        self.remember(snap.source)
         self.sidebar.setCurrentIndex(0)
         self.turns=[]
         self.current=snap
         self.title.setText("三路实验板 · 24 × 30 mm" if snap.source==DEMO else snap.source.name)
+        self.title.setText(self.title.fontMetrics().elidedText(self.title.text(),Qt.TextElideMode.ElideMiddle,250))
         self.title.setToolTip(str(snap.source))
         f=snap.facts
         status="未运行原生检查" if f["issues"] is None else f'PCB 提示 {len(f["issues"])}'
