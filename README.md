@@ -1,8 +1,36 @@
-# 板相 · BoardPhase
+<div align="center">
 
-用五种视角看同一块板，找出需要复核的器件、网络和物理条件。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10 原生检查，并提供在副本上受约束的自动试修、重新检查及回滚。
+# <img src="assets/brand/project-icon.png" width="24" height="24" alt="" /> BoardPhase · 板相
 
-**v2.2.0** · Python 3.11+ · [看报告](#离线报告) · [接入模型](#模型诊断与对比) · [评测结果](#诊断评估) · [更新记录](CHANGELOG.md)
+**让 AI 从多视角读懂电路，辅助设计、审板、修复与可验证的工程协作。**
+
+An open-source PCB engineering workspace for multi-perspective review, design assistance, and verifiable changes.
+
+<sub>板相 · Understand circuits. Design. Verify.</sub>
+
+[![BoardPhase PCB Engineering](assets/brand/boardphase-badge.svg)](#核心能力)
+[![Latest release](https://img.shields.io/github/v/release/Gray2006/board-phase)](https://github.com/Gray2006/board-phase/releases/latest)
+[![CI](https://github.com/Gray2006/board-phase/actions/workflows/verify.yml/badge.svg)](https://github.com/Gray2006/board-phase/actions/workflows/verify.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](pyproject.toml)
+[![MIT License](https://img.shields.io/badge/License-MIT-16856A)](LICENSE)
+
+[核心能力](#核心能力) · [快速开始](#windows-桌面版) · [自动布线](#自动布线kicad-10) · [设计与原型](#从电路目标到可检查的原型) · [模型接入](#模型诊断与对比) · [诊断评估](#诊断评估) · [更新记录](CHANGELOG.md) · [正式版本](https://github.com/Gray2006/board-phase/releases)
+
+</div>
+
+BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。用五种相互独立的视角看同一块板，找出需要复核的器件、网络和物理条件，并结合原生编辑器检查结果进行受约束的工程修改。支持嘉立创 EDA 的 `.eprj3` 工程及 KiCad 10。
+
+## 核心能力
+
+- **多视角电路理解与智能审板**：结合结构、物料、约束、物理层和原生 DRC 判词审视工程，定位器件、网络和待复核问题。[工程理解](#先读懂一块板) · [诊断评估](#诊断评估)
+- **设计辅助与可检查的原型**：在目标和约束内生成受支持的 KiCad 教学原型，查询器件手册，辅助理解原理图和 PCB。[原型设计](#从电路目标到可检查的原型)
+- **受约束布线与试修**：支持符合条件的低速双焊盘网络补线及部分原生编辑器试修；修改在副本上进行，并通过重新检查与回滚保留原工程。[自动布线](#自动布线kicad-10) · [自动修复闭环](#自动修复闭环10)
+- **多模型协作与工程记忆**：支持按需接入模型、记录已确认的预算、选型和待办；云端问答发送前可预览。模型结论仍须核对工程证据。[模型诊断与对比](#模型诊断与对比)
+- **桌面与命令行工作流**：Windows 桌面客户端可以导入工程、切层定位、查看离线报告；命令行支持批量诊断和证据回放。[Windows 桌面版](#windows-桌面版) · [源码安装](#从源码安装命令行)
+
+**当前正式版本：** [v2.2.0](https://github.com/Gray2006/board-phase/releases/tag/v2.2.0) · [发布说明与使用边界](docs/v2.2.0/RELEASE.md)
+
+BoardPhase 的原生自动修改能力受编辑器、板型、几何和规则范围限制，不替代工程师的电气、工艺与安全复核。详见[已知边界](#已知边界)。
 
 #嘉立创EDA AI生态热身赛
 

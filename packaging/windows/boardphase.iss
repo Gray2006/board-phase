@@ -24,13 +24,14 @@ Compression=lzma2/fast
 SolidCompression=yes
 UninstallDisplayIcon={app}\BoardPhase.exe
 WizardStyle=modern
+SetupIconFile=..\..\assets\brand\project-icon.ico
 
 [Files]
 Source: "..\..\dist\BoardPhase\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#Product}"; Filename: "{app}\BoardPhase.exe"
-Name: "{autodesktop}\{#Product}"; Filename: "{app}\BoardPhase.exe"
+Name: "{autoprograms}\{#Product}"; Filename: "{app}\BoardPhase.exe"; IconFilename: "{app}\BoardPhase.exe"
+Name: "{autodesktop}\{#Product}"; Filename: "{app}\BoardPhase.exe"; IconFilename: "{app}\BoardPhase.exe"
 
 [Run]
 Filename: "{app}\BoardPhase.exe"; Description: "Open BoardPhase"; Flags: postinstall nowait skipifsilent
