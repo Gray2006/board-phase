@@ -43,4 +43,4 @@ pythonpath = ["."]
 addopts = "-q"
 
 [tool.setuptools.package-data]
-boardphase = ["demo.kicad_pcb", "assets/project-icon.png"]
+boardphase = ["demo.kicad_pcb", "assets/lab/*", "assets/project-icon.png"]

@@ -18,7 +18,7 @@ from PySide6.QtWebEngineCore import QWebEngineSettings
 from . import __version__, updates
 from .workbench import inspect_board, evidence_for, ask, try_copy, pin_answer
 
-DEMO = Path(__file__).with_name("demo.kicad_pcb")
+DEMO = Path(__file__).with_name("assets")/"lab"/"Circuit.kicad_pcb"
 BRAND_ICON = Path(__file__).with_name("assets") / "project-icon.png"
 
 STYLE = """
@@ -106,7 +106,7 @@ class Window(QMainWindow):
         bar.addWidget(label("板相  /  BoardPhase","mark"))
         self.open=button("打开工程",self.choose,True)
         self.sample=button("体验示例",lambda: self.load(DEMO))
-        self.create=button("生成原型",self.prototype)
+        self.create=button("自动设计",self.prototype)
         self.manual=button("查手册",self.research)
         self.audit=button("原生审板",self.check)
         self.repair=button("预览试修",self.preview)
@@ -169,6 +169,11 @@ class Window(QMainWindow):
         panel.addWidget(self.send)
         split.addWidget(side)
         split.setSizes([995,365])
+        self.preview_button=button("板子预览",self.toggle_board)
+        self.preview_button.setCheckable(True)
+        self.design_folder=button("设计目录",self.open_design)
+        self.statusBar().addPermanentWidget(self.design_folder)
+        self.statusBar().addPermanentWidget(self.preview_button)
         self.update_button=button("检查更新",self.check_update)
         self.update_button.setToolTip("联网查看 GitHub 最新正式版，不上传工程")
         self.statusBar().addPermanentWidget(self.update_button)
@@ -177,6 +182,8 @@ class Window(QMainWindow):
 
     def enabled(self):
         ready=self.job is None
+        self.design_folder.setVisible(bool(self.current and self.current.source.parent.parent==self.root.parent/"prototypes"))
+        self.preview_button.setEnabled(ready and self.current is not None)
         self.update_button.setEnabled(ready)
         self.progress.setVisible(not ready)
         for widget in (self.open,self.sample,self.create,self.configure):
@@ -271,14 +278,41 @@ class Window(QMainWindow):
     def prototype(self):
         from .synthesis import generate
         from uuid import uuid4
-        goal,ok=QInputDialog.getItem(self,"生成 KiCad 教学工程","固定参数，需 KiCad 10，不能直接投产",
-            ["分压 · 10k / 10k","RC 低通 · 10k / 100nF","RC 高通 · 100nF / 10k"],0,False)
-        if not ok:
+        dialog=QDialog(self)
+        dialog.setWindowTitle("自动设计 · KiCad 10")
+        form=QFormLayout(dialog)
+        goal_box=QComboBox()
+        goal_box.addItems(["三路实验板","分压","RC 低通","RC 高通"])
+        form.addRow("电路",goal_box)
+        value=QDoubleSpinBox()
+        form.addRow("设计目标",value)
+        hint=label("")
+        form.addRow(hint)
+        def change(index):
+            value.setEnabled(index!=0)
+            value.setDecimals(3 if index==1 else 2)
+            value.setRange(*[(0,0),(.01,.99),(10,10000),(10,10000)][index])
+            value.setSuffix([""," V/V"," Hz"," Hz"][index])
+            value.setSpecialValueText("固定三路" if index==0 else "")
+            value.setValue([0,.5,1000,1000][index])
+            hint.setText(["分压、低通、高通各一路，三个地独立。","输入空载输出 / 输入比，下臂固定 10 kΩ。",
+                          "输入截止频率，固定 100 nF，自动计算电阻。"][min(index,2)])
+        goal_box.currentIndexChanged.connect(change)
+        change(0)
+        form.addRow(label("生成可编辑原理图、PCB 和 BOM。理想计算值需核对选型及负载。"))
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("生成并预览")
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        form.addRow(buttons)
+        if not dialog.exec():
             return
+        goal=goal_box.currentText()
+        parameter=value.value() if goal_box.currentIndex() else None
         target=self.root.parent/"prototypes"/uuid4().hex
         engine=self.settings.value("kicad","") or "kicad-cli"
         def build():
-            path=generate(goal,target,engine)
+            path=generate(goal,target,engine,target=parameter)
             return inspect_board(path,self.root,intent=goal,native=True,engine=engine)
         self.start("生成原理图和布线，检查 ERC、DRC 与一致性…",build,self.loaded)
 
@@ -367,7 +401,7 @@ class Window(QMainWindow):
     def loaded(self,snap):
         self.turns=[]
         self.current=snap
-        self.title.setText("教学片段 · 仅演示" if snap.source==DEMO else snap.source.name)
+        self.title.setText("三路实验板 · 24 × 30 mm" if snap.source==DEMO else snap.source.name)
         self.title.setToolTip(str(snap.source))
         f=snap.facts
         status="未运行原生检查" if f["issues"] is None else f'PCB 提示 {len(f["issues"])}'
@@ -387,6 +421,9 @@ class Window(QMainWindow):
             self.history.appendPlainText("请确认 · " + question)
         if f.get("intent"):
             self.history.appendPlainText(f["intent"]+" · "+str(snap.source.parent)+"\n匹配手册 "+str(len(f["research"]["chips"]))+" 份")
+        if snap.source==DEMO:
+            self.history.setPlainText("三路独立实验电路 · 从上到下\n01  分压  10 kΩ / 10 kΩ\n02  RC 低通  10 kΩ / 100 nF\n03  RC 高通  100 nF / 10 kΩ\n\n每路从左到右为输入、输出和地测试点，三路地互不连接。\n点击「自动设计」可生成自己的可编辑副本。")
+        self.preview_button.setChecked(snap.source==DEMO or snap.source.parent.parent==self.root.parent/"prototypes")
         self.snapshots=[snap]
         self.views.clear()
         self.views.addItem("原板报告")
@@ -403,9 +440,20 @@ class Window(QMainWindow):
             except (OSError,ValueError,sqlite3.Error) as exc:
                 self.history.appendPlainText("CGK 记忆不可用 · "+str(exc))
 
+    def open_design(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.current.source.parent)))
+
+    def toggle_board(self):
+        self.view(self.views.currentIndex())
+
     def view(self,index):
         if 0<=index<len(self.snapshots):
-            self.web.setUrl(QUrl.fromLocalFile(str(self.snapshots[index].report)))
+            url=QUrl.fromLocalFile(str(self.snapshots[index].report))
+            preview=self.preview_button.isChecked()
+            self.preview_button.setText("返回报告" if preview else "板子预览")
+            if preview:
+                url.setFragment("preview")
+            self.web.setUrl(url)
 
     def folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.snapshots[self.views.currentIndex()].report.parent)))
@@ -691,7 +739,7 @@ def main(argv=None):
                     app.exit(3)
                     return
                 window.web.page().runJavaScript(
-                    "lookup.value='U1';lookup.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));"
+                    "lookup.value='R1';lookup.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));"
                     "document.querySelectorAll('svg .picked').length>0 && document.querySelectorAll('option').length===3",
                     lambda result: app.exit(0 if result else 4))
         window.web.loadFinished.connect(loaded)

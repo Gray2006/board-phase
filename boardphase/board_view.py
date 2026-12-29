@@ -61,7 +61,19 @@ def render(first, second=None, research=None, native=False, *, first_metrics=Non
         analyses.append(metrics)
         points.extend((x,y*sign) for x,y in metrics["bounds"])
         shapes = []
+        outlines = []
+        labels = []
         for r in board.records:
+            if r.get("declared_layer")=="Edge.Cuts" and r["subtype"] in ("gr_rect","gr_line"):
+                if r.get("start_mm") and r.get("end_mm"):
+                    x,y=map(float,r["start_mm"])
+                    u,v=map(float,r["end_mm"])
+                    if all(isfinite(n) and abs(n)<1e7 for n in (x,y,u,v)):
+                        points.extend([(x,y),(u,v)])
+                        if r["subtype"]=="gr_rect":
+                            outlines.append(f'M{x},{y} H{u} V{v} H{x} Z')
+                        else:
+                            outlines.append(f'M{x},{y} L{u},{v}')
             pts = geometry(r)
             if not pts:
                 continue
@@ -73,6 +85,10 @@ def render(first, second=None, research=None, native=False, *, first_metrics=Non
             if r.get("width_mm"):
                 label += " · " + r["width_mm"] + " mm"
             x,y = pts[0]
+            if r["kind"]=="component" and r.get("component_ref"):
+                ref=esc(r["component_ref"])
+                value=esc(r.get("value") or "")
+                labels.append(f'<g class="legend" data-layer="{esc(layer)}" transform="translate({x} {y}) scale(1 {sign})"><text y="-1.6">{ref}</text><text y="2.25">{value}</text></g>')
             if len(pts)==2:
                 u,v = pts[1]
                 shape = f'line x1="{x}" y1="{y}" x2="{u}" y2="{v}"'
@@ -88,9 +104,10 @@ def render(first, second=None, research=None, native=False, *, first_metrics=Non
             if r.get("width_mm") and kind=="normal":
                 shape+=f' style="stroke-width:{float(r["width_mm"])}"'
             shapes.append((kind!="normal",f'<{shape} class="{kind}" data-name="{esc(r.get("component_ref") or r["net"])}" data-layer="{esc(layer)}"><title>{esc(label)}</title></{shape.split()[0]}>'))
+        edge = f'<path class="outline" fill-rule="evenodd" d="{" ".join(outlines)}"/>' if outlines else ""
         status = f'已载入 {len(board.findings)} 条 PCB 提示' if board.finding_scope!="not_supplied" else "未提供原生复检证据"
         panels.append(f'<section><b>{["原板","候选板"][i]}</b> · {status}<svg role="img" aria-label="PCB {i+1}">'
-                      + f'<g transform="scale(1 {sign})">'+metrics["svg"]+"".join(s for _,s in sorted(shapes,key=lambda t:t[0])) + '</g></svg>'
+                      + f'<g transform="scale(1 {sign})">'+edge+metrics["svg"]+"".join(s for _,s in sorted(shapes,key=lambda t:t[0])) + ''.join(labels) + '</g></svg>'
                       + (native_views(board) if native else "") + '</section>')
     if not points:
         points = [(0,0)]
@@ -167,9 +184,21 @@ output{display:block;min-height:1.7em;font-size:14px;color:#08545d}
 svg .picked{stroke:#fff;stroke-width:.26;filter:drop-shadow(0 0 .18px #0cf)}
 button,select,summary{cursor:pointer;background:#e3f4f3;border:none;color:#095766;padding:8px;border-radius:6px}
 li{margin:10px 0}pre{white-space:pre-wrap}h2{border-top:1px solid #cadcdf;padding-top:12px}
+.outline{stroke:#98cfc3;stroke-width:.09;fill:none}.legend{display:none;pointer-events:none}
+body.preview{max-width:none;margin:12px auto}
+.preview> :is(h1,p,h2,ol,details,div,ul,table),.preview main~*{display:none}
+.preview main{margin:0}.preview svg{height:calc(100vh - 142px);min-height:240px;background:#08252b}
+.preview .outline{fill:#116456;stroke:#65cfad}
+.preview .legend{display:block;fill:#effff5;font:0.72px sans-serif;text-anchor:middle}
+.preview line.normal{stroke:#54ceab}.preview circle.normal{fill:#153337;stroke:#fff4bd}
 </style><h1>BoardPhase · 设计复核</h1>
 <p>滚轮缩放，拖动平移。红色为原生提示，黄色为源记录变化，提示优先。显示可定位走线、过孔、焊盘和填充。高亮线宽和封装形状为示意。差异不代表修复通过。</p>"""
 SCRIPT = """<script>
+function mode(){
+ document.body.classList.toggle('preview',location.hash==='#preview');
+ window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',mode);mode();
 const views=document.querySelectorAll('svg'),layer=document.querySelector('select');
 function filter(){document.querySelectorAll('[data-layer]').forEach(e=>e.style.display=
  !layer.value||e.dataset.layer.split(', ').includes(layer.value)?'':'none')}

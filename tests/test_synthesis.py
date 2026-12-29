@@ -54,3 +54,31 @@ def test_pin_followup_without_external_request(tmp_path):
     assert wb.ask(data,"openai","")=="工程记录 · U1 6 脚 → +3V3"
     data["question"]="它的6号脚为什么接到这个网络？"
     assert wb.pin_answer(data) is None
+
+
+def test_design_targets():
+    for goal, target, index, expected in [
+        ("分压", .25, 1, 30000),
+        ("低通", 1000, 1, 1591.55),
+        ("高通", 500, 3, 3183.1),
+    ]:
+        _, rows = syn.design(goal, target)
+        assert float(rows[0][index][1]) == pytest.approx(expected, rel=1e-5)
+    for goal, target in [("分压", 1), ("低通", 0), ("高通", float("nan")), ("三路实验板", 1)]:
+        with pytest.raises(ValueError):
+            syn.design(goal, target)
+
+
+def test_lab_preview(tmp_path):
+    demo = Path(syn.__file__).parent / "assets/lab/Circuit.kicad_pcb"
+    snap = wb.inspect_board(demo, tmp_path)
+    assert snap.facts["counts"]["pad"] == 21
+    assert snap.facts["counts"]["trace"] == 12
+    html = snap.report.read_text(encoding="utf-8")
+    assert html.count('class="legend"') == 15
+    assert 'class="outline"' in html and "OUT3" in html
+    assert demo.with_suffix(".kicad_sch").is_file()
+    if shutil.which("kicad-cli") and subprocess.check_output(["kicad-cli","version"]).startswith(b"10."):
+        generated = syn.generate("三路实验板", tmp_path/"lab")
+        assert len((generated.parent/"BOM.csv").read_text(encoding="utf-8-sig").splitlines()) == 16
+        wb.inspect_board(generated, tmp_path/"out", native=True).check()
