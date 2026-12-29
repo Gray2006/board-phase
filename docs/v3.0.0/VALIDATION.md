@@ -33,3 +33,11 @@ bs engineer --board badge/main.eprj3 --out reviews --learn-connections
 - [ ] 多种修改类型、走线间距、过孔避障、多网络顺序、去耦与真实工程经验迁移。
 - [ ] 嘉立创真实编辑器与 CGK 连接学习、独立进程回读、无 CGK 降级、证据污染拒绝。
 - [ ] 未参与开发的样本对照、全量回归、桌面安装与核心操作、正式交付材料。
+
+## Prompt Badge 国内版回滚专项
+
+[国内版历史运行 52454407874](https://github.com/Gray2006/board-phase/actions/runs/52454407874) 停在 rollback injection。该阶段负责在公开样板的独立副本中构造冲突，尚未执行后续 eda-repair 回滚验收。日志和附件下载返回 403，无法从阶段名判定具体异常。常规跨平台 CI 通过不能替代这项原生验证。
+
+在本地安装 Node.js 后运行 `python -m pytest -q tests/test_rollback_fixture.py`。这些测试使用模拟编辑器和 CLI 响应，覆盖延迟刷新、判词变化、重复判词、线宽未生效、检查不完整、超时与异常响应。未访问真实编辑器。
+
+下次原生验证时查看 stage.txt 和 challenge.json。构造过程中必须回读 5 mil 试验线宽，无论试验检查是否成功都尝试恢复 0.1 mil 并核对原有违规及其重复次数。仅在副本上构造出有效冲突后才进入生产修复器验证。验收要求回滚一次、接受零次、源文件未改变、重新打开复检通过。异常时不自动重试写入。

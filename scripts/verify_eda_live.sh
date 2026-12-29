@@ -324,14 +324,38 @@ assert ready is True
 print(json.dumps({"ready":ready}))
 PY2
 echo "rollback injection" > "$out/stage.txt"
-timeout 360 "$wrapper" invoke --session "$challenge_session" --code-file "$PWD/scripts/inject_native_rollback_challenge.js" --timeout 330000 > "$out/challenge.json"
-echo "rollback response" > "$out/stage.txt"
-challenge=$(python - "$out/challenge.json" <<'PY2'
-import json,sys
-x=json.load(open(sys.argv[1],encoding="utf-8"));assert x["ok"] and x["value"]["ok"]
-print("yes" if x["value"]["constructed"] else "no")
+challenge_rc=0
+timeout 360 "$wrapper" invoke --session "$challenge_session" --code-file "$PWD/scripts/inject_native_rollback_challenge.js" --timeout 330000 > "$out/challenge.json" 2> "$out/challenge.stderr" || challenge_rc=$?
+challenge=$(python - "$out/challenge.json" "$out/stage.txt" "$challenge_rc" <<'PY2'
+import json,re,sys
+from pathlib import Path
+response,stage=map(Path,sys.argv[1:3])
+rc=int(sys.argv[3])
+def fail(label):
+    stage.write_text("rollback injection / "+label+"\n")
+    raise SystemExit(1)
+if rc:
+    fail("timeout" if rc==124 else f"CLI exit {rc}")
+try:
+    result=json.loads(response.read_text(encoding="utf-8-sig"))
+except (ValueError,OSError):
+    fail("invalid JSON")
+if not isinstance(result,dict) or result.get("ok") is not True:
+    fail("invoke failed")
+value=result.get("value")
+if not isinstance(value,dict):
+    fail("missing result")
+if value.get("ok") is not True:
+    detail=f"{value.get('stage','setup')} / {value.get('reason','UNKNOWN')}"
+    fail(detail if re.fullmatch(r"[a-z-]{1,32} / [A-Z_]{1,64}",detail) else "unknown error")
+if type(value.get("constructed")) is not bool:
+    fail("missing construction evidence")
+print("yes" if value["constructed"] else "no")
 PY2
-)
+) || {
+    timeout 30 "$wrapper" session close "$challenge_session" --destroy > "$out/challenge-close.json" || true
+    exit 1
+}
 cat "$out/challenge.json"
 echo "rollback close" > "$out/stage.txt"
 timeout 30 "$wrapper" session close "$challenge_session" --destroy > "$out/challenge-close.json"
