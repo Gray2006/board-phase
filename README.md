@@ -24,6 +24,8 @@ BoardPhase 是一个面向 PCB 工程师与智能体开发者的开源工具。�
 
 [Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [图形界面入门](docs/v2.0.0/README.md)
 
+开发版可点击桌面窗口右下角的 **检查更新**，按需联网查询 GitHub 最新正式版。发现新版后可打开发布页手动下载。检查时不上传工程，也不会自动安装。
+
 ## 核心能力
 
 - **多视角电路理解与智能审板**：结合结构、物料、约束、物理层和原生 DRC 判词审视工程，定位器件、网络和待复核问题。[工程理解](#先读懂一块板) · [诊断评估](#诊断评估)

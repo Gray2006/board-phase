@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineSettings
 
-from . import __version__
+from . import __version__, updates
 from .workbench import inspect_board, evidence_for, ask, try_copy, pin_answer
 
 DEMO = Path(__file__).with_name("demo.kicad_pcb")
@@ -169,11 +169,15 @@ class Window(QMainWindow):
         panel.addWidget(self.send)
         split.addWidget(side)
         split.setSizes([995,365])
+        self.update_button=button("检查更新",self.check_update)
+        self.update_button.setToolTip("联网查看 GitHub 最新正式版，不上传工程")
+        self.statusBar().addPermanentWidget(self.update_button)
         self.statusBar().showMessage("就绪 · 默认离线，不上传工程")
         self.enabled()
 
     def enabled(self):
         ready=self.job is None
+        self.update_button.setEnabled(ready)
         self.progress.setVisible(not ready)
         for widget in (self.open,self.sample,self.create,self.configure):
             widget.setEnabled(ready)
@@ -186,6 +190,38 @@ class Window(QMainWindow):
         self.restore.setEnabled(ready and len(self.snapshots)>1)
         self.repair.setEnabled(bool(ready and self.current and self.current.facts["issues"] is not None))
         self.mode.setText("原板问答   /   "+self.settings.value("provider","offline"))
+
+    def check_update(self):
+        def query():
+            try:
+                return updates.check_update()
+            except RuntimeError as error:
+                return str(error)
+
+        self.start("正在检查 GitHub 正式版…",query,self.show_update)
+
+    def show_update(self,result):
+        title="检查更新"
+        current=f"当前版本 v{__version__}"
+        if isinstance(result,str):
+            self.statusBar().showMessage("检查更新失败")
+            message=f"{current}\n{result}"
+            url=updates.RELEASES
+        else:
+            tag,newer=result
+            if not newer:
+                QMessageBox.information(self,title,f"{current} · 最新正式版 {tag}\n无需更新。")
+                return
+            message=f"发现新版本 {tag} · {current}\n可在发布页查看更新说明并下载安装包。"
+            url=f"{updates.RELEASES}/tag/{tag}"
+        box=QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setText(message)
+        visit=box.addButton("打开发布页",QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(box.addButton("关闭",QMessageBox.ButtonRole.RejectRole))
+        box.exec()
+        if box.clickedButton() is visit and not QDesktopServices.openUrl(QUrl(url)):
+            QMessageBox.warning(self,title,"无法打开浏览器，请复制此地址访问：\n"+url)
 
     def start(self, text, action, done):
         if self.job:
@@ -211,7 +247,7 @@ class Window(QMainWindow):
 
     def closeEvent(self,event):
         if self.job:
-            self.statusBar().showMessage("任务执行中，请等待副本校验完成后再关闭。")
+            self.statusBar().showMessage("任务执行中，请等待完成后再关闭。")
             event.ignore()
         else:
             event.accept()
