@@ -14,7 +14,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [project-icon.png](project-icon.png) | 正式高清透明标志 / canonical mark, 1254×1254 |
+| [project-icon.png](project-icon.png) | 正式高清圆角深青标志 / canonical mark, 1254×1254 |
 | [project-icon.ico](project-icon.ico) | Windows 多分辨率软件及安装包图标 / desktop and installer icon |
 | [boardphase-badge.svg](boardphase-badge.svg) | README 品牌徽章 / badge |
 | [软件运行图标](../../boardphase/assets/project-icon.png) | 软件加载的 256×256 适配版 / runtime icon |
@@ -26,3 +26,5 @@
 - 宣传图展示项目的定位与已实现机制；正式能力范围以仓库主页、文档及发布说明为准。GitHub Social preview 设置是独立的上传项。
 
 每张宣传图只印本项目自己的 URL；分享时可同时附可点击的仓库链接。
+- 2026-12-30 立体玻璃标志替换：标题图标及现有软件适配资源统一到新版；[原版备份](legacy/2026-12-30/)按原路径区分，旧发布包、旧矢量/动态标志及分享封面保持不变。
+
