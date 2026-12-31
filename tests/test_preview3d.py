@@ -192,3 +192,17 @@ def test_preview_rejects_model_mutation_during_render(tmp_path, monkeypatch):
     with pytest.raises(ValueError,match="本地模型已变更"):
         preview3d.export_preview(board,out)
     assert board.read_bytes()==before and list(out.iterdir())==[]
+
+
+def test_project_model_path_preserves_native_portable_components():
+    from pathlib import PureWindowsPath
+
+    rel = preview3d._project_model_path("models/extra parts/Part.STEP")
+    assert rel is not None and rel.as_posix() == "models/extra parts/Part.STEP"
+    assert PureWindowsPath("C:/project").joinpath(rel) == PureWindowsPath(
+        "C:/project/models/extra parts/Part.STEP")
+    for name in ("../private.step", "/absolute.step", "C:/outside.step",
+                 "C:outside.step", "models/a.step:stream", "models\\part.step",
+                 "models/$VAR.step", "CON.step", "models/NUL/part.step",
+                 "models /part.step", "models./part.step", "models/x?.step"):
+        assert preview3d._project_model_path(name) is None, name

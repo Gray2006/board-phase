@@ -62,7 +62,8 @@ jobs:
           }
           $folder = "$env:RUNNER_TEMP\BoardPhase Test"
           Invoke-CheckedProcess (Resolve-Path "dist/BoardPhase-${{ env.BUILD_VERSION }}-windows-x64.exe").Path "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$folder`""
-          Invoke-CheckedProcess "$folder\BoardPhase.exe" "--self-test"
+          $selfTest = if ($env:BOARDPHASE_PREVIEW -eq "1") { "--self-test-preview" } else { "--self-test" }
+          Invoke-CheckedProcess "$folder\BoardPhase.exe" $selfTest
           Invoke-CheckedProcess "$folder\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           if (Test-Path "$folder\BoardPhase.exe") { throw "Uninstall incomplete" }
       - uses: actions/upload-artifact@v4

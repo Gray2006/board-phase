@@ -123,15 +123,17 @@ class Job(QThread):
 
 
 class Window(QMainWindow):
-    def __init__(self, root=None):
+    def __init__(self, root=None, *, preview=False):
         super().__init__()
-        self.setWindowTitle("板相 · BoardPhase "+__version__)
+        self.setWindowTitle("板相 · BoardPhase "+__version__+(" · 设计工作台预览" if preview else ""))
         self.setWindowIcon(QIcon(str(BRAND_ICON)))
         self.resize(1360,860)
         self.setMinimumSize(990,650)
         self.setAcceptDrops(True)
         self.root=root or Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))/"reviews"
-        self.settings=QSettings("BoardPhase","Desktop")
+        self.settings=QSettings("BoardPhase", "Design Studio Preview" if preview else "Desktop")
+        if preview:
+            self.settings.setFallbacksEnabled(False)
         self.key=""
         self.current=self.job=None
         self.manual_path=None
@@ -1184,15 +1186,22 @@ class Window(QMainWindow):
                    answered)
 
 
-def main(argv=None):
+def main(argv=None, *, preview=False):
     app=QApplication([sys.argv[0]])
-    app.setApplicationName("BoardPhase")
+    app.setApplicationName("BoardPhase Design Studio Preview" if preview else "BoardPhase")
     app.setWindowIcon(QIcon(str(BRAND_ICON)))
     app.setStyleSheet(STYLE)
-    window=Window()
+    window=Window(preview=preview)
     window.show()
     args=sys.argv[1:] if argv is None else argv
-    if args==["--self-test"]:
+    if args==["--self-test-preview"]:
+        if not preview or window.settings.fallbacksEnabled():
+            return 10
+        # Check identity and paths without touching existing production data.
+        if (window.settings.fileName()==QSettings("BoardPhase","Desktop").fileName()
+                or window.root.parent.name!="BoardPhase Design Studio Preview"):
+            return 10
+    if args in (["--self-test"],["--self-test-preview"]):
         # Check the shipped icon can be decoded in the installed application.
         if app.windowIcon().isNull() or window.windowIcon().isNull():
             return 6

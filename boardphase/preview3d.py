@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import shutil
 import struct
 import subprocess
@@ -115,6 +115,19 @@ def _run(engine: str, args: list[str], directory: Path) -> subprocess.CompletedP
     return result
 
 
+def _project_model_path(name: str) -> PurePosixPath | None:
+    """Check the KiCad slash-delimited name before native path conversion."""
+    rel = PurePosixPath(name)
+    if (not rel.parts or rel.is_absolute() or ".." in rel.parts or
+            rel.suffix.lower() not in {".step", ".stp", ".wrl"} or
+            any(c in name for c in '\\:$<>|"?*') or
+            any(ord(c) < 32 for c in name) or
+            any(part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved()
+                for part in rel.parts)):
+        return None
+    return rel
+
+
 def _local_models(footprints: list, board: Path, scratch: Path | None) -> dict:
     """Inventory or copy explicitly referenced project-local STEP/VRML assets only."""
     files = {}
@@ -132,9 +145,8 @@ def _local_models(footprints: list, board: Path, scratch: Path | None) -> dict:
             if not value.startswith(prefix):
                 unresolved += 1
                 continue
-            rel = Path(value[len(prefix):])
-            if (rel.is_absolute() or ".." in rel.parts or "\\" in str(rel) or
-                    rel.suffix.lower() not in {".step", ".stp", ".wrl"} or "$" in str(rel)):
+            rel = _project_model_path(value[len(prefix):])
+            if rel is None:
                 unresolved += 1
                 continue
             candidate = board.parent / rel
