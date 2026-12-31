@@ -152,13 +152,19 @@ def render(first, second=None, research=None, native=False, *, first_metrics=Non
             notes += f'<details><summary>模型优先复核项 · 未验证 · {esc(a["model"])} · {esc(a["finish"])}</summary><pre>{esc(a["text"])}</pre></details>'
     layers = ''.join(f'<option>{esc(l)}</option>' for l in dict.fromkeys(l for b in boards for l in b.order))
     hashes = '<details><summary>源板 SHA-256</summary>' + ''.join('<p>'+esc(b.source_hash)+'</p>' for b in boards) + '</details>'
-    return HEAD + hashes + f'<button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select> <input id="lookup" placeholder="位号或网络，回车定位" aria-label="位号或网络"><output id="selected" aria-live="polite"></output><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
+    return HEAD + hashes + f'<meta name="bp-source" content="{esc(first.source_hash)}"><button data-box="{box}" id="reset">全板</button> <select aria-label="铜层"><option value="">全部铜层</option>{layers}</select> <input id="lookup" placeholder="位号或网络，回车定位" aria-label="位号或网络"><output id="selected" aria-live="polite"></output><main>'+''.join(panels)+'</main>' +changes+analysis+notes+'<h2>原生检查 · 点击网络同步放大</h2><ol>'+''.join(findings)+'</ol>'+SCRIPT
 
 
 HEAD = """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BoardPhase · 设计复核</title><style>
-body{max-width:1220px;margin:3% auto;padding:0 18px;color:#17364a;font:16px/1.65 system-ui;overflow-wrap:anywhere}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px;margin:16px 0}
+body{max-width:1220px;margin:18px auto;padding:0 18px;color:#17364a;background:#f5f9fa;font:14px/1.6 system-ui;overflow-wrap:anywhere}
+h1{margin:0 0 8px;font-size:24px;letter-spacing:.2px}
+body>p:first-of-type{margin:0 0 12px;color:#50717a;font-size:13px}
+main>section{background:#fff;border:1px solid #d7e4e5;border-radius:12px;padding:10px}
+main>section>b{color:#116b61}
+h3{font-size:16px;color:#255d61}
+details{margin:6px 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px;margin:10px 0}
 svg{display:block;width:100%;height:50vh;touch-action:none;cursor:grab;background:#092c36;border-radius:12px}
 line,circle,path.normal,path.issue,path.diff{stroke:#77a7af;stroke-width:.065;fill:none;stroke-linecap:round}
 .issue{stroke:#ff735c;stroke-width:.19}.diff{stroke:#ffda70;stroke-width:.16}
@@ -166,7 +172,7 @@ input{border:1px solid #99c3c5;padding:8px;border-radius:6px;width:175px}
 output{display:block;min-height:1.7em;font-size:14px;color:#08545d}
 svg .picked{stroke:#fff;stroke-width:.26;filter:drop-shadow(0 0 .18px #0cf)}
 button,select,summary{cursor:pointer;background:#e3f4f3;border:none;color:#095766;padding:8px;border-radius:6px}
-li{margin:10px 0}pre{white-space:pre-wrap}h2{border-top:1px solid #cadcdf;padding-top:12px}
+li{margin:8px 0}pre{white-space:pre-wrap}h2{border-top:1px solid #cadcdf;padding-top:12px;color:#154e57;font-size:19px}
 </style><h1>BoardPhase · 设计复核</h1>
 <p>滚轮缩放，拖动平移。红色为原生提示，黄色为源记录变化，提示优先。显示可定位走线、过孔、焊盘和填充。高亮线宽和封装形状为示意。差异不代表修复通过。</p>"""
 SCRIPT = """<script>
@@ -199,10 +205,40 @@ lookup.onkeydown=e=>{
 document.querySelectorAll('[data-name]').forEach(o=>o.onclick=()=>pick(o,false));
 layer.onchange=filter;
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ bpClearNativeProbe();
  document.querySelectorAll('.picked').forEach(o=>o.classList.remove('picked'));
  selected.textContent='';lookup.value='';
  layer.value='';filter();views.forEach(v=>v.setAttribute('viewBox',b.dataset.box));
  document.querySelector('main').scrollIntoView()});
+function bpClearNativeProbe(){
+  const found=document.querySelectorAll('.native-probe');
+  if(found.length)selected.textContent='';
+  found.forEach(e=>e.remove());
+}
+function bpLocateNative(probe){
+  bpClearNativeProbe();
+  if(views.length!==1||document.querySelector('meta[name="bp-source"]').content!==probe.pcb_sha256)return false;
+  if(!probe.endpoints.length)return false;
+  layer.value='';filter();
+  const ns='http://www.w3.org/2000/svg',v=views[0],xs=[],ys=[];
+  for(const e of probe.endpoints){
+    xs.push(e.x);ys.push(e.y);
+    const g=document.createElementNS(ns,'g');g.classList.add('native-probe');
+    g.setAttribute('data-native-id',e.uuid);
+    const ring=document.createElementNS(ns,'circle');
+    ring.setAttribute('cx',e.x);ring.setAttribute('cy',e.y);ring.setAttribute('r',.9);
+    ring.style.stroke='#63f6df';ring.style.strokeWidth='.14';ring.style.fill='none';g.append(ring);
+    const name=document.createElementNS(ns,'text');name.setAttribute('x',e.x);name.setAttribute('y',e.y-1.2);
+    name.setAttribute('font-size','.72');name.setAttribute('text-anchor','middle');name.setAttribute('fill','#63f6df');
+    name.textContent=(e.reference||e.kind)+(e.pin?' · '+e.pin:'');g.append(name);
+    v.append(g);
+  }
+  const x=Math.min(...xs),y=Math.min(...ys),size=Math.max(8,Math.max(...xs)-x+5,Math.max(...ys)-y+5);
+  sync([(x+Math.max(...xs))/2-size/2,(y+Math.max(...ys))/2-size/2,size,size]);
+  selected.textContent='原生检查对象 · '+probe.endpoints.length+' 项（原生坐标）';
+  document.querySelector('main').scrollIntoView();
+  return true;
+}
 function sync(box){views.forEach(v=>v.setAttribute('viewBox',box.join(' ')))}
 for(const v of views){
  let drag=null;

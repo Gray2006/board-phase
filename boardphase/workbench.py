@@ -39,6 +39,14 @@ class Snapshot:
         if fingerprint(self.source) != self.manifest:
             raise ValueError("原工程已变化，请重新导入。")
 
+    def check_preview_assets(self):
+        if self.board.engine != "kicad" or self.candidate:
+            return
+        from .preview3d import local_model_manifest
+        expected = self.facts.get("preview_model_assets")
+        if expected is None or local_model_manifest(self.source) != expected:
+            raise ValueError("本地3D模型资产未校验或已变化，请重新导入或复检副本。")
+
 
 def fingerprint(src):
     return kicad._manifest(src) if src.suffix == ".kicad_pcb" else _files(src.parent)
@@ -71,6 +79,13 @@ def inspect_board(path, root, intent="", native=False, engine=None, manuals=None
                  intent=intent, rails=metrics["rails"], layout=metrics["layout"],
                  stack=metrics["stack"], stats=metrics["stats"], gaps=metrics["gaps"],
                  issues=[(f["rule"],f["message"]) for f in board.findings] if native else None)
+    if kind == "kicad":
+        from .preview3d import local_model_manifest
+        try:
+            facts["preview_model_assets"] = local_model_manifest(src)
+        except (OSError, ValueError, TypeError, KeyError):
+            # Electrical examination still works when asset inventory is unavailable.
+            facts["preview_model_assets"] = None
     report = directory/"review.html"
     snapshot = Snapshot(src,board,report,initial,facts)
     research = review(board,intent,manuals,fetch,cache=root/"manual-cache")
@@ -84,6 +99,26 @@ def inspect_board(path, root, intent="", native=False, engine=None, manuals=None
     report.write_text(render(board,research=research,first_metrics=metrics),encoding="utf-8")
     snapshot.check()
     return snapshot
+
+
+def manual_edit_copy(snapshot, root):
+    """Create a separately editable KiCad project, never replacing the source."""
+    if snapshot.board.engine != "kicad":
+        raise ValueError("当前手动编辑副本入口仅支持 KiCad 工程")
+    from .repair import _copy_project
+    from .preview3d import local_model_manifest
+    snapshot.check()
+    snapshot.check_preview_assets()
+    dest = workspace(snapshot.source, root) / "manual-project"
+    target = _copy_project(snapshot.source, dest, snapshot.manifest)
+    copied = local_model_manifest(snapshot.source, dest)
+    if (fingerprint(target) != snapshot.manifest or copied != snapshot.facts["preview_model_assets"]
+            or local_model_manifest(target) != copied):
+        raise ValueError("手动编辑副本或本地模型资产与原工程不一致")
+    snapshot.check()
+    snapshot.check_preview_assets()
+    (dest.parent / "manual-model-assets.json").write_text(json.dumps(copied, ensure_ascii=False, indent=2), encoding="utf-8")
+    return target
 
 
 def route_copy(snapshot, root, engine, **settings):

@@ -338,3 +338,34 @@ def test_loading_error_keeps_title_as_advisory(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(engine, "shell_check", lambda _p: "疑似空壳")
     with pytest.raises(EngineError, match="(?s)actual readiness failed.*辅助线索"):
         engine.wait_project_ready("sid", tmp_path / "board.eprj3")
+
+
+def test_installed_scripts_are_preferred(tmp_path, monkeypatch):
+    from boardphase import engine as module
+
+    package = tmp_path / "boardphase"
+    installed = package / "scripts"
+    adjacent = tmp_path / "scripts"
+    for folder in (installed, adjacent):
+        folder.mkdir(parents=True)
+        for name in (*SCRIPTS.values(), "route_easyeda.js", "repair_easyeda_width.js"):
+            (folder / name).write_text("test asset")
+    monkeypatch.setattr(module, "__file__", str(package / "engine.py"))
+    assert script_dir() == installed
+    (installed / "collect_drc.js").unlink()
+    with pytest.raises(EngineError, match="运行资源不完整"):
+        script_dir()
+
+
+def test_source_and_frozen_script_layout(tmp_path, monkeypatch):
+    from boardphase import engine as module
+
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    monkeypatch.setattr(module, "__file__", str(tmp_path / "boardphase" / "engine.py"))
+    for name in (*SCRIPTS.values(), "route_easyeda.js", "repair_easyeda_width.js"):
+        (scripts / name).write_text("test asset")
+    assert script_dir() == scripts
+    (scripts / "route_easyeda.js").unlink()
+    with pytest.raises(EngineError, match="运行资源不完整"):
+        script_dir()

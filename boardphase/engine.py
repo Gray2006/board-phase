@@ -439,12 +439,14 @@ OUTPUT_NAMES: dict[str, str] = {
 
 
 def script_dir() -> Path:
-    """采集脚本目录。装在包里时脚本在仓库根的 scripts/，开发时也是。"""
+    """Prefer the installed assets; support source and frozen layouts too."""
     here = Path(__file__).resolve().parent
-    for candidate in (here.parent / "scripts", here / "scripts"):
-        if candidate.is_dir():
-            return candidate
-    raise EngineError("找不到 scripts/ 目录（采集脚本应该在仓库根的 scripts/ 下）")
+    required = (*SCRIPTS.values(), "repair_easyeda_width.js", "route_easyeda.js")
+    packaged = here / "scripts"
+    candidate = packaged if packaged.is_dir() else here.parent / "scripts"
+    if all((candidate / name).is_file() for name in required):
+        return candidate
+    raise EngineError("运行资源不完整（scripts/）; 请重新安装完整的 BoardPhase 软件包")
 
 
 def collect(
