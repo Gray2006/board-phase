@@ -22,7 +22,13 @@ An open-source PCB engineering workspace for multi-perspective review, design as
 
 ## Windows 桌面版
 
-[Windows x64 安装程序](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe) · [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip) · [全部版本与校验文件](https://github.com/Gray2006/board-phase/releases) · [零基础图形界面与 AI 使用指南](docs/beginner-guide.md) · [详细界面说明](docs/v2.0.0/README.md)
+**[下载 BoardPhase 2.2.0 Windows x64 独立安装程序（预览版）](https://github.com/Gray2006/board-phase/releases/download/v2.2.0-preview.1/BoardPhase-2.2.0-preview-windows-x64.exe)** · [SHA-256](https://github.com/Gray2006/board-phase/releases/download/v2.2.0-preview.1/BoardPhase-2.2.0-preview-windows-x64.exe.sha256) · [历史版本](https://github.com/Gray2006/board-phase/releases)
+
+双击 EXE 安装到当前用户，无需另装 Python。打开 BoardPhase Preview 使用 Rust 视口。KiCad 和模型服务需另行配置。
+
+预览版未签名，请先核对 SHA-256。已在 Wine 下验证安装与卸载，尚未完成原生 Windows 实机验收。
+
+[零基础图形界面与 AI 使用指南](docs/beginner-guide.md) · [详细界面说明](docs/v2.0.0/README.md)
 
 ## 核心能力
 
@@ -68,7 +74,7 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 已在 [Prompt Badge 官方样例](https://github.com/easyeda/using-easyeda-cli-to-design-pcb-with-ai/tree/84560a02a06ae3804fc7fb548f816f890463e947/board/rev3-4layer) 副本上验证离线寻路。复现命令为 `python scripts/verify_eda_route.py board/rev3-4layer/prompt-badge-4layer.eprj3 demo-route --plan-only`，脚本只在副本中移除 BOOT1 的两段线。加上 `--cross` 并换用新的输出目录可测试 KEY 网络跨层寻路（移除 9 段线和 2 个过孔）。以下为 BOOT1 和 KEY 各自独立的测试结果。[嘉立创国内版](https://github.com/Gray2006/board-phase/actions/runs/52409526266)和 [EasyEDA 国际版](https://github.com/Gray2006/board-phase/actions/runs/52409520477) 4.1.140 均已通过原生补线验证。保存重开后未连接判词由 2 条降至 0 条，仍有 1 条其他 DRC 记录。KEY 走线使用顶层、底层和两个通孔，编辑器重算覆铜后复检。六层板内层寻路仅通过模拟测试。此处的原生工作流只运行布线专项，未复跑独立线宽回滚挑战。
 
-[下载 Windows x64 正式版](#windows-桌面版)
+[下载 Windows x64 独立安装程序](#windows-桌面版)
 
 ## 先读懂一块板
 
@@ -84,19 +90,19 @@ bs autoroute --board project/main.eprj3 --net BOOT1 --out preview --width 0.1778
 
 ## Windows 安装与下载说明
 
-下载中断时，可在 PowerShell 中进入下载目录，使用以下命令断点续传。若文件校验失败请勿运行。也可从 [v2.0.0](https://github.com/Gray2006/board-phase/releases/tag/v2.0.0) 获取上一版。
+下载中断时，可在 PowerShell 中进入下载目录，使用以下命令断点续传并校验。校验通过后双击安装程序。
 
 ```powershell
-$file = "BoardPhase-2.2.0-windows-x64.zip"
-$url = "https://github.com/Gray2006/board-phase/releases/download/v2.2.0/$file"
+$file = "BoardPhase-2.2.0-preview-windows-x64.exe"
+$url = "https://github.com/Gray2006/board-phase/releases/download/v2.2.0-preview.1/$file"
 curl.exe -fL --retry 3 -C - -o $file $url
 if ($LASTEXITCODE) { throw "下载未完成" }
 $expected = ((Invoke-RestMethod "$url.sha256") -split '\s+')[0]
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "校验失败" }
-Expand-Archive $file -DestinationPath BoardPhase-2.2.0
+Write-Host "SHA-256 OK"
 ```
 
-安装后打开 **BoardPhase → 体验示例**，输入 `U1` 并按 Enter 定位。在右侧问「哪些电源线最窄？」。无需 Python、Git 或模型密钥。安装包未签名，请核对 SHA-256。
+安装后打开 **BoardPhase Preview → 体验示例**，输入 `U1` 并按 Enter 定位。在右侧问「哪些电源线最窄？」。无需 Python、Git 或模型密钥。安装包未签名，请核对 SHA-256。
 
 拖入嘉立创 EDA 或 KiCad 工程后，可切层、缩放和定位器件。在「模型与引擎」设置本地或云端模型以及原生编辑器路径。点击「原生审板」后，可预览受支持的试修、确认执行并对照副本。程序不会覆盖原板。原生检查需另装对应编辑器，模型服务按需配置。
 
