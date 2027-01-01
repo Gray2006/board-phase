@@ -31,7 +31,7 @@ class Atom:
     end: int
 
 
-def _atoms(text: str) -> list:
+def _atoms(text: str, *, root_kind: str = "kicad_pcb") -> list:
     """Lossless token spans: edit a specific numeric atom, not an arbitrary regex."""
     stack: list[list] = []
     root = None
@@ -61,7 +61,7 @@ def _atoms(text: str) -> list:
             stack[-1].append(Atom(value, m.start(), m.end()))
         else:
             raise KiCadError("PCB 顶层记录异常")
-    if cursor != len(text) or stack or not root or _kind(root) != "kicad_pcb":
+    if cursor != len(text) or stack or not root or _kind(root) != root_kind:
         raise KiCadError("PCB 文件结构不完整")
     return root
 

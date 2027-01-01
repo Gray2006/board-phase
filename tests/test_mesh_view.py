@@ -1,0 +1,100 @@
+import hashlib,json,struct
+
+import pytest
+
+from boardphase.mesh_view import triangles
+
+
+def glb(tmp_path,mutate=lambda model:None):
+    bin_data=struct.pack("<9f3H2x",0,0,0,1,0,0,0,0,1,0,1,2)
+    model={"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[
+        {"translation":[2,0,0],"children":[1]},{"mesh":0,"translation":[0,3,0]}],
+        "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1,"material":0}]}],
+        "materials":[{"pbrMetallicRoughness":{"baseColorFactor":[1,0,0,1]}}],
+        "buffers":[{"byteLength":len(bin_data)}],
+        "bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":6}],
+        "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"},
+                     {"bufferView":1,"componentType":5123,"count":3,"type":"SCALAR"}]}
+    mutate(model)
+    j=json.dumps(model,separators=(",",":")).encode(); j+=b" "*(-len(j)%4)
+    data=struct.pack("<4sII",b"glTF",2,28+len(j)+len(bin_data))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(bin_data),b"BIN\0")+bin_data
+    path=tmp_path/"mesh.glb";path.write_bytes(data)
+    return path,hashlib.sha256(data).hexdigest()
+
+
+def test_mesh_preserves_scene_transforms(tmp_path):
+    p,sha=glb(tmp_path)
+    assert triangles(p,sha)==[(((2.,3.,0.),(3.,3.,0.),(2.,3.,1.)),(255,0,0,255))]
+    with pytest.raises(ValueError,match="变化"):
+        triangles(p,"0"*64)
+
+
+@pytest.mark.parametrize("mutate",[
+    lambda m:m["buffers"][0].update(uri="https://example.com/fake.bin"),
+    lambda m:m["nodes"][1].update(children=[0]),
+    lambda m:m["accessors"][1].update(count=999999),
+    lambda m:m["bufferViews"][1].update(byteLength=2),
+    lambda m:m["meshes"][0]["primitives"][0].update(mode=1),
+    lambda m:m.update(extensionsRequired=["unsupported"]),
+])
+def test_unsupported_or_invalid_mesh_fails_closed(tmp_path,mutate):
+    p,sha=glb(tmp_path,mutate)
+    with pytest.raises(ValueError):
+        triangles(p,sha)
+
+
+def test_depth_buffer_not_painter_order():
+    pytest.importorskip("PySide6")
+    import numpy as np
+    from boardphase.mesh_panel import rasterize
+    faces=np.array([[[-1,-1,0],[1,-1,0],[0,1,0]],
+                    [[-.5,-.5,1],[.5,-.5,1],[0,.5,1]]],dtype=float)
+    colors=np.array([[0,255,0,255],[255,0,0,255]],dtype=np.uint8)
+    a=rasterize(faces,colors,100,100,0,0,1)
+    b=rasterize(faces[::-1],colors[::-1],100,100,0,0,1)
+    assert np.array_equal(a,b)
+    assert a[50,50,0]>0 and a[50,50,1]==0
+
+
+def test_background_frame_coalesces_and_drops_obsolete_scene(monkeypatch):
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    from PySide6.QtWidgets import QApplication
+    from boardphase import mesh_panel as mp
+    import time,numpy as np
+    app=QApplication.instance() or QApplication([])
+    calls=[]
+    def fake(geometry,colors,width,height,yaw,pitch,zoom):
+        calls.append((yaw,width,height))
+        time.sleep(.08)
+        rgba=np.zeros((height,width,4),np.uint8)
+        rgba[:,:,3]=255
+        return rgba
+    monkeypatch.setattr(mp,"rasterize",fake)
+    m=mp.MeshPanel()
+    m.resize(600,400);m.show()
+    faces=[(((0,0,0),(1,0,0),(0,0,1)),(255,0,0,255))]
+    def wait(pred):
+        end=time.monotonic()+4
+        while not pred() and time.monotonic()<end:
+            app.processEvents();time.sleep(.005)
+        assert pred()
+    try:
+        m.set_faces(faces);wait(lambda:bool(calls))
+        for yaw in range(40):
+            m.yaw=yaw;m._request_frame()
+        wait(lambda:m._display_generation==m._generation)
+        assert len(calls)==2 and calls[-1][0]==39
+        m.yaw=100;m._request_frame();wait(lambda:len(calls)==3)
+        m.clear();wait(lambda:m._active is None)
+        assert m._frame is None and m._display_generation==-1
+    finally:
+        m.shutdown();m.close();app.processEvents()
+
+
+def test_only_unique_receipt_nominated_glb_nodes_are_tagged(tmp_path):
+    p,sha=glb(tmp_path,lambda m:m["nodes"][0].update(name="R1"))
+    assert triangles(p,sha,references=["R1"])[0][2]=="R1"
+    assert triangles(p,sha,references=["R2"])[0][2] is None
+    p,sha=glb(tmp_path,lambda m:(m["nodes"][0].update(name="R1"),m["nodes"][1].update(name="R1")))
+    assert triangles(p,sha,references=["R1"])[0][2] is None

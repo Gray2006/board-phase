@@ -57,6 +57,17 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--after", help="待复核 material.md")
     bench.add_argument("--rollback", action="store_true")
 
+    studio = sub.add_parser("design-studio", help="从明确教学原型需求生成工程、原生检查与 3D")
+    studio.add_argument("--goal", required=True)
+    studio.add_argument("--out", required=True)
+    studio.add_argument("--engine", default="kicad-cli")
+
+    preview = sub.add_parser("preview-3d", help="KiCad 原生 3D 外观图和可旋转 GLB，独立输出")
+    preview.add_argument("--board", required=True)
+    preview.add_argument("--out", required=True)
+    preview.add_argument("--engine", default="kicad-cli")
+    preview.add_argument("--view", choices=("top", "bottom", "isometric"), default="top")
+
     desktop = sub.add_parser("desktop",help="启动独立桌面客户端")
     desktop.add_argument("project",nargs="?")
     demo = sub.add_parser("demo", help="离线跑通示例，生成 HTML 并核验")
@@ -767,6 +778,24 @@ def cmd_corpus(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "design-studio":
+        from .design_studio import create_teaching_project
+        try:
+            result = create_teaching_project(args.goal, Path(args.out), args.engine)
+            print(json.dumps(result, ensure_ascii=False))
+            return EXIT_OK if result["status"] == "teaching_preview" else EXIT_INCOMPLETE
+        except (OSError, ValueError, TypeError, RuntimeError, KeyError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
+
+    if args.command == "preview-3d":
+        from .preview3d import export_preview
+        try:
+            result = export_preview(Path(args.board), Path(args.out), args.engine, view=args.view)
+            print(json.dumps(result, ensure_ascii=False))
+            return EXIT_OK if result["status"] == "native_geometry_exported" else EXIT_INCOMPLETE
+        except (OSError, ValueError, TypeError, RuntimeError, KeyError) as exc:
+            return fail(str(exc), EXIT_INCOMPLETE)
 
     if args.command == "desktop":
         try:
