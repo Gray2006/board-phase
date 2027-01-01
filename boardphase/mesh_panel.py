@@ -66,24 +66,29 @@ def rasterize(faces,colors,width,height,yaw,pitch,zoom):
 
 
 class RenderJob(QThread):
-    def __init__(self,scene,generation,args):
+    def __init__(self,scene,generation,args,renderer=None):
         super().__init__()
         self.scene=scene
         self.generation=generation
         self.args=args
+        self.renderer=renderer if renderer is not None else rasterize
         self.frame=None
         self.error=None
 
     def run(self):
         try:
-            self.frame=rasterize(*self.args)
+            self.frame=self.renderer(*self.args)
         except Exception as exc:
             self.error=type(exc).__name__
 
 
 class MeshPanel(QWidget):
-    def __init__(self):
+    def __init__(self, *, rust_preview=False):
         super().__init__()
+        self._renderer=None
+        if rust_preview:
+            from .rust_view import optional
+            self._renderer=optional(rasterize)
         self.faces=[]
         self.geometry=None
         self.colors=None
@@ -181,7 +186,7 @@ class MeshPanel(QWidget):
         limit=448 if self.last is not None else 896
         ratio=min(1.,limit/max(self.width(),self.height(),1))
         width,height=max(1,round(self.width()*ratio)),max(1,round(self.height()*ratio))
-        task=RenderJob(self._scene,self._generation,(self.geometry,self.colors,width,height,self.yaw,self.pitch,self.zoom))
+        task=RenderJob(self._scene,self._generation,(self.geometry,self.colors,width,height,self.yaw,self.pitch,self.zoom),renderer=self._renderer)
         self._active=task
         task.finished.connect(self._frame_finished)
         task.start()

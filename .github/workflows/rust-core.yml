@@ -1,0 +1,55 @@
+name: Rust core compatibility
+on:
+  push:
+    branches: [candidate/rust-core-v11]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: |
+          python -m pip install pytest maturin PySide6==6.10.3 shapely numpy
+      - run: |
+          python -m pip install git+https://github.com/Gray2006/AGH.git@36ec0da031c5819fe207cd9bfa8265a99c68868d
+      - run: |
+          python -m pip install --no-deps .
+      - run: |
+          cargo fmt --manifest-path native/geometry/Cargo.toml -- --check
+      - run: |
+          cargo clippy --manifest-path native/geometry/Cargo.toml --locked --all-targets -- -D warnings
+      - run: |
+          cargo test --manifest-path native/geometry/Cargo.toml --locked
+      - run: |
+          cargo fmt --manifest-path native/raster/Cargo.toml -- --check
+      - run: |
+          cargo clippy --manifest-path native/raster/Cargo.toml --locked --all-targets -- -D warnings
+      - run: |
+          cargo test --manifest-path native/raster/Cargo.toml --locked
+      - run: |
+          python -m pip install ./native/geometry
+      - run: |
+          python -c "import bp_geometry"
+      - run: |
+          cargo build --manifest-path native/raster/Cargo.toml --release --locked
+      - run: |
+          python -c "import pathlib,shutil,sys; from boardphase.rust_view import BINARY; BINARY.parent.mkdir(exist_ok=True); shutil.copy2(pathlib.Path('native/raster/target/release') / BINARY.name, BINARY)"
+      - run: |
+          python -m pytest -o addopts= -q tests/test_mesh_view.py tests/test_rust_view.py

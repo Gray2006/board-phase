@@ -50,7 +50,15 @@ def _transform(node):
             tx,ty,tz,1.)
 
 
-def triangles(path:Path, expected_sha:str, *, references=None):
+def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=False):
+    backend = None
+    if rust_geometry:
+        try:
+            import bp_geometry
+            if bp_geometry.API_VERSION == 1:
+                backend = bp_geometry
+        except (ImportError, AttributeError, OSError):
+            pass
     path=Path(path)
     if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=MAX_BYTES:
         raise ValueError("内置旋转预览仅支持较小的已校验 GLB")
@@ -74,7 +82,7 @@ def triangles(path:Path, expected_sha:str, *, references=None):
             or any(model.get(k) for k in ("images","textures","animations","skins"))):
             raise ValueError("内置预览不支持扩展、外部资源或纹理")
         views=model["bufferViews"]; accessors=model["accessors"]
-        def read(index,typ):
+        def read(index,typ,matrix=None):
             if type(index) is not int or not 0<=index<len(accessors):
                 raise ValueError("访问器无效")
             a=accessors[index]
@@ -96,8 +104,16 @@ def triangles(path:Path, expected_sha:str, *, references=None):
                 or min(off,local)<0 or stride<width or off+v["byteLength"]>buffers[0]["byteLength"]
                 or local+(count-1)*stride+width>v["byteLength"]):
                 raise ValueError("缓冲边界无效")
+            if backend is not None:
+                try:
+                    if typ == "VEC3":
+                        import sys
+                        return backend.vertices(data, start+off+local, stride, count, matrix, sys.version_info >= (3,12))
+                    return backend.indices(data, start+off+local, stride, count, width)
+                except (ValueError, TypeError, OverflowError, RuntimeError, AttributeError):
+                    pass
             vals=[struct.unpack_from(fmt,data,start+off+local+i*stride) for i in range(count)]
-            return vals if typ=="VEC3" else [x[0] for x in vals]
+            return [_vec(_point(matrix,p),3) for p in vals] if typ=="VEC3" else [x[0] for x in vals]
 
         nodes=model["nodes"];meshes=model["meshes"];materials=model.get("materials",[])
         scene_id=model.get("scene",0);scenes=model["scenes"]
@@ -130,7 +146,7 @@ def triangles(path:Path, expected_sha:str, *, references=None):
                 if (primitive.get("mode",4)!=4 or "indices" not in primitive or primitive.get("targets")
                     or primitive.get("extensions") or set(primitive["attributes"])-{"POSITION","NORMAL"}):
                     raise ValueError("仅支持普通索引三角网格")
-                positions=read(primitive["attributes"]["POSITION"],"VEC3")
+                positions=read(primitive["attributes"]["POSITION"],"VEC3",matrix)
                 indices=read(primitive["indices"],"SCALAR")
                 vertex_count+=len(positions)
                 if (vertex_count>MAX_VERTICES or len(indices)%3 or len(out)+len(indices)//3>MAX_TRIANGLES
@@ -147,7 +163,6 @@ def triangles(path:Path, expected_sha:str, *, references=None):
                 mode=material.get("alphaMode","OPAQUE")
                 if mode not in {"OPAQUE","BLEND"} or any(not 0<=x<=1 for x in rgba):
                     raise ValueError("透明或无效材质不支持")
-                positions=[_vec(_point(matrix,p),3) for p in positions]
                 color=(*[round(255*c**(1/2.2)) for c in rgba[:3]],round(255*rgba[3]) if mode=="BLEND" else 255)
                 for k in range(0,len(indices),3):
                     face=(tuple(positions[u] for u in indices[k:k+3]),color)
