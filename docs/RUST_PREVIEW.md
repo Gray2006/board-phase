@@ -7,7 +7,7 @@
 在独立 Linux 虚拟环境中，先安装 AGH 5.16.0 和 PySide6 6.10.3。使用本候选仓库的根目录执行以下命令。
 
 ```bash
-python -m pip install '.[desktop,dev]'
+python -m pip install '.[desktop,dev]' ./native/geometry
 cargo install --locked --path native/raster --root "$VIRTUAL_ENV"
 boardphase-desktop --rust-preview
 ```

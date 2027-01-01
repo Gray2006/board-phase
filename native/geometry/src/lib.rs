@@ -93,26 +93,7 @@ fn bp_geometry(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(vertices, m)?)
 }
 
-type Vertex = (f64, f64, f64);
-type Face = (Vertex, Vertex, Vertex);
-
 #[pyfunction]
-fn faces(positions: Vec<Vertex>, indices: Vec<usize>) -> PyResult<Vec<Face>> {
-    if positions.len() > 180000
-        || indices.is_empty()
-        || indices.len() > 120000
-        || !indices.len().is_multiple_of(3)
-        || positions
-            .iter()
-            .any(|(x, y, z)| !x.is_finite() || !y.is_finite() || !z.is_finite())
-        || indices.iter().any(|&i| i >= positions.len())
-    {
-        return Err(PyValueError::new_err("invalid triangle buffer"));
-    }
-    Ok(indices
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .map(|i| (positions[i[0]], positions[i[1]], positions[i[2]]))
-        .collect())
+fn faces(positions: Vec<mesh_core::Vertex>, indices: Vec<usize>) -> PyResult<Vec<mesh_core::Face>> {
+    mesh_core::faces(&positions, &indices).map_err(PyValueError::new_err)
 }
