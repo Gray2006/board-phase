@@ -109,3 +109,12 @@ def test_native_mesh_transform_and_identity(tmp_path, monkeypatch):
         native.indices(b"123",0,4,1,4)
     monkeypatch.setattr(native,"vertices",lambda *args: (_ for _ in ()).throw(RuntimeError()))
     assert triangles(p,sha,references=["R1"],rust_geometry=True) == expected
+
+
+def test_native_faces_preserve_winding_and_reject_bad_inputs():
+    backend = pytest.importorskip("bp_geometry")
+    points = [(1., 0., 0.), (0., 1., 0.), (0., 0., 1.)]
+    assert backend.faces(points, [0, 2, 1]) == [(points[0], points[2], points[1])]
+    for indices in ([], [0, 1], [1, 2, 3]):
+        with pytest.raises(ValueError):
+            backend.faces(points, indices)

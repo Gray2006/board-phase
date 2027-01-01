@@ -164,9 +164,18 @@ def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=Fal
                 if mode not in {"OPAQUE","BLEND"} or any(not 0<=x<=1 for x in rgba):
                     raise ValueError("透明或无效材质不支持")
                 color=(*[round(255*c**(1/2.2)) for c in rgba[:3]],round(255*rgba[3]) if mode=="BLEND" else 255)
-                for k in range(0,len(indices),3):
-                    face=(tuple(positions[u] for u in indices[k:k+3]),color)
-                    out.append((*face,owner) if references is not None else face)
+                faces = None
+                if backend is not None:
+                    try:
+                        batch = backend.faces(positions, indices)
+                        if len(batch) == len(indices) // 3:
+                            faces = batch
+                    except (ValueError, TypeError, OverflowError, RuntimeError, AttributeError):
+                        pass
+                if faces is None:
+                    faces = (tuple(positions[u] for u in indices[k:k+3]) for k in range(0,len(indices),3))
+                for face in faces:
+                    out.append((face,color,owner) if references is not None else (face,color))
         if not out:
             raise ValueError("GLB 不含有效三角形")
         return out

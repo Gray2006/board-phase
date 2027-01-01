@@ -17,12 +17,14 @@ jobs:
       PYTHONUTF8: '1'
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxcb-cursor0 libdbus-1-3 libopengl0
       - run: rustup update stable --no-self-update
       - run: rustup default stable
       - run: |
@@ -52,4 +54,14 @@ jobs:
       - run: |
           python -c "import pathlib,shutil,sys; from boardphase.rust_view import BINARY; BINARY.parent.mkdir(exist_ok=True); shutil.copy2(pathlib.Path('native/raster/target/release') / BINARY.name, BINARY)"
       - run: |
-          python -m pytest -o addopts= -q tests/test_mesh_view.py tests/test_rust_view.py
+          python -m pytest -o addopts= -q --junitxml=contracts.xml tests/test_mesh_view.py tests/test_rust_view.py
+      - if: failure()
+        shell: python
+        run: |
+          import pathlib, xml.etree.ElementTree as ET
+          report = pathlib.Path("contracts.xml")
+          if report.exists():
+              for case in ET.parse(report).iter("testcase"):
+                  for error in case:
+                      if error.tag in ("error", "failure"):
+                          print("::error::" + error.get("message", "")[:400].replace("\n"," "))
