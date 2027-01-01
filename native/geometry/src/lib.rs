@@ -110,7 +110,9 @@ fn faces(positions: Vec<Vertex>, indices: Vec<usize>) -> PyResult<Vec<Face>> {
         return Err(PyValueError::new_err("invalid triangle buffer"));
     }
     Ok(indices
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|i| (positions[i[0]], positions[i[1]], positions[i[2]]))
         .collect())
 }
