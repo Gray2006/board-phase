@@ -98,3 +98,14 @@ def test_only_unique_receipt_nominated_glb_nodes_are_tagged(tmp_path):
     assert triangles(p,sha,references=["R2"])[0][2] is None
     p,sha=glb(tmp_path,lambda m:(m["nodes"][0].update(name="R1"),m["nodes"][1].update(name="R1")))
     assert triangles(p,sha,references=["R1"])[0][2] is None
+
+
+def test_native_mesh_transform_and_identity(tmp_path, monkeypatch):
+    native = pytest.importorskip("bp_geometry")
+    p, sha = glb(tmp_path, lambda m:m["nodes"][0].update(name="R1"))
+    expected = triangles(p,sha,references=["R1"])
+    assert triangles(p,sha,references=["R1"],rust_geometry=True) == expected
+    with pytest.raises(ValueError):
+        native.indices(b"123",0,4,1,4)
+    monkeypatch.setattr(native,"vertices",lambda *args: (_ for _ in ()).throw(RuntimeError()))
+    assert triangles(p,sha,references=["R1"],rust_geometry=True) == expected

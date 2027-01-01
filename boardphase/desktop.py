@@ -240,6 +240,7 @@ class Window(QMainWindow):
         self.preview_image.setMinimumSize(300,220)
         self.preview_image.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
         preview_layout.addWidget(self.preview_image,1)
+        self._rust_geometry=rust_preview
         self.mesh_panel=MeshPanel(rust_preview=rust_preview)
         preview_layout.addWidget(self.mesh_panel,1)
         self.mesh_panel.hide()
@@ -895,7 +896,7 @@ class Window(QMainWindow):
             source=snap.candidate or snap.source
             if _digest(source)!=receipt["pcb_sha256"]:
                 raise ValueError("PCB 与原生预览版本不一致，请重新生成")
-            faces=triangles(folder/name,receipt["outputs"][name]["sha256"],references=refs)
+            faces=triangles(folder/name,receipt["outputs"][name]["sha256"],references=refs,rust_geometry=self._rust_geometry)
             if _digest(source)!=receipt["pcb_sha256"]:
                 raise ValueError("PCB 已变化，请重新生成")
             snap.check()
