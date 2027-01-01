@@ -1,6 +1,6 @@
 # 零基础使用指南：用 BoardPhase 读懂和审查 PCB
 
-适用正式版 BoardPhase v2.2.0。Windows 用户无需编程、Python、Git 或 AI 密钥就可以安装桌面版并体验。先用教学板熟悉界面，再打开自己的工程；不要直接在唯一的原工程上试修。
+功能说明基于 BoardPhase v2.2.0。Windows 用户无需编程、Python、Git 或 AI 密钥就可以安装桌面版并体验。先用教学板熟悉界面，再打开自己的工程；不要直接在唯一的原工程上试修。
 
 <a name="boardphase-guide-top"></a>
 
@@ -10,7 +10,7 @@
   - [1. BoardPhase 是什么？](#boardphase-guide-1)
   - [2. 选择适合你的使用方式](#boardphase-guide-2)
   - [3. 下载和安装桌面软件（Windows x64）](#boardphase-guide-3)
-    - [正式下载](#boardphase-guide-3-1)
+    - [下载安装](#boardphase-guide-3-1)
     - [如何核对安装文件](#boardphase-guide-3-2)
 - **二、教学体验和工程检查**
   - [4. 先免费体验教学板](#boardphase-guide-4)
@@ -69,27 +69,15 @@ BoardPhase 可以独立使用；接入模型或 CGK 是可选增强，而不是�
 
 <a name="boardphase-guide-3-1"></a>
 
-### 正式下载
+### 下载安装
 
-- [Windows 安装程序 EXE](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.exe)
-- [ZIP 备用下载](https://github.com/Gray2006/board-phase/releases/download/v2.2.0/BoardPhase-2.2.0-windows-x64.zip)
-- [正式发布及 SHA-256 校验文件](https://github.com/Gray2006/board-phase/releases/tag/v2.2.0)
-
-下载 EXE 后请先校验来源；ZIP 中也包含安装程序，下载后先完整解压。普通桌面体验不需要 Python、Git 或注册模型平台。当前安装包未签名，Windows 可能显示安全提示，不必也不应该为了安装关闭系统安全保护。若校验不一致，不要运行文件。
+请从[项目首页的 Windows 桌面版](../README.md#windows-桌面版)获取安装程序和 SHA-256。当前提供未签名预览版，安装时无需 Python、Git 或模型密钥。请保留系统安全保护。
 
 <a name="boardphase-guide-3-2"></a>
 
 ### 如何核对安装文件
 
-打开下载所在文件夹，在地址栏输入 powershell 并按 Enter，执行：
-
-```powershell
-Get-FileHash .\BoardPhase-2.2.0-windows-x64.exe -Algorithm SHA256
-```
-
-如果下载的是 ZIP，将文件名改成 `BoardPhase-2.2.0-windows-x64.zip`。打开正式发布页对应的 .sha256 文件，检查两串字符是否一致。一致表示下载文件与公布摘要相同，不代表第三方安全认证。
-
-确认后运行安装程序并按提示完成，打开开始菜单中的 BoardPhase。下载失败可尝试 ZIP 或重新检查网络，优先使用官方发布页；[断点续传及下载说明](../README.md#windows-安装与下载说明)。
+按[首页校验步骤](../README.md#windows-安装与下载说明)核对文件。校验不一致时请勿运行。通过后双击 EXE，按提示安装，再从开始菜单打开 BoardPhase Preview。
 
 [↑ 返回目录](#boardphase-guide-top)
 
@@ -269,7 +257,7 @@ python3 -m venv .venv
 
 | 情况 | 处理方法 |
 | --- | --- |
-| 下载断开、校验不一致 | 使用正式 ZIP 备用链接或重新下载；校验不通过不要运行 |
+| 下载断开、校验不一致 | 从项目首页重新下载；校验不通过不要运行 |
 | 安装后打不开 | 检查系统架构、文件是否解压完整、系统提示；先看官方发布说明 |
 | 工程无法打开 | 确认是支持的工程文件、文件齐全且项目入口唯一 |
 | 只看到材料线索，没有 DRC | 配置实际原生编辑器，再执行审板，不要假设没有错误 |
