@@ -29,8 +29,11 @@ def run(*args):
         timeout=360,
     )
     if result.returncode:
-        message = result.stdout.decode(errors="replace")[-900:].replace("\n", " ")
-        print(f"::error::{args[0]} {message}")
+        message = " ".join(result.stdout.decode(errors="replace")[-900:].splitlines())
+        probe = args[-1][:100] if "-c" in args else " ".join(map(str, args[1:4]))
+        print(
+            f"::error::{args[0]} exit {result.returncode} {probe} {message}", flush=True
+        )
         result.check_returncode()
 
 
@@ -89,19 +92,24 @@ try:
         python,
         "-IB",
         "-c",
-        "from importlib.metadata import version; assert version('agh-gestalt') == '5.14.0'",
+        "import agh; assert agh.__version__ == '5.14.0', agh.__version__",
     )
     marker.write_bytes(b"preserve-on-upgrade")
     for attempt in range(2):
         run(installer, *silent, f"/DIR={app}")
         assert marker.read_bytes() == b"preserve-on-upgrade"
+        metadata = sorted(
+            p.name for p in (app / "Lib/site-packages").glob("agh_gestalt-*.dist-info")
+        )
+        if metadata != ["agh_gestalt-5.16.0.dist-info"]:
+            raise RuntimeError(f"Unexpected AGH installation metadata: {metadata}")
         run(
             python,
             "-IB",
             "-c",
-            "import agh, agh_evidence; from importlib.metadata import distributions; "
+            "import agh, agh_evidence; from importlib.metadata import version; "
             "assert agh.__version__ == '5.16.0' and agh_evidence.API_VERSION == 1; "
-            "assert [d.version for d in distributions(name='agh-gestalt')] == ['5.16.0']",
+            "assert version('agh-gestalt') == '5.16.0', version('agh-gestalt')",
         )
 
     run(
