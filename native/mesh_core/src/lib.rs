@@ -2,7 +2,10 @@
 pub type ContractResult<T> = Result<T, &'static str>;
 pub type Vertex = (f64, f64, f64);
 pub type Face = (Vertex, Vertex, Vertex);
-pub fn checked_indices<'a>(positions: &[Vertex], indices: &'a [usize]) -> ContractResult<&'a [[usize;3]]> {
+pub fn checked_indices<'a>(
+    positions: &[Vertex],
+    indices: &'a [usize],
+) -> ContractResult<&'a [[usize; 3]]> {
     if positions.len() > 180000
         || indices.is_empty()
         || indices.len() > 120000
@@ -17,7 +20,7 @@ pub fn checked_indices<'a>(positions: &[Vertex], indices: &'a [usize]) -> Contra
     Ok(indices.as_chunks::<3>().0)
 }
 pub fn faces(positions: &[Vertex], indices: &[usize]) -> ContractResult<Vec<Face>> {
-    Ok(checked_indices(positions,indices)?
+    Ok(checked_indices(positions, indices)?
         .iter()
         .map(|i| (positions[i[0]], positions[i[1]], positions[i[2]]))
         .collect())
