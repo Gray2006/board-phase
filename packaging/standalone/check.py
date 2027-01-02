@@ -61,9 +61,10 @@ run(
     "--target",
     payload / "Lib/site-packages",
     root,
+    "git+https://github.com/Gray2006/AGH.git@0af56e20fa9641d381b4dfed7bdde4e499a1c1fb#subdirectory=native/evidence",
     root / "native/geometry",
     "PySide6==6.10.3",
-    "git+https://github.com/Gray2006/AGH.git@36ec0da031c5819fe207cd9bfa8265a99c68868d",
+    "git+https://github.com/Gray2006/AGH.git@0af56e20fa9641d381b4dfed7bdde4e499a1c1fb",
 )
 (payload / "Scripts").mkdir(exist_ok=True)
 shutil.copy2(root / "native/target/release/bp-raster.exe", payload / "Scripts")
@@ -78,10 +79,31 @@ run(compiler, "/Q", "install.iss")
 (installer,) = (work / "Output").glob("*.exe")
 app = work / "Installed Preview"
 silent = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
-for attempt in range(2):
-    run(installer, *silent, f"/DIR={app}")
+previous = Path(os.environ["RUNNER_TEMP"]) / "old-preview"
+(old_setup,) = previous.glob("*/Output/*.exe")
+python = app / "python.exe"
+marker = app / "用户记录.txt"
+run(old_setup, *silent, f"/DIR={app}")
 try:
-    python = app / "python.exe"
+    run(
+        python,
+        "-IB",
+        "-c",
+        "from importlib.metadata import version; assert version('agh-gestalt') == '5.14.0'",
+    )
+    marker.write_bytes(b"preserve-on-upgrade")
+    for attempt in range(2):
+        run(installer, *silent, f"/DIR={app}")
+        assert marker.read_bytes() == b"preserve-on-upgrade"
+        run(
+            python,
+            "-IB",
+            "-c",
+            "import agh, agh_evidence; from importlib.metadata import distributions; "
+            "assert agh.__version__ == '5.16.0' and agh_evidence.API_VERSION == 1; "
+            "assert [d.version for d in distributions(name='agh-gestalt')] == ['5.16.0']",
+        )
+
     run(
         python,
         "-IB",
@@ -91,5 +113,6 @@ try:
     run(python, "-IB", "-X", "utf8", app / "start.py", "--self-test-preview")
 finally:
     run(app / "unins000.exe", *silent)
+    assert marker.read_bytes() == b"preserve-on-upgrade"
     if python.exists() or (app / "start.py").exists():
         raise RuntimeError("Installer left application files behind")

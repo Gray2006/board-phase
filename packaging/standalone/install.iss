@@ -19,6 +19,8 @@ SetupIconFile=payload\project.ico
 [Languages]
 Name: "chinese"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\Lib\site-packages\agh_gestalt-5.14.0.dist-info"
 [Files]
 Source: "payload\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 [Icons]
