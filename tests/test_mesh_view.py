@@ -118,3 +118,13 @@ def test_native_faces_preserve_winding_and_reject_bad_inputs():
     for indices in ([], [0, 1], [1, 2, 3]):
         with pytest.raises(ValueError):
             backend.faces(points, indices)
+
+
+def test_repeated_indices_share_immutable_vertex():
+    native = pytest.importorskip("bp_geometry")
+    points = [(1., 2., 3.), (0., 0., 0.)]
+    first, second = native.faces(points, [0, 1, 0, 1, 0, 1])
+    assert first[0] is first[2] is second[1]
+    assert type(first[0]) is tuple
+    with pytest.raises(ValueError):
+        native.faces(points + [(float("nan"), 0., 0.)], [0, 1, 0])

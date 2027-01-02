@@ -94,6 +94,26 @@ fn bp_geometry(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[pyfunction]
-fn faces(positions: Vec<mesh_core::Vertex>, indices: Vec<usize>) -> PyResult<Vec<mesh_core::Face>> {
-    mesh_core::faces(&positions, &indices).map_err(PyValueError::new_err)
+fn faces<'py>(
+    py: Python<'py>,
+    positions: Vec<mesh_core::Vertex>,
+    indices: Vec<usize>,
+) -> PyResult<Bound<'py, pyo3::types::PyList>> {
+    let triangles =
+        mesh_core::checked_indices(&positions, &indices).map_err(PyValueError::new_err)?;
+    // Reuse immutable Python tuples across triangles sharing an indexed vertex.
+    let mut cache = vec![None; positions.len()];
+    let mut vertex = |i: usize| -> PyResult<Bound<'py, pyo3::types::PyTuple>> {
+        if let Some(v) = &cache[i] {
+            return Ok(Bound::clone(v));
+        }
+        let v = positions[i].into_pyobject(py)?;
+        cache[i] = Some(v.clone());
+        Ok(v)
+    };
+    let out = pyo3::types::PyList::empty(py);
+    for &[a, b, c] in triangles {
+        out.append((vertex(a)?, vertex(b)?, vertex(c)?))?;
+    }
+    Ok(out)
 }
