@@ -83,9 +83,13 @@ class RenderJob(QThread):
 
 
 class MeshPanel(QWidget):
-    def __init__(self, *, rust_preview=False):
+    def __init__(self, *, rust_preview=None):
         super().__init__()
         self._renderer=None
+        if rust_preview is None:
+            import os
+            from .rust_view import BINARY
+            rust_preview = os.getenv("BOARDPHASE_DISABLE_NATIVE") != "1" and BINARY.is_file()
         if rust_preview:
             from .rust_view import optional
             self._renderer=optional(rasterize)

@@ -123,7 +123,7 @@ class Job(QThread):
 
 
 class Window(QMainWindow):
-    def __init__(self, root=None, *, preview=False, rust_preview=False):
+    def __init__(self, root=None, *, preview=False, rust_preview=None):
         super().__init__()
         self.setWindowTitle("板相 · BoardPhase "+__version__+(" · 设计工作台预览" if preview else ""))
         self.setWindowIcon(QIcon(str(BRAND_ICON)))
@@ -240,7 +240,7 @@ class Window(QMainWindow):
         self.preview_image.setMinimumSize(300,220)
         self.preview_image.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
         preview_layout.addWidget(self.preview_image,1)
-        self._rust_geometry=rust_preview
+        self._rust_geometry=bool(rust_preview)
         self.mesh_panel=MeshPanel(rust_preview=rust_preview)
         preview_layout.addWidget(self.mesh_panel,1)
         self.mesh_panel.hide()
@@ -1193,7 +1193,7 @@ def main(argv=None, *, preview=False):
     app.setWindowIcon(QIcon(str(BRAND_ICON)))
     app.setStyleSheet(STYLE)
     args=list(sys.argv[1:] if argv is None else argv)
-    rust_preview=args[:1]==["--rust-preview"]
+    rust_preview=True if args[:1]==["--rust-preview"] else None
     if rust_preview:
         args.pop(0)
     window=Window(preview=preview, rust_preview=rust_preview)

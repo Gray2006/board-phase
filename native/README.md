@@ -20,3 +20,7 @@ cargo clippy --locked --manifest-path native/Cargo.toml -p mesh_core --all-targe
 ## 工程网表
 
 在 `diagnose` 命令中同时传入 `--netlist` 与 `--rust-preview`，或调用 `load_netlist(path, rust_preview=True)`。连接点按位号、引脚号和网络三元组去重排序，同一引脚关联不同网络时全部保留。桌面预览的 KiCad 原生复检也使用此路径。原始 XML 核对、引脚属性冲突和跨格式告警由宿主处理。去掉开关即可恢复，原工程不写入。
+
+## 候选版视口
+
+桌面应用检测到安装目录内的 bp-raster 后，自动用于至少 1706 个三角面的视口。小场景保留 Python，工作进程异常时当前面板回退。BOARDPHASE_DISABLE_NATIVE=1 禁用自动选择及独立预览启动器的原生选项，显式 --rust-preview 仍优先。网表与几何检查仍需预览选项。安装升级验证使用同一预览 AppId，不覆盖正式版。

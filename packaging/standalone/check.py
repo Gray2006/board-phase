@@ -61,10 +61,10 @@ run(
     "--target",
     payload / "Lib/site-packages",
     root,
-    "git+https://github.com/Gray2006/AGH.git@0af56e20fa9641d381b4dfed7bdde4e499a1c1fb#subdirectory=native/evidence",
+    "git+https://github.com/Gray2006/AGH.git@fa8e5fde303500579f52a69a98b89669b7877576#subdirectory=native/evidence",
     root / "native/geometry",
     "PySide6==6.10.3",
-    "git+https://github.com/Gray2006/AGH.git@0af56e20fa9641d381b4dfed7bdde4e499a1c1fb",
+    "git+https://github.com/Gray2006/AGH.git@fa8e5fde303500579f52a69a98b89669b7877576",
 )
 (payload / "Scripts").mkdir(exist_ok=True)
 shutil.copy2(root / "native/target/release/bp-raster.exe", payload / "Scripts")

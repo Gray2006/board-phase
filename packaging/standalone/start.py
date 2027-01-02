@@ -1,10 +1,12 @@
+import os
 import sys
 import traceback
 
 try:
     from boardphase.desktop import main
 
-    sys.exit(main(["--rust-preview", *sys.argv[1:]], preview=True))
+    options = [] if os.getenv("BOARDPHASE_DISABLE_NATIVE") == "1" else ["--rust-preview"]
+    sys.exit(main([*options, *sys.argv[1:]], preview=True))
 except Exception:
     if sys.stderr is not None:
         raise

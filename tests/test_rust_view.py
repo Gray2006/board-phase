@@ -62,9 +62,13 @@ def test_installed_window(tmp_path, monkeypatch, caplog):
     from boardphase.desktop import Window
 
     app = QApplication.instance() or QApplication([])
+    monkeypatch.setenv("BOARDPHASE_DISABLE_NATIVE", "1")
     plain = mesh_panel.MeshPanel()
     assert plain._renderer is None
-    window = Window(tmp_path, rust_preview=True)
+    monkeypatch.delenv("BOARDPHASE_DISABLE_NATIVE")
+    window = Window(tmp_path)
+    assert window.mesh_panel._renderer is not None
+    assert not window._rust_geometry
     panel = window.mesh_panel
     window.show()
     try:
