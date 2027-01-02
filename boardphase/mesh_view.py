@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import struct
+import sys
 
 MAX_BYTES=32*1024*1024
 MAX_TRIANGLES=40000
@@ -82,7 +83,7 @@ def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=Fal
             or any(model.get(k) for k in ("images","textures","animations","skins"))):
             raise ValueError("内置预览不支持扩展、外部资源或纹理")
         views=model["bufferViews"]; accessors=model["accessors"]
-        def read(index,typ,matrix=None):
+        def accessor(index,typ):
             if type(index) is not int or not 0<=index<len(accessors):
                 raise ValueError("访问器无效")
             a=accessors[index]
@@ -104,16 +105,20 @@ def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=Fal
                 or min(off,local)<0 or stride<width or off+v["byteLength"]>buffers[0]["byteLength"]
                 or local+(count-1)*stride+width>v["byteLength"]):
                 raise ValueError("缓冲边界无效")
+            return start+off+local, stride, count, width
+
+        def decode(layout, matrix=None):
+            offset, stride, count, width = layout
             if backend is not None:
                 try:
-                    if typ == "VEC3":
-                        import sys
-                        return backend.vertices(data, start+off+local, stride, count, matrix, sys.version_info >= (3,12))
-                    return backend.indices(data, start+off+local, stride, count, width)
+                    if matrix is not None:
+                        return backend.vertices(data, offset, stride, count, matrix, sys.version_info >= (3,12))
+                    return backend.indices(data, offset, stride, count, width)
                 except (ValueError, TypeError, OverflowError, RuntimeError, AttributeError):
                     pass
-            vals=[struct.unpack_from(fmt,data,start+off+local+i*stride) for i in range(count)]
-            return [_vec(_point(matrix,p),3) for p in vals] if typ=="VEC3" else [x[0] for x in vals]
+            fmt = "<3f" if matrix is not None else {1:"<B", 2:"<H", 4:"<I"}[width]
+            vals=[struct.unpack_from(fmt,data,offset+i*stride) for i in range(count)]
+            return [_vec(_point(matrix,p),3) for p in vals] if matrix is not None else [x[0] for x in vals]
 
         nodes=model["nodes"];meshes=model["meshes"];materials=model.get("materials",[])
         scene_id=model.get("scene",0);scenes=model["scenes"]
@@ -146,12 +151,25 @@ def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=Fal
                 if (primitive.get("mode",4)!=4 or "indices" not in primitive or primitive.get("targets")
                     or primitive.get("extensions") or set(primitive["attributes"])-{"POSITION","NORMAL"}):
                     raise ValueError("仅支持普通索引三角网格")
-                positions=read(primitive["attributes"]["POSITION"],"VEC3",matrix)
-                indices=read(primitive["indices"],"SCALAR")
-                vertex_count+=len(positions)
-                if (vertex_count>MAX_VERTICES or len(indices)%3 or len(out)+len(indices)//3>MAX_TRIANGLES
-                    or max(indices)>=len(positions)):
+                pos_layout = accessor(primitive["attributes"]["POSITION"], "VEC3")
+                idx_layout = accessor(primitive["indices"], "SCALAR")
+                vertex_count += pos_layout[2]
+                count = idx_layout[2]
+                if vertex_count > MAX_VERTICES or count % 3 or len(out) + count // 3 > MAX_TRIANGLES:
                     raise ValueError("网格超限或索引无效")
+                faces = None
+                if backend is not None:
+                    try:
+                        batch = backend.mesh_batch(data, pos_layout, idx_layout, matrix, sys.version_info >= (3,12))
+                        if len(batch) == count // 3:
+                            faces = batch
+                    except (ValueError, TypeError, OverflowError, RuntimeError, AttributeError):
+                        pass
+                if faces is None:
+                    positions = decode(pos_layout, matrix)
+                    indices = decode(idx_layout)
+                    if max(indices) >= len(positions):
+                        raise ValueError("网格超限或索引无效")
                 mat=primitive.get("material")
                 if mat is not None and (type(mat) is not int or not 0<=mat<len(materials)):
                     raise ValueError("材质索引无效")
@@ -164,14 +182,6 @@ def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=Fal
                 if mode not in {"OPAQUE","BLEND"} or any(not 0<=x<=1 for x in rgba):
                     raise ValueError("透明或无效材质不支持")
                 color=(*[round(255*c**(1/2.2)) for c in rgba[:3]],round(255*rgba[3]) if mode=="BLEND" else 255)
-                faces = None
-                if backend is not None:
-                    try:
-                        batch = backend.faces(positions, indices)
-                        if len(batch) == len(indices) // 3:
-                            faces = batch
-                    except (ValueError, TypeError, OverflowError, RuntimeError, AttributeError):
-                        pass
                 if faces is None:
                     faces = (tuple(positions[u] for u in indices[k:k+3]) for k in range(0,len(indices),3))
                 for face in faces:

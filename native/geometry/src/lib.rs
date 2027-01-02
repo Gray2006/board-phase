@@ -88,6 +88,7 @@ fn vertices(
 #[pymodule]
 fn bp_geometry(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("API_VERSION", 1)?;
+    m.add_function(wrap_pyfunction!(mesh_batch, m)?)?;
     m.add_function(wrap_pyfunction!(faces, m)?)?;
     m.add_function(wrap_pyfunction!(indices, m)?)?;
     m.add_function(wrap_pyfunction!(vertices, m)?)
@@ -116,4 +117,24 @@ fn faces<'py>(
         out.append((vertex(a)?, vertex(b)?, vertex(c)?))?;
     }
     Ok(out)
+}
+
+// Decode and assemble one bounded GLB primitive without Python vertex/index arrays.
+#[pyfunction]
+fn mesh_batch<'py>(
+    py: Python<'py>,
+    data: &[u8],
+    position: (usize, usize, usize, usize),
+    index: (usize, usize, usize, usize),
+    matrix: [f64; 16],
+    compensated: bool,
+) -> PyResult<Bound<'py, pyo3::types::PyList>> {
+    let (offset, stride, count, width) = position;
+    let (io, is, ic, iw) = index;
+    if width != 12 || ic > 120000 || !ic.is_multiple_of(3) {
+        return Err(PyValueError::new_err("invalid primitive dimensions"));
+    }
+    let pts = vertices(data, offset, stride, count, matrix, compensated)?;
+    let ids = indices(data, io, is, ic, iw)?;
+    faces(py, pts, ids.into_iter().map(|v| v as usize).collect())
 }

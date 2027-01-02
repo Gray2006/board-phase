@@ -128,3 +128,22 @@ def test_repeated_indices_share_immutable_vertex():
     assert type(first[0]) is tuple
     with pytest.raises(ValueError):
         native.faces(points + [(float("nan"), 0., 0.)], [0, 1, 0])
+
+
+def test_fused_primitive_and_fallback(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    native = pytest.importorskip("bp_geometry")
+    p, sha = glb(tmp_path)
+    expected = triangles(p, sha)
+    batch = Mock(wraps=native.mesh_batch)
+    monkeypatch.setattr(native, "mesh_batch", batch)
+    assert triangles(p, sha, rust_geometry=True) == expected
+    batch.assert_called_once()
+    batch.side_effect = RuntimeError()
+    assert triangles(p, sha, rust_geometry=True) == expected
+    data = bytearray(p.read_bytes())
+    data[-4:-2] = struct.pack("<H", 3)
+    p.write_bytes(data)
+    batch.side_effect = None
+    with pytest.raises(ValueError):
+        triangles(p, hashlib.sha256(data).hexdigest(), rust_geometry=True)
