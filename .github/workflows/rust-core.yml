@@ -67,6 +67,12 @@ jobs:
           QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
         run: |
           python -I -c "import bp_geometry; from boardphase.rust_view import BINARY; assert BINARY.is_file(); from boardphase.desktop import main; raise SystemExit(main(['--rust-preview','--self-test-preview'],preview=True))"
+      - name: Install, reinstall, exercise and remove the standalone preview
+        if: runner.os == 'Windows'
+        env:
+          QT_QPA_PLATFORM: windows
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: python packaging/standalone/check.py
       - if: failure()
         shell: python
         run: |
