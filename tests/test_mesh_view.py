@@ -147,3 +147,15 @@ def test_fused_primitive_and_fallback(tmp_path, monkeypatch):
     batch.side_effect = None
     with pytest.raises(ValueError):
         triangles(p, hashlib.sha256(data).hexdigest(), rust_geometry=True)
+
+
+def test_native_node_transform_and_fallback(tmp_path, monkeypatch):
+    import sys
+    from boardphase.mesh_view import _matrix
+    backend = pytest.importorskip("bp_geometry")
+    parent = [1e16, 0., 0., 0., 1., 1., 0., 0., -1e16, 0., 1., 0., 1., 0., 0., 1.]
+    child = [1., 1., 1., 0., 0., 1., 0., 0., 0., 0., 1., 0., 2., 3., 4., 1.]
+    assert tuple(backend.compose(parent, child, sys.version_info >= (3, 12))) == _matrix(parent, child)
+    p, sha = glb(tmp_path)
+    monkeypatch.setattr(backend, "compose", lambda *_: [float("nan")] * 16)
+    assert triangles(p, sha, rust_geometry=True) == triangles(p, sha)

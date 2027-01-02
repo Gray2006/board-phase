@@ -136,7 +136,17 @@ def triangles(path:Path, expected_sha:str, *, references=None, rust_geometry=Fal
             if type(i) is not int or not 0<=i<len(nodes) or i in visited or i in ancestors or len(ancestors)>64:
                 raise ValueError("重复、循环或无效节点")
             visited.add(i)
-            node=nodes[i];matrix=_matrix(parent,_transform(node))
+            node=nodes[i]
+            local = _transform(node)
+            if backend is None:
+                matrix = _matrix(parent, local)
+            else:
+                try:
+                    matrix = backend.compose(parent, local, sys.version_info >= (3, 12))
+                    if len(matrix) != 16 or not all(map(math.isfinite, matrix)):
+                        raise ValueError("invalid native transform")
+                except (ValueError, TypeError, OverflowError, RuntimeError, AttributeError):
+                    matrix = _matrix(parent, local)
             named=node.get("name")
             if named in unique:
                 if owner is not None and owner!=named:

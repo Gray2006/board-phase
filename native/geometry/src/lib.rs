@@ -88,6 +88,7 @@ fn vertices(
 #[pymodule]
 fn bp_geometry(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("API_VERSION", 1)?;
+    m.add_function(wrap_pyfunction!(compose, m)?)?;
     m.add_function(wrap_pyfunction!(mesh_batch, m)?)?;
     m.add_function(wrap_pyfunction!(faces, m)?)?;
     m.add_function(wrap_pyfunction!(indices, m)?)?;
@@ -137,4 +138,9 @@ fn mesh_batch<'py>(
     let pts = vertices(data, offset, stride, count, matrix, compensated)?;
     let ids = indices(data, io, is, ic, iw)?;
     faces(py, pts, ids.into_iter().map(|v| v as usize).collect())
+}
+
+#[pyfunction]
+fn compose(parent: [f64; 16], local: [f64; 16], compensated: bool) -> PyResult<[f64; 16]> {
+    mesh_core::transform::compose(parent, local, compensated).map_err(PyValueError::new_err)
 }
