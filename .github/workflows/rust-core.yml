@@ -58,6 +58,15 @@ jobs:
           python -c "import pathlib,shutil,sys; from boardphase.rust_view import BINARY; BINARY.parent.mkdir(exist_ok=True); shutil.copy2(pathlib.Path('native/target/release') / BINARY.name, BINARY)"
       - run: |
           python -m pytest -o addopts= -q --junitxml=contracts.xml tests/test_mesh_view.py tests/test_rust_view.py tests/test_netlist.py tests/test_board_topology.py
+      - name: Exercise installed Windows preview UI with Rust enabled
+        if: runner.os == 'Windows'
+        working-directory: ${{ runner.temp }}
+        timeout-minutes: 4
+        env:
+          QT_QPA_PLATFORM: windows
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          python -I -c "import bp_geometry; from boardphase.rust_view import BINARY; assert BINARY.is_file(); from boardphase.desktop import main; raise SystemExit(main(['--rust-preview','--self-test-preview'],preview=True))"
       - if: failure()
         shell: python
         run: |
