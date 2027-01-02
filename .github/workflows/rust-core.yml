@@ -1,0 +1,100 @@
+name: Rust core compatibility
+on:
+  push:
+    branches: [candidate/rust-core-v11]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxcb-cursor0 libdbus-1-3 libopengl0
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: cargo fmt --manifest-path native/Cargo.toml --all -- --check
+      - run: cargo test --manifest-path native/Cargo.toml --locked -p mesh_core
+      - run: cargo clippy --manifest-path native/Cargo.toml --locked -p mesh_core --all-targets -- -D warnings
+      - run: |
+          python -m pip install pytest maturin PySide6==6.10.3 shapely numpy
+      - run: |
+          python -m pip install git+https://github.com/Gray2006/AGH.git@fa8e5fde303500579f52a69a98b89669b7877576
+      - run: |
+          python -m pip install --no-deps .
+      - run: |
+          cargo fmt --manifest-path native/geometry/Cargo.toml -- --check
+      - run: |
+          cargo clippy --manifest-path native/geometry/Cargo.toml --locked --all-targets -- -D warnings
+      - run: |
+          cargo test --manifest-path native/geometry/Cargo.toml --locked
+      - run: |
+          cargo fmt --manifest-path native/raster/Cargo.toml -- --check
+      - run: |
+          cargo clippy --manifest-path native/raster/Cargo.toml --locked --all-targets -- -D warnings
+      - run: |
+          cargo test --manifest-path native/raster/Cargo.toml --locked
+      - run: |
+          python -m pip install ./native/geometry
+      - run: |
+          python -c "import bp_geometry"
+      - run: |
+          cargo build --manifest-path native/raster/Cargo.toml --release --locked
+      - run: |
+          python -c "import pathlib,shutil,sys; from boardphase.rust_view import BINARY; BINARY.parent.mkdir(exist_ok=True); shutil.copy2(pathlib.Path('native/target/release') / BINARY.name, BINARY)"
+      - run: |
+          python -m pytest -o addopts= -q --junitxml=contracts.xml tests/test_mesh_view.py tests/test_rust_view.py tests/test_netlist.py tests/test_board_topology.py
+      - name: Exercise installed Windows preview UI with Rust enabled
+        if: runner.os == 'Windows'
+        working-directory: ${{ runner.temp }}
+        timeout-minutes: 4
+        env:
+          QT_QPA_PLATFORM: windows
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          python -I -c "import bp_geometry; from boardphase.rust_view import BINARY; assert BINARY.is_file(); from boardphase.desktop import main; raise SystemExit(main(['--rust-preview','--self-test-preview'],preview=True))"
+      - uses: actions/checkout@v6
+        if: runner.os == 'Windows'
+        with:
+          ref: 69dcc6edc4a61d69517771ac31f7ee6eb432de70
+          path: prior
+          persist-credentials: false
+      - name: Build and verify the previous preview with AGH 5.14
+        if: runner.os == 'Windows'
+        env:
+          QT_QPA_PLATFORM: windows
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          cargo build --manifest-path prior/native/raster/Cargo.toml --release --locked
+          $env:RUNNER_TEMP = (New-Item -ItemType Directory "$env:RUNNER_TEMP/old-preview").FullName
+          python prior/packaging/standalone/check.py
+      - name: Upgrade to AGH 5.16, reinstall, exercise and remove the preview
+        if: runner.os == 'Windows'
+        env:
+          QT_QPA_PLATFORM: windows
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: python packaging/standalone/check.py
+      - if: failure()
+        shell: python
+        run: |
+          import pathlib, xml.etree.ElementTree as ET
+          report = pathlib.Path("contracts.xml")
+          if report.exists():
+              for case in ET.parse(report).iter("testcase"):
+                  for error in case:
+                      if error.tag in ("error", "failure"):
+                          print("::error::" + error.get("message", "")[:400].replace("\n"," "))

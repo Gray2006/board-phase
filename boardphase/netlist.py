@@ -109,7 +109,7 @@ _PROTEL_NET_END = re.compile(r"^\s*\)\s*$")
 _PROTEL_PIN = re.compile(r"^([A-Za-z]+[0-9]+)\s*-\s*([A-Za-z0-9][A-Za-z0-9_]*)(?=\s|$)")
 
 
-def parse_protel2(text: str, caveats: list[str] | None = None) -> Netlist:
+def parse_protel2(text: str, caveats: list[str] | None = None, *, rust_preview=False) -> Netlist:
     """解析 Protel2 网表，只取网络段。
 
     Protel2 里器件属性段与网络段混在一起，靠括号区分：网络段是
@@ -166,20 +166,35 @@ def parse_protel2(text: str, caveats: list[str] | None = None) -> Netlist:
     for net in netlist.nets:
         netlist.nets[net] = sorted(set(netlist.nets[net]))
 
-    netlist.pins = _pins_from_nets(netlist.nets)
+    netlist.pins = _pins_from_nets(netlist.nets, rust_preview=rust_preview)
     netlist.components = _components_from_pins(netlist.pins)
     return netlist
 
 
-def _pins_from_nets(nets: dict[str, list[str]]) -> list[NetPin]:
-    out: list[NetPin] = []
+def _canonical_pins(rows, rust_preview):
+    if rust_preview and len(rows) <= 1048576:
+        try:
+            import bp_geometry
+            if bp_geometry.API_VERSION != 1:
+                raise ValueError("geometry API")
+            ordered = bp_geometry.canonical_pins(rows)
+            if len(ordered) > len(rows) or bool(rows) != bool(ordered):
+                raise ValueError("invalid pin batch")
+            return [NetPin(*row) for row in ordered]
+        except (ImportError, OSError, TypeError, AttributeError, ValueError, RuntimeError, OverflowError):
+            pass
+    return [NetPin(*row) for row in sorted(set(rows))]
+
+
+def _pins_from_nets(nets: dict[str, list[str]], *, rust_preview=False) -> list[NetPin]:
+    out = []
     for net, members in nets.items():
         for member in members:
             designator, _, pin = member.partition(".")
             if not designator:
                 continue
-            out.append(NetPin(designator=designator, pin=pin, net=net))
-    return sorted(set(out), key=lambda p: (p.designator, p.pin, p.net))
+            out.append((designator, pin, net))
+    return _canonical_pins(out, rust_preview)
 
 
 def _components_from_pins(pins: list[NetPin]) -> list[NetlistComponent]:
@@ -195,7 +210,7 @@ def _components_from_pins(pins: list[NetPin]) -> list[NetlistComponent]:
 # ---- JLCEDA JSON 解析 ----
 
 
-def parse_jlc_eda(payload: dict[str, Any], caveats: list[str] | None = None) -> Netlist:
+def parse_jlc_eda(payload: dict[str, Any], caveats: list[str] | None = None, *, rust_preview=False) -> Netlist:
     """解析 JLCEDA 网表 JSON。
 
     结构（实测）：
@@ -223,7 +238,7 @@ def parse_jlc_eda(payload: dict[str, Any], caveats: list[str] | None = None) -> 
         raise NetlistError("JLCEDA 网表里没有 components 对象")
 
     components_out: list[NetlistComponent] = []
-    pins_out: list[NetPin] = []
+    pins_out: list[tuple[str, str, str]] = []
 
     for key, raw in components.items():
         if not isinstance(raw, dict):
@@ -262,14 +277,14 @@ def parse_jlc_eda(payload: dict[str, Any], caveats: list[str] | None = None) -> 
             if not net:
                 continue
             pins_out.append(
-                NetPin(designator=designator, pin=safe_item_name(pin_no), net=net)
+                (designator, safe_item_name(pin_no), net)
             )
 
     if not components_out:
         raise NetlistError("JLCEDA 网表里没有可用的器件")
 
     netlist.components = sorted(components_out, key=lambda c: c.designator)
-    netlist.pins = sorted(set(pins_out), key=lambda p: (p.designator, p.pin, p.net))
+    netlist.pins = _canonical_pins(pins_out, rust_preview)
 
     for pin in netlist.pins:
         netlist.nets.setdefault(pin.net, []).append(f"{pin.designator}.{pin.pin}")
@@ -368,7 +383,7 @@ def _iter_pins(
 # ---- 合流 ----
 
 
-def parse_collected(payload: dict[str, Any]) -> Netlist:
+def parse_collected(payload: dict[str, Any], *, rust_preview=False) -> Netlist:
     """解析 `collect_netlist.js` 的返回值。
 
     优先用 JLCEDA（器件属性完整），拿 Protel2 做交叉校验。两者对同一个网络的
@@ -391,7 +406,7 @@ def parse_collected(payload: dict[str, Any]) -> Netlist:
     jlc = raw.get("jlcEda")
     if isinstance(jlc, dict):
         try:
-            primary = parse_jlc_eda(jlc, caveats)
+            primary = parse_jlc_eda(jlc, caveats, rust_preview=rust_preview)
         except NetlistError as exc:
             caveats.append(f"JLCEDA 网表解析失败：{exc}")
 
@@ -399,7 +414,7 @@ def parse_collected(payload: dict[str, Any]) -> Netlist:
     protel = raw.get("protel2")
     if isinstance(protel, str) and protel.strip():
         try:
-            secondary = parse_protel2(protel, caveats)
+            secondary = parse_protel2(protel, caveats, rust_preview=rust_preview)
         except NetlistError as exc:
             caveats.append(f"Protel2 网表解析失败：{exc}")
 
@@ -443,7 +458,7 @@ def _cross_check(a: Netlist, b: Netlist) -> list[str]:
     return notes
 
 
-def load_netlist(path: str | Any) -> Netlist:
+def load_netlist(path: str | Any, *, rust_preview=False) -> Netlist:
     """从磁盘读一份 `collect_netlist.js` 的输出，剥掉 CLI 信封。"""
     from pathlib import Path
 
@@ -456,7 +471,7 @@ def load_netlist(path: str | Any) -> Netlist:
     except json.JSONDecodeError as exc:
         raise NetlistError(f"网表文件不是合法 JSON：{exc}") from exc
 
-    return parse_collected(_unwrap(payload))
+    return parse_collected(_unwrap(payload), rust_preview=rust_preview)
 
 
 def _unwrap(payload: Any) -> dict[str, Any]:

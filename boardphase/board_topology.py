@@ -26,7 +26,7 @@ NET_SIGNAL = re.compile(r"(?:(?P<prefix>[A-Z0-9_]+)_)?(?P<signal>SCLK|MOSI|MISO|
 
 
 class BoardTopology:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, rust_preview=False):
         artifact, digest = read_artifact(path)
         self.overview, self.sections = _context_sections(artifact,digest)
         self.schema = self.overview["evidence_schema"]
@@ -52,7 +52,18 @@ class BoardTopology:
                     if self.pins[key] and self.pins[key] != fields:
                         raise ContextError("同一记录存在冲突的引脚属性")
                     self.pins[key] = fields
-        for ref, pin, net in sorted(self.pins):
+        ordered = None
+        if rust_preview and len(self.pins) <= 1048576:
+            try:
+                import bp_geometry
+                if bp_geometry.API_VERSION == 1:
+                    keys = bp_geometry.canonical_pins(list(self.pins))
+                    if (len(keys) == len(self.pins) and all(k in self.pins for k in keys)
+                            and all(a < b for a,b in zip(keys, keys[1:]))):
+                        ordered = keys
+            except (ImportError, OSError, ValueError, TypeError, AttributeError, RuntimeError, OverflowError):
+                pass
+        for ref, pin, net in (sorted(self.pins) if ordered is None else ordered):
             row = {"ref": ref, "pin": pin, "net": net, **self.pins[(ref,pin,net)],
                    "evidence_id": "connection:" + hash_json([ref,pin,net])[:24]}
             self.by_ref[ref].append(row)

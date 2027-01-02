@@ -1,0 +1,6 @@
+include scripts/collect_drc.js
+include scripts/collect_sch_drc.js
+include scripts/collect_netlist.js
+include scripts/collect_stackup.js
+include scripts/repair_easyeda_width.js
+include scripts/route_easyeda.js

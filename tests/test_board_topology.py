@@ -259,3 +259,16 @@ def test_cycle_cgk_budget_requires_opt_in_and_compatible_engine(tmp_path):
     with pytest.raises(AgentError,match="EasyEDA"):
         a.execute(req("review_cycle",**args,cgk_learning_budget=1))
     assert not (tmp_path/"cycle").exists()
+
+
+def test_rust_topology_preserves_verified_pins_and_fallback(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    native = pytest.importorskip("bp_geometry")
+    path = fixture(tmp_path)
+    expected = BoardTopology(path).snapshot()
+    ordered = Mock(wraps=native.canonical_pins)
+    monkeypatch.setattr(native, "canonical_pins", ordered)
+    assert BoardTopology(path, rust_preview=True).snapshot() == expected
+    ordered.assert_called_once()
+    ordered.side_effect = lambda keys: keys[:-1]
+    assert BoardTopology(path, rust_preview=True).snapshot() == expected
