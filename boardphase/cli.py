@@ -93,6 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
     layout.add_argument("--project", required=True, help=".eprj3 清单或工程目录")
 
     diag = sub.add_parser("diagnose", help="跑五视角诊断")
+    diag.add_argument("--rust-preview", action="store_true", help="用可选 Rust 内核整理网表连接点")
     diag.add_argument("--project", required=True, help=".eprj3 工程目录")
     diag.add_argument("--rounds", type=int, default=3, help="最多几轮（默认 3）")
     diag.add_argument("--findings", help="引擎判词 JSON 文件（数组，手工整理）")
@@ -375,7 +376,7 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     netlist = None
     if args.netlist:
         try:
-            netlist = load_netlist(args.netlist)
+            netlist = load_netlist(args.netlist, rust_preview=getattr(args, "rust_preview", False))
         except NetlistError as exc:
             return fail(str(exc))
 

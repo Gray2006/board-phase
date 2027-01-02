@@ -57,7 +57,7 @@ jobs:
       - run: |
           python -c "import pathlib,shutil,sys; from boardphase.rust_view import BINARY; BINARY.parent.mkdir(exist_ok=True); shutil.copy2(pathlib.Path('native/target/release') / BINARY.name, BINARY)"
       - run: |
-          python -m pytest -o addopts= -q --junitxml=contracts.xml tests/test_mesh_view.py tests/test_rust_view.py
+          python -m pytest -o addopts= -q --junitxml=contracts.xml tests/test_mesh_view.py tests/test_rust_view.py tests/test_netlist.py tests/test_board_topology.py
       - if: failure()
         shell: python
         run: |

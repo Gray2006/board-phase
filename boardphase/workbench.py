@@ -59,7 +59,7 @@ def workspace(src, root):
     return Path(mkdtemp(prefix="review-", dir=root))
 
 
-def inspect_board(path, root, intent="", native=False, engine=None, manuals=None, fetch=False):
+def inspect_board(path, root, intent="", native=False, engine=None, manuals=None, fetch=False, *, rust_preview=False):
     src = resolve_project(path)
     directory = workspace(src,root)
     initial = fingerprint(src)
@@ -93,7 +93,7 @@ def inspect_board(path, root, intent="", native=False, engine=None, manuals=None
         from .board_topology import BoardTopology
         research["interfaces"] = [
             {k:row[k] for k in ("protocol_hint","basis","component","common_components_preview") if k in row}
-            for row in BoardTopology(evidence).interfaces()
+            for row in BoardTopology(evidence, rust_preview=rust_preview).interfaces()
         ]
     facts["research"] = research
     report.write_text(render(board,research=research,first_metrics=metrics),encoding="utf-8")

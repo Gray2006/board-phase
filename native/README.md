@@ -16,3 +16,7 @@ cargo clippy --locked --manifest-path native/Cargo.toml -p mesh_core --all-targe
 ## 集成验证
 
 同一仓库的原生模块共用 `native/Cargo.lock`。在已安装项目依赖的隔离 Python 3.12 环境中运行 `python -m pip install ./native/geometry`。双平台工作流位于 `.github/workflows/rust-core.yml`。模块内部版本独立于应用版本。调用方按 API 版本 1 检查兼容性，旧宿主可继续使用 Python 路径。
+
+## 工程网表
+
+在 `diagnose` 命令中同时传入 `--netlist` 与 `--rust-preview`，或调用 `load_netlist(path, rust_preview=True)`。连接点按位号、引脚号和网络三元组去重排序，同一引脚关联不同网络时全部保留。桌面预览的 KiCad 原生复检也使用此路径。原始 XML 核对、引脚属性冲突和跨格式告警由宿主处理。去掉开关即可恢复，原工程不写入。

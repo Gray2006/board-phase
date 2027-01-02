@@ -88,6 +88,7 @@ fn vertices(
 #[pymodule]
 fn bp_geometry(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("API_VERSION", 1)?;
+    m.add_function(wrap_pyfunction!(canonical_pins, m)?)?;
     m.add_function(wrap_pyfunction!(compose, m)?)?;
     m.add_function(wrap_pyfunction!(mesh_batch, m)?)?;
     m.add_function(wrap_pyfunction!(faces, m)?)?;
@@ -143,4 +144,9 @@ fn mesh_batch<'py>(
 #[pyfunction]
 fn compose(parent: [f64; 16], local: [f64; 16], compensated: bool) -> PyResult<[f64; 16]> {
     mesh_core::transform::compose(parent, local, compensated).map_err(PyValueError::new_err)
+}
+
+#[pyfunction]
+fn canonical_pins(pins: Vec<mesh_core::netlist::Pin>) -> PyResult<Vec<mesh_core::netlist::Pin>> {
+    mesh_core::netlist::canonical(pins).map_err(PyValueError::new_err)
 }

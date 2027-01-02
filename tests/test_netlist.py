@@ -227,3 +227,16 @@ def test_protel2_rejects_truncated_pins_and_cross_check_detects_equal_count_swap
     swapped = PROTEL2.replace("R1-2 CR0201", "R1-1 CR0201").replace("R1-1 CR0201-FW-4701GLF-1", "R1-2 CR0201-FW-4701GLF-1")
     result = parse_collected({"ok": True, "netlist": {"jlcEda": JLC_EDA, "protel2": swapped}})
     assert any("成员不一致" in note for note in result.caveats)
+
+
+def test_native_connectivity_and_fallback(monkeypatch):
+    from unittest.mock import Mock
+    native = pytest.importorskip("bp_geometry")
+    payload = {"netlist": {"jlcEda": JLC_EDA, "protel2": PROTEL2}}
+    expected = parse_collected(payload)
+    canonical = Mock(wraps=native.canonical_pins)
+    monkeypatch.setattr(native, "canonical_pins", canonical)
+    assert parse_collected(payload, rust_preview=True) == expected
+    assert canonical.call_count == 2
+    canonical.side_effect = ValueError()
+    assert parse_collected(payload, rust_preview=True) == expected

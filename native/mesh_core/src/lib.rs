@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+pub mod netlist;
 pub mod transform;
 pub type ContractResult<T> = Result<T, &'static str>;
 pub type Vertex = (f64, f64, f64);

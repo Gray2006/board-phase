@@ -537,7 +537,7 @@ class Window(QMainWindow):
         def build():
             result=create_teaching_project(goal,target,engine)
             path=target/result["project"]
-            return inspect_board(path,self.root,intent=goal,native=True,engine=engine), target/"preview", result
+            return inspect_board(path,self.root,rust_preview=self._rust_geometry,intent=goal,native=True,engine=engine), target/"preview", result
         def done(payload):
             snap,folder,result=payload
             self.loaded(snap)
@@ -571,7 +571,7 @@ class Window(QMainWindow):
         key="kicad" if Path(path).suffix==".kicad_pcb" else "easyeda"
         engine=self.settings.value(key,"") or None
         self.start("原生检查中…" if native else "读取工程…",
-                   lambda:inspect_board(path,self.root,intent=intent,native=native,engine=engine,fetch=fetch),self.loaded)
+                   lambda:inspect_board(path,self.root,rust_preview=self._rust_geometry,intent=intent,native=native,engine=engine,fetch=fetch),self.loaded)
 
     def loaded(self,snap):
         self.turns=[]
@@ -978,7 +978,7 @@ class Window(QMainWindow):
             self.views.setCurrentIndex(len(self.snapshots)-1)
             self.tabs.setCurrentIndex(0)
             self.history.appendPlainText(f'手动副本原生检查 · PCB提示 {len(snap.facts["issues"])} 项。原板报告仍保留。')
-        self.start("独立副本原生复检…",lambda:inspect_board(path,self.root,native=True,engine=engine),done)
+        self.start("独立副本原生复检…",lambda:inspect_board(path,self.root,rust_preview=self._rust_geometry,native=True,engine=engine),done)
 
     def folder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.snapshots[self.views.currentIndex()].report.parent)))
